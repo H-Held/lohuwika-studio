@@ -1,0 +1,528 @@
+// SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
+// Copyright 2026 The MSpice Authors
+
+//! GUI tests of the library panel and part editor (studio#018).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use eframe::egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable as _;
+use mspice_studio::{App, FOLDER_LABEL, LIBRARY_BUTTON, SEARCH_LABEL};
+use studio_core::{CliChecker, Diagnostic, Error, FolderDialog, PartChecker, backup_path};
+
+const RESISTOR: &str = r#"format_version = "0.1"
+
+[part]
+id = "generic_resistor"
+name = "Resistor"
+category = "passive/resistor"
+description = "Linear resistor"
+license = "CC-BY-4.0"
+
+[[pins]]
+name = "p"
+role = "analog"
+
+[[pins]]
+name = "n"
+role = "analog"
+
+[[parameters]]
+name = "resistance"
+type = "real"
+unit = "Ohm"
+default = "1 kOhm"
+min = "1 uOhm"
+description = "Resistance at 25 degC"
+
+[[parameters]]
+name = "tc1"
+type = "real"
+unit = "1/K"
+default = 0
+description = "Linear temperature coefficient"
+
+[[parameters]]
+name = "label"
+type = "string"
+default = "R"
+
+[model]
+kind = "primitive"
+element = "R"
+nodes = ["p", "n"]
+"#;
+
+const RGB_LED: &str = r#"format_version = "0.1"
+
+[part]
+id = "generic_rgb_led_addressable"
+name = "Addressable RGB LED"
+category = "load/led"
+description = "Serial RGB LED"
+compatible = ["WS2812B"]
+license = "CC-BY-4.0"
+
+[[pins]]
+name = "vdd"
+role = "power"
+"#;
+
+const CAPACITOR: &str = r#"format_version = "0.1"
+
+[part]
+id = "generic_capacitor"
+name = "Capacitor"
+category = "passive/capacitor"
+description = "Ideal capacitor"
+license = "CC0-1.0"
+
+[[pins]]
+name = "p"
+role = "analog"
+"#;
+
+const LOAD: &str = r#"format_version = "0.1"
+
+[part]
+id = "generic_load_custom"
+name = "Custom load"
+category = "load/template"
+description = "Load with a curve"
+license = "CC-BY-4.0"
+
+[[pins]]
+name = "p"
+role = "power"
+
+[[curves]]
+name = "current_vs_voltage"
+file = "data/iv.csv"
+x = "voltage"
+y = "current"
+x_unit = "V"
+y_unit = "A"
+"#;
+
+struct FakeDialog {
+    answer: Option<PathBuf>,
+}
+
+impl FolderDialog for FakeDialog {
+    fn pick_folder(&mut self, _title: &str) -> Option<PathBuf> {
+        self.answer.clone()
+    }
+}
+
+/// Gives `E0033` for every line `default = -...`, like `mspice-libcheck`.
+struct FakeChecker;
+
+impl PartChecker for FakeChecker {
+    fn check(&self, file: &Path) -> Result<Vec<Diagnostic>, Error> {
+        let text = fs::read_to_string(file).map_err(|error| Error::LibcheckFailed {
+            reason: error.to_string(),
+        })?;
+        Ok(text
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| line.starts_with("default = -"))
+            .map(|(index, _)| Diagnostic {
+                code: "E0033".to_string(),
+                severity: "error".to_string(),
+                message: "`default` is outside the limits".to_string(),
+                line: u32::try_from(index + 1).unwrap_or(u32::MAX),
+                hint: String::new(),
+            })
+            .collect())
+    }
+}
+
+#[track_caller]
+fn write(path: &Path, text: &str) {
+    let result = match path.parent() {
+        Some(parent) => fs::create_dir_all(parent).and_then(|()| fs::write(path, text)),
+        None => fs::write(path, text),
+    };
+    if let Err(error) = result {
+        unreachable!("cannot write '{}': {error}", path.display());
+    }
+}
+
+fn library(dir: &Path) {
+    write(&dir.join("passive").join("generic_resistor.toml"), RESISTOR);
+    write(&dir.join("passive/generic_capacitor.toml"), CAPACITOR);
+    write(&dir.join("loads/generic_rgb_led_addressable.toml"), RGB_LED);
+    write(&dir.join("loads/generic_load_custom.toml"), LOAD);
+    write(
+        &dir.join("loads/data/iv.csv"),
+        "voltage,current\nV,A\n0,0\n1,0.001\n2,0.0025\n",
+    );
+}
+
+fn harness(answer: Option<&Path>, checker: Arc<dyn PartChecker>) -> Harness<'static, App> {
+    let dialog = FakeDialog {
+        answer: answer.map(Path::to_path_buf),
+    };
+    let mut app = App::new(Box::new(dialog), None);
+    app.library_mut().set_checker(checker);
+    let mut harness = Harness::builder()
+        .with_size(eframe::egui::vec2(1400.0, 1000.0))
+        .build_ui_state(|ui, app: &mut App| app.show(ui), app);
+    harness.run();
+    harness
+}
+
+/// Opens the panel and loads `dir` through the folder field.
+fn load(harness: &mut Harness<'_, App>, dir: &Path) {
+    harness
+        .get_by_role_and_label(Role::Button, LIBRARY_BUTTON)
+        .click();
+    harness.run();
+    type_into(harness, FOLDER_LABEL, &dir.display().to_string());
+    harness.get_by_role_and_label(Role::Button, "Load").click();
+    harness.run();
+}
+
+/// Replaces the text of the field `label`.
+fn type_into(harness: &mut Harness<'_, App>, label: &str, text: &str) {
+    let field = harness.get_by_role_and_label(Role::TextInput, label);
+    field.focus();
+    field.set_text_value_accesskit(text);
+    harness.run();
+}
+
+fn open_part(harness: &mut Harness<'_, App>, id: &str) {
+    harness.get_by_label(id).click();
+    harness.run();
+}
+
+/// Runs frames until `label` shows, at most `limit`. Returns the time taken.
+fn wait_for(harness: &mut Harness<'_, App>, label: &str, limit: Duration) -> Duration {
+    let start = Instant::now();
+    while harness.query_by_label(label).is_none() {
+        assert!(
+            start.elapsed() < limit,
+            "'{label}' not shown within {limit:?}"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+        harness.step();
+    }
+    start.elapsed()
+}
+
+#[test]
+fn library_panel_search_lists_parts() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    harness.get_by_label(&format!("4 parts in {}", dir.path().display()));
+    type_into(&mut harness, SEARCH_LABEL, "generic_r");
+
+    harness.get_by_label("generic_resistor");
+    harness.get_by_label("passive/resistor | pins: p, n | CC-BY-4.0");
+    harness.get_by_label("generic_rgb_led_addressable");
+    harness.get_by_label("load/led | pins: vdd | CC-BY-4.0");
+    // Category tree.
+    harness.get_by_label("passive");
+    harness.get_by_label("resistor");
+    assert!(harness.query_by_label("generic_capacitor").is_none());
+    assert!(harness.query_by_label("generic_load_custom").is_none());
+
+    type_into(&mut harness, SEARCH_LABEL, "nothing like this");
+    harness.get_by_label("No parts match");
+}
+
+#[test]
+fn library_panel_errors_missing_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("missing");
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, &missing);
+    harness.get_by_label(&format!(
+        "error STU180: library folder not found: {}",
+        missing.display()
+    ));
+    assert!(harness.state().library().library().is_none());
+    assert!(harness.query_by_label("No parts match").is_none());
+}
+
+#[test]
+fn part_editor_form_has_one_field_per_parameter() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_resistor");
+
+    for name in ["resistance", "tc1", "label"] {
+        harness.get_by_role_and_label(Role::TextInput, name);
+    }
+    harness.get_by_label("Ohm");
+    harness.get_by_label("1/K");
+    harness.get_by_label("range >= 1 uOhm");
+    harness.get_by_label("Resistance at 25 degC");
+    // `label` has no unit, no range, no help: only its name and value.
+    assert_eq!(
+        harness.state().library().part().unwrap().fields()[2].unit,
+        None
+    );
+    wait_for(
+        &mut harness,
+        "mspice-libcheck: no findings",
+        Duration::from_secs(5),
+    );
+}
+
+#[test]
+fn part_editor_shows_finding_at_field_within_one_second() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_resistor");
+    wait_for(
+        &mut harness,
+        "mspice-libcheck: no findings",
+        Duration::from_secs(5),
+    );
+
+    let start = Instant::now();
+    type_into(&mut harness, "resistance", "-1");
+    wait_for(
+        &mut harness,
+        "E0033: `default` is outside the limits",
+        Duration::from_secs(1),
+    );
+    assert!(
+        start.elapsed() < Duration::from_secs(1),
+        "{:?}",
+        start.elapsed()
+    );
+    harness.get_by_label("mspice-libcheck: 1 findings");
+    assert!(harness.query_by_label("Other findings").is_none());
+}
+
+#[test]
+fn part_editor_errors_without_libcheck() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let missing = dir.path().join("no-such-libcheck");
+    let mut harness = harness(None, Arc::new(CliChecker::with_program(missing)));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_resistor");
+    wait_for(
+        &mut harness,
+        "error STU181: mspice-libcheck not found; set mspice_path in File > Settings",
+        Duration::from_secs(5),
+    );
+    // The form stays usable.
+    harness.get_by_role_and_label(Role::TextInput, "resistance");
+}
+
+#[test]
+fn part_editor_plots_curve_with_units() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_load_custom");
+    harness.get_by_label("Curve current_vs_voltage (data/iv.csv)");
+    harness.get_by_label("x: voltage [V]");
+    harness.get_by_label("y: current [A]");
+    assert!(harness.query_by_label("Need at least 2 points").is_none());
+    harness.get_by_label("This part has no parameters");
+}
+
+#[test]
+fn part_editor_curve_errors_one_point() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    write(
+        &dir.path().join("loads/data/iv.csv"),
+        "voltage,current\nV,A\n1,0.001\n",
+    );
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_load_custom");
+    harness.get_by_label("Need at least 2 points");
+    assert!(harness.query_by_label("x: voltage [V]").is_none());
+}
+
+#[test]
+fn part_editor_saves_with_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let file = dir.path().join("passive").join("generic_resistor.toml");
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_resistor");
+    type_into(&mut harness, "resistance", "4.7 kOhm");
+    harness.get_by_role_and_label(Role::Button, "Save").click();
+    harness.run();
+    harness.get_by_label("Saved");
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        RESISTOR.replace("default = \"1 kOhm\"", "default = \"4.7 kOhm\"")
+    );
+    assert_eq!(fs::read_to_string(backup_path(&file)).unwrap(), RESISTOR);
+}
+
+/// True when `file` can still be opened for writing, as for root despite
+/// the read-only flag. Opens in append mode and writes nothing.
+fn file_is_writable(file: &Path) -> bool {
+    fs::OpenOptions::new().append(true).open(file).is_ok()
+}
+
+#[test]
+fn part_editor_save_errors_on_read_only_file() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let file = dir.path().join("passive").join("generic_resistor.toml");
+    let mut harness = harness(None, Arc::new(FakeChecker));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_resistor");
+    type_into(&mut harness, "resistance", "4.7 kOhm");
+    let mut permissions = fs::metadata(&file).unwrap().permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(&file, permissions.clone()).unwrap();
+    // As root (Docker, many CI runners) a read-only file stays writable;
+    // the save error cannot occur there (studio#023, TC-023-2).
+    if file_is_writable(&file) {
+        println!("skipped: file writable (root?)");
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        fs::set_permissions(&file, permissions).unwrap();
+        return;
+    }
+
+    harness.get_by_role_and_label(Role::Button, "Save").click();
+    harness.run();
+    let prefix = format!("error STU182: cannot save '{}': ", file.display());
+    harness.get_by_label_contains(&prefix);
+    let part = harness.state().library().part().unwrap();
+    assert!(part.is_modified());
+    assert_eq!(part.fields()[0].value, "4.7 kOhm");
+    assert_eq!(fs::read_to_string(&file).unwrap(), RESISTOR);
+
+    #[allow(clippy::permissions_set_readonly_false)]
+    permissions.set_readonly(false);
+    fs::set_permissions(&file, permissions).unwrap();
+}
+
+/// Source folder with one new part and one with the id of the resistor.
+fn import_source(dir: &Path) -> PathBuf {
+    let source = dir.join("incoming");
+    write(
+        &source.join("generic_resistor.toml"),
+        &RESISTOR.replace("Linear resistor", "Other resistor"),
+    );
+    write(
+        &source.join("generic_diode.toml"),
+        &CAPACITOR
+            .replace("generic_capacitor", "generic_diode")
+            .replace("passive/capacitor", "semiconductor/diode"),
+    );
+    source
+}
+
+fn start_import(harness: &mut Harness<'_, App>) {
+    harness
+        .get_by_role_and_label(Role::Button, "Import parts")
+        .click();
+    harness.run();
+    harness.get_by_label("New parts");
+    harness.get_by_label("generic_diode");
+    harness.get_by_label("Conflicts (same id)");
+    harness.get_by_role_and_label(Role::RadioButton, "Keep");
+    harness.get_by_role_and_label(Role::RadioButton, "Replace");
+    harness.get_by_role_and_label(Role::RadioButton, "Rename");
+}
+
+#[test]
+fn import_adds_new_part_and_lists_conflict() {
+    let dir = tempfile::tempdir().unwrap();
+    let lib = dir.path().join("lib");
+    library(&lib);
+    let source = import_source(dir.path());
+    let mut harness = harness(Some(&source), Arc::new(FakeChecker));
+    load(&mut harness, &lib);
+    start_import(&mut harness);
+
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Rename")
+        .click();
+    harness.run();
+    type_into(
+        &mut harness,
+        "New id for generic_resistor",
+        "generic_resistor_other",
+    );
+    harness
+        .get_by_role_and_label(Role::Button, "Import")
+        .click();
+    harness.run();
+    harness.get_by_label("Import done: 2 added, 0 replaced, 0 kept");
+    assert!(lib.join("generic_diode.toml").is_file());
+    assert!(
+        fs::read_to_string(lib.join("generic_resistor_other.toml"))
+            .unwrap()
+            .contains("id = \"generic_resistor_other\"")
+    );
+    assert_eq!(
+        fs::read_to_string(lib.join("passive").join("generic_resistor.toml")).unwrap(),
+        RESISTOR
+    );
+    // The panel shows the new parts.
+    harness.get_by_label("generic_diode");
+    harness.get_by_label("generic_resistor_other");
+}
+
+#[test]
+fn import_keep_leaves_original_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let lib = dir.path().join("lib");
+    library(&lib);
+    let source = import_source(dir.path());
+    let original = lib.join("passive").join("generic_resistor.toml");
+    let before = fs::read(&original).unwrap();
+    let mut harness = harness(Some(&source), Arc::new(FakeChecker));
+    load(&mut harness, &lib);
+    start_import(&mut harness);
+    // Keep is the default choice.
+    harness
+        .get_by_role_and_label(Role::Button, "Import")
+        .click();
+    harness.run();
+    harness.get_by_label("Import done: 1 added, 0 replaced, 1 kept");
+    assert_eq!(fs::read(&original).unwrap(), before);
+    assert!(!backup_path(&original).exists());
+}
+
+#[test]
+fn import_errors_invalid_new_id() {
+    let dir = tempfile::tempdir().unwrap();
+    let lib = dir.path().join("lib");
+    library(&lib);
+    let source = import_source(dir.path());
+    let mut harness = harness(Some(&source), Arc::new(FakeChecker));
+    load(&mut harness, &lib);
+    start_import(&mut harness);
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Rename")
+        .click();
+    harness.run();
+    type_into(&mut harness, "New id for generic_resistor", "Bad Id");
+    harness
+        .get_by_role_and_label(Role::Button, "Import")
+        .click();
+    harness.run();
+    harness.get_by_label(
+        "error STU185: invalid part id 'Bad Id': use a lowercase letter, then lowercase letters, digits or '_'",
+    );
+    assert!(!lib.join("generic_diode.toml").exists());
+}

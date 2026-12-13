@@ -3,7 +3,10 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::{Action, Error, Project, Recent, RecentEntry, State};
+use crate::{
+    Action, Error, FileChooser, ImportButton, ImportResult, Project, Recent, RecentEntry, State,
+    import_files,
+};
 
 /// Asks the user for a folder. The GUI uses a native dialog, tests a fixed
 /// path.
@@ -18,6 +21,9 @@ pub const NEW_PROJECT_TITLE: &str = "Choose where to make the new project";
 /// Title of the folder dialog for opening a project.
 pub const OPEN_PROJECT_TITLE: &str = "Open project folder";
 
+/// Most import results kept for the open project; older ones are dropped.
+pub const IMPORT_RESULTS_MAX: usize = 100;
+
 /// Application state with the open project and the recent-projects list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Workspace {
@@ -27,6 +33,10 @@ pub struct Workspace {
     error: Option<Error>,
     recent: Recent,
     recent_file: Option<PathBuf>,
+    /// Files and folders of the project folders, read again after each
+    /// project change and import.
+    tree: Vec<(&'static str, Vec<String>)>,
+    import_results: Vec<ImportResult>,
 }
 
 impl Workspace {
@@ -57,6 +67,48 @@ impl Workspace {
     /// Last error of a project action, shown until the next action.
     pub const fn error(&self) -> Option<&Error> {
         self.error.as_ref()
+    }
+
+    /// Project folders with their entries, for the project tree.
+    pub fn tree(&self) -> &[(&'static str, Vec<String>)] {
+        &self.tree
+    }
+
+    /// Import results of the open project, one per chosen file, oldest
+    /// first, at most `IMPORT_RESULTS_MAX`.
+    pub fn import_results(&self) -> &[ImportResult] {
+        &self.import_results
+    }
+
+    /// Import buttons need an open project.
+    pub const fn can_import(&self) -> bool {
+        !self.state.quit_requested() && self.project.is_some()
+    }
+
+    /// Asks `chooser` for files and imports them through `button` into the
+    /// open project. Cancel changes nothing. Without a project the chooser is
+    /// not asked.
+    pub fn import(
+        &mut self,
+        button: ImportButton,
+        chooser: &mut dyn FileChooser,
+    ) -> Result<(), Error> {
+        if !self.can_import() {
+            return Err(Error::ImportNeedsProject);
+        }
+        let Some(project) = &self.project else {
+            return Err(Error::ImportNeedsProject);
+        };
+        let paths = chooser.pick_files(button.title(), button.extensions());
+        if paths.is_empty() {
+            return Ok(());
+        }
+        self.import_results
+            .extend(import_files(project.dir(), button, &paths));
+        let over = self.import_results.len().saturating_sub(IMPORT_RESULTS_MAX);
+        self.import_results.drain(..over);
+        self.tree = project.entries();
+        Ok(())
     }
 
     pub fn recent_entries(&self) -> Vec<RecentEntry> {
@@ -94,6 +146,8 @@ impl Workspace {
             Action::CloseProject => {
                 self.project = None;
                 self.error = None;
+                self.tree.clear();
+                self.import_results.clear();
             }
             Action::OpenAbout | Action::CloseAbout | Action::Quit => self.state.apply(action)?,
         }
@@ -137,6 +191,8 @@ impl Workspace {
 
     fn set_project(&mut self, project: Project) {
         self.recent.add(project.dir().to_path_buf());
+        self.tree = project.entries();
+        self.import_results.clear();
         self.project = Some(project);
         self.error = None;
         self.save_recent();

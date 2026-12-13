@@ -302,6 +302,21 @@ fn create_nonempty_when_name_is_a_file() {
     assert_eq!(snapshot(parent.path()), before);
 }
 
+/// True when a file can still be created in `dir`, as for root despite
+/// mode 0o555. The probe file is removed again.
+#[cfg(unix)]
+fn dir_is_writable(dir: &Path) -> bool {
+    let probe = dir.join(".studio-write-probe");
+    match fs::File::create(&probe) {
+        Ok(_) => {
+            let removed = fs::remove_file(&probe);
+            assert!(removed.is_ok(), "cannot remove probe: {removed:?}");
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 /// Parent folder without write permission. Unix only: Windows has no
 /// read-only folders in this sense; see `readonly_parent_is_a_file`.
 #[cfg(unix)]
@@ -313,6 +328,13 @@ fn readonly_parent_leaves_nothing() {
     let locked = parent.path().join("locked");
     fs::create_dir(&locked).unwrap();
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+    // As root (Docker, many CI runners) a read-only folder stays writable;
+    // the write error cannot occur there (studio#023, TC-023-3).
+    if dir_is_writable(&locked) {
+        println!("skipped: file writable (root?)");
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        return;
+    }
     let result = Project::create(&locked, "p");
     // Restore, so the temporary folder can be removed.
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
@@ -340,6 +362,13 @@ fn readonly_parent_removes_only_own_folders() {
     let dir = parent.path().join("p");
     fs::create_dir(&dir).unwrap();
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
+    // As root the folder stays writable; see `readonly_parent_leaves_nothing`
+    // (TC-023-3).
+    if dir_is_writable(&dir) {
+        println!("skipped: file writable (root?)");
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        return;
+    }
     let result = Project::create(parent.path(), "p");
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
     let error = result.unwrap_err();

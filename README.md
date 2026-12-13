@@ -8,6 +8,20 @@ edit and validate library parts, run project tests.
 > [crates/](crates/README.md). No engine connection yet. See
 > [docs/PLAN.md](docs/PLAN.md).
 
+## Import
+
+Three buttons copy files into the open project. The source file is never
+moved or changed; a taken name gets ` (2)`, ` (3)` before the extension.
+Limit 256 MiB per file or library folder.
+
+| Button | Accepted files | Project folder |
+|---|---|---|
+| Import KiCad files | `.kicad_sch`, `.kicad_pcb`, `.kicad_pro` | `kicad/` |
+| Import library | `library.toml` (copies its whole folder), `.lib`, `.sub`, `.mod`, `.cir` | `libraries/` |
+| Import simulation case | `.cir`, `.sp`, `.net`, `.spice`, `*.mspice.toml` | `cases/` |
+
+KiCad files are stored only. Running needs a netlist case.
+
 ## Download and MSpice
 
 Studio needs the MSpice simulator: download it from the

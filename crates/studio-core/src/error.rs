@@ -22,6 +22,36 @@ pub enum Error {
     Start {
         reason: String,
     },
+    // Library browser and part editor (studio#018): STU180 to STU189.
+    LibraryNotFound {
+        path: PathBuf,
+    },
+    LibcheckNotFound,
+    CannotSave {
+        path: PathBuf,
+        reason: String,
+    },
+    LibcheckFailed {
+        reason: String,
+    },
+    CannotReadPart {
+        path: PathBuf,
+        reason: String,
+    },
+    InvalidPartId {
+        id: String,
+    },
+    PartIdTaken {
+        id: String,
+    },
+    CannotImport {
+        path: PathBuf,
+        reason: String,
+    },
+    CannotReadCurve {
+        path: PathBuf,
+        reason: String,
+    },
     InvalidProjectName {
         name: String,
     },
@@ -40,6 +70,25 @@ pub enum Error {
         path: PathBuf,
         reason: String,
     },
+    // Import buttons (studio#003): STU020 to STU024.
+    ImportUnsupported {
+        path: PathBuf,
+        extension: String,
+        button: String,
+    },
+    ImportInvalid {
+        path: PathBuf,
+        kind: String,
+        reason: String,
+    },
+    ImportTooLarge {
+        path: PathBuf,
+    },
+    ImportUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
+    ImportNeedsProject,
 }
 
 impl Error {
@@ -50,11 +99,25 @@ impl Error {
             Self::UnsupportedMajor { .. } => "STU002",
             Self::ActionNotAvailable { .. } => "STU003",
             Self::Start { .. } => "STU004",
+            Self::LibraryNotFound { .. } => "STU180",
+            Self::LibcheckNotFound => "STU181",
+            Self::CannotSave { .. } => "STU182",
+            Self::LibcheckFailed { .. } => "STU183",
+            Self::CannotReadPart { .. } => "STU184",
+            Self::InvalidPartId { .. } => "STU185",
+            Self::PartIdTaken { .. } => "STU186",
+            Self::CannotImport { .. } => "STU187",
+            Self::CannotReadCurve { .. } => "STU188",
             Self::InvalidProjectName { .. } => "STU010",
             Self::ProjectFolderNotEmpty { .. } => "STU011",
             Self::NotAProject { .. } => "STU012",
             Self::UnsupportedProjectFormat { .. } => "STU013",
             Self::CannotWrite { .. } => "STU014",
+            Self::ImportUnsupported { .. } => "STU020",
+            Self::ImportInvalid { .. } => "STU021",
+            Self::ImportTooLarge { .. } => "STU022",
+            Self::ImportUnreadable { .. } => "STU023",
+            Self::ImportNeedsProject => "STU024",
         }
     }
 }
@@ -73,6 +136,30 @@ impl fmt::Display for Error {
                 write!(f, "action '{action}' is not available")
             }
             Self::Start { reason } => write!(f, "cannot start: {reason}"),
+            Self::LibraryNotFound { path } => {
+                write!(f, "library folder not found: {}", path.display())
+            }
+            Self::LibcheckNotFound => {
+                f.write_str("mspice-libcheck not found; set mspice_path in File > Settings")
+            }
+            Self::CannotSave { path, reason } => {
+                write!(f, "cannot save '{}': {reason}", path.display())
+            }
+            Self::LibcheckFailed { reason } => write!(f, "mspice-libcheck failed: {reason}"),
+            Self::CannotReadPart { path, reason } => {
+                write!(f, "cannot read part '{}': {reason}", path.display())
+            }
+            Self::InvalidPartId { id } => write!(
+                f,
+                "invalid part id '{id}': use a lowercase letter, then lowercase letters, digits or '_'"
+            ),
+            Self::PartIdTaken { id } => write!(f, "part id '{id}' is already in the library"),
+            Self::CannotImport { path, reason } => {
+                write!(f, "cannot import '{}': {reason}", path.display())
+            }
+            Self::CannotReadCurve { path, reason } => {
+                write!(f, "cannot read curve '{}': {reason}", path.display())
+            }
             Self::InvalidProjectName { name } => write!(
                 f,
                 "invalid project name '{name}': use 1 to 64 letters, digits, '-', '_' or space"
@@ -99,6 +186,35 @@ impl fmt::Display for Error {
             ),
             Self::CannotWrite { path, reason } => {
                 write!(f, "cannot write '{}': {reason}", path.display())
+            }
+            Self::ImportUnsupported {
+                path,
+                extension,
+                button,
+            } => write!(
+                f,
+                "cannot import '{}': unsupported file type '{extension}' for {button}",
+                path.display()
+            ),
+            Self::ImportInvalid { path, kind, reason } => write!(
+                f,
+                "cannot import '{}': not a valid {kind} file ({reason})",
+                path.display()
+            ),
+            Self::ImportTooLarge { path } => write!(
+                f,
+                "cannot import '{}': file is larger than 256 MiB",
+                path.display()
+            ),
+            Self::ImportUnreadable { path, reason } => {
+                write!(
+                    f,
+                    "cannot import '{}': cannot read: {reason}",
+                    path.display()
+                )
+            }
+            Self::ImportNeedsProject => {
+                f.write_str("cannot import: open or create a project first")
             }
         }
     }

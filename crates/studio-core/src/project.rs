@@ -129,6 +129,24 @@ impl Project {
         self.created.as_deref()
     }
 
+    /// Names of the files and folders directly in each project folder,
+    /// sorted. An unreadable folder gives an empty list.
+    pub fn entries(&self) -> Vec<(&'static str, Vec<String>)> {
+        PROJECT_FOLDERS
+            .iter()
+            .map(|&folder| {
+                let mut names: Vec<String> = fs::read_dir(self.dir.join(folder))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                    .collect();
+                names.sort();
+                (folder, names)
+            })
+            .collect()
+    }
+
     /// The five project folders, in the order of `PROJECT_FOLDERS`.
     pub fn folders(&self) -> [PathBuf; 5] {
         PROJECT_FOLDERS.map(|folder| self.dir.join(folder))
