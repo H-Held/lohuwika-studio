@@ -107,7 +107,7 @@ pub fn recent_file() -> Option<PathBuf> {
     config_dir().map(|dir| dir.join("mspice-studio").join(RECENT_FILE))
 }
 
-fn config_dir() -> Option<PathBuf> {
+pub(crate) fn config_dir() -> Option<PathBuf> {
     let absolute = |name: &str| {
         std::env::var_os(name)
             .map(PathBuf::from)

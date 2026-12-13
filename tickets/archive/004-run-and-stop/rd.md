@@ -1,10 +1,10 @@
 # 004 - Run a simulation case and stop it
 
-- Status: in-progress
+- Status: done
 - Difficulty: hard (child process control, result handling, equality with CLI)
 - Task: S1 (part, S1 stays open)
 - Requested by: Henry
-- Locked by: DennisPockrandt
+- Locked by: none
 - Base: dev
 - Branch: ticket/004-run-and-stop
 - Merge into: dev

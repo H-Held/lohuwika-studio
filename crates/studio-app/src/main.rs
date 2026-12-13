@@ -6,7 +6,7 @@
 use std::process::ExitCode;
 
 use mspice_studio::{App, NativeDialog, TITLE, error_line, print_error};
-use studio_core::{Error, recent_file};
+use studio_core::{CliRunner, Error, Settings, recent_file, settings_file};
 
 fn start_error(error: &dyn std::fmt::Display) -> String {
     error_line(&Error::Start {
@@ -19,7 +19,18 @@ fn main() -> ExitCode {
         renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };
-    let app = App::new(Box::new(NativeDialog), recent_file());
+    let settings_file = settings_file();
+    let engine = settings_file
+        .as_deref()
+        .map(Settings::load)
+        .unwrap_or_default()
+        .mspice_path;
+    let app = App::new(
+        Box::new(NativeDialog),
+        recent_file(),
+        settings_file,
+        Box::new(CliRunner::new(engine)),
+    );
     match eframe::run_native(TITLE, options, Box::new(|_| Ok(Box::new(app)))) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

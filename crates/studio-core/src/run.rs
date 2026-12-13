@@ -1,0 +1,452 @@
+// SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
+// Copyright 2026 The MSpice Authors
+
+//! Simulation runs (studio#004). Studio starts the `mspice` program as its own
+//! process (`mspice run -o <result> <case>`); it holds no engine logic.
+
+use std::ffi::{OsStr, OsString};
+use std::fs;
+use std::io::{self, Read};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::thread::JoinHandle;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::Error;
+use crate::project::civil_from_days;
+
+/// Name of the engine program searched in `PATH`.
+pub const ENGINE_PROGRAM: &str = "mspice";
+
+/// Environment variable with the path of the engine program.
+pub const ENGINE_ENV: &str = "MSPICE_BIN";
+
+/// Extension of result files: `mspice run -o` writes CSV.
+pub const RESULT_EXTENSION: &str = "csv";
+
+/// What to run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunRequest {
+    /// Netlist of the case.
+    pub case: PathBuf,
+    /// Folder for the result, normally `<project>/results`.
+    pub results_dir: PathBuf,
+}
+
+/// A started run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunHandle {
+    pub case: PathBuf,
+    /// Result file of this run (complete only after `Finished`).
+    pub result: PathBuf,
+}
+
+/// State of the run, as returned by [`Runner::poll`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RunEvent {
+    /// No run started yet.
+    Idle,
+    Running,
+    Finished {
+        result: PathBuf,
+    },
+    /// Stopped by the user; the incomplete result file is removed.
+    Stopped,
+    /// The engine ended with an error; no result file is kept.
+    Failed {
+        error: Error,
+    },
+}
+
+/// Starts, stops and watches one run at a time. Never blocks the caller.
+pub trait Runner {
+    /// Starts a run. Errors leave the runner as it was.
+    fn start(&mut self, request: RunRequest) -> Result<RunHandle, Error>;
+    /// Ends the running process; the next `poll` gives `Stopped` once it is gone.
+    fn stop(&mut self);
+    /// State now. After the end, the end state stays until the next `start`.
+    fn poll(&mut self) -> RunEvent;
+    /// New `mspice_path` setting, used from the next `start`.
+    fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
+}
+
+/// Engine program: `setting`, else `env` (`MSPICE_BIN`), else `mspice` in the
+/// folders of `path_var` (`PATH`).
+pub fn find_engine(
+    setting: Option<&Path>,
+    env: Option<&OsStr>,
+    path_var: Option<&OsStr>,
+) -> Result<PathBuf, Error> {
+    if let Some(path) = setting {
+        return Ok(path.to_path_buf());
+    }
+    if let Some(path) = env.filter(|value| !value.is_empty()) {
+        return Ok(PathBuf::from(path));
+    }
+    let name = if cfg!(windows) {
+        format!("{ENGINE_PROGRAM}.exe")
+    } else {
+        ENGINE_PROGRAM.to_string()
+    };
+    path_var
+        .map(std::env::split_paths)
+        .into_iter()
+        .flatten()
+        .map(|dir| dir.join(&name))
+        .find(|candidate| candidate.is_file())
+        .ok_or_else(|| Error::EngineNotFound {
+            program: ENGINE_PROGRAM.to_string(),
+        })
+}
+
+/// UTC time `YYYYMMDDTHHMMSSZ` of `seconds` since 1970 (no `:`: file names on Windows).
+pub fn utc_stamp(seconds: u64) -> String {
+    let days = i64::try_from(seconds / 86_400).unwrap_or(0);
+    let (year, month, day) = civil_from_days(days);
+    let rest = seconds % 86_400;
+    format!(
+        "{year:04}{month:02}{day:02}T{:02}{:02}{:02}Z",
+        rest / 3600,
+        rest % 3600 / 60,
+        rest % 60
+    )
+}
+
+/// New result file `<dir>/<case stem>-<UTC time>.csv`, made empty so no later
+/// run takes the same name. An existing file of the same second gets a suffix
+/// `-2`, `-3`, ...; no file is ever overwritten.
+pub fn reserve_result(dir: &Path, case: &Path, seconds: u64) -> Result<PathBuf, Error> {
+    let stem = case
+        .file_stem()
+        .map_or_else(|| "case".to_string(), |s| s.to_string_lossy().into_owned());
+    let stamp = utc_stamp(seconds);
+    for n in 1_u32.. {
+        let name = if n == 1 {
+            format!("{stem}-{stamp}.{RESULT_EXTENSION}")
+        } else {
+            format!("{stem}-{stamp}-{n}.{RESULT_EXTENSION}")
+        };
+        let path = dir.join(name);
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(_) => return Ok(path),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => {
+                return Err(Error::CannotWrite {
+                    path,
+                    reason: error.to_string(),
+                });
+            }
+        }
+    }
+    Err(Error::CannotWrite {
+        path: dir.to_path_buf(),
+        reason: "no free result name".to_string(),
+    })
+}
+
+/// The process of a running run.
+struct Active {
+    child: Child,
+    result: PathBuf,
+    stderr: Option<JoinHandle<String>>,
+    stopping: bool,
+}
+
+/// [`Runner`] that starts the `mspice` program.
+pub struct CliRunner {
+    setting: Option<PathBuf>,
+    env: Option<OsString>,
+    path_var: Option<OsString>,
+    active: Option<Active>,
+    last: RunEvent,
+}
+
+impl CliRunner {
+    /// `setting`: the `mspice_path` setting, if set. `MSPICE_BIN` and `PATH`
+    /// are read now.
+    pub fn new(setting: Option<PathBuf>) -> Self {
+        Self::with_lookup(
+            setting,
+            std::env::var_os(ENGINE_ENV),
+            std::env::var_os("PATH"),
+        )
+    }
+
+    /// As [`Self::new`] with given values of `MSPICE_BIN` and `PATH`.
+    pub const fn with_lookup(
+        setting: Option<PathBuf>,
+        env: Option<OsString>,
+        path_var: Option<OsString>,
+    ) -> Self {
+        Self {
+            setting,
+            env,
+            path_var,
+            active: None,
+            last: RunEvent::Idle,
+        }
+    }
+
+    fn engine(&self) -> Result<PathBuf, Error> {
+        find_engine(
+            self.setting.as_deref(),
+            self.env.as_deref(),
+            self.path_var.as_deref(),
+        )
+    }
+}
+
+fn now_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_secs())
+}
+
+/// First line of the engine's standard error, without the line end.
+fn first_line(text: &str) -> String {
+    text.lines().next().unwrap_or("").trim_end().to_string()
+}
+
+impl Runner for CliRunner {
+    fn start(&mut self, request: RunRequest) -> Result<RunHandle, Error> {
+        if self.active.is_some() {
+            return Err(Error::RunActive);
+        }
+        if !request.case.is_file() {
+            return Err(Error::CaseNotFound { path: request.case });
+        }
+        let engine = self.engine()?;
+        let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
+        let spawned = Command::new(&engine)
+            .arg("run")
+            .arg("-o")
+            .arg(&result)
+            .arg(&request.case)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn();
+        let mut child = match spawned {
+            Ok(child) => child,
+            Err(error) => {
+                let _ = fs::remove_file(&result);
+                return Err(Error::CannotStartEngine {
+                    path: engine,
+                    reason: error.to_string(),
+                });
+            }
+        };
+        // Read standard error on its own thread: a full pipe would stop the engine.
+        let stderr = child.stderr.take().map(|mut pipe| {
+            std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                let _ = pipe.read_to_end(&mut bytes);
+                String::from_utf8_lossy(&bytes).into_owned()
+            })
+        });
+        self.active = Some(Active {
+            child,
+            result: result.clone(),
+            stderr,
+            stopping: false,
+        });
+        self.last = RunEvent::Running;
+        Ok(RunHandle {
+            case: request.case,
+            result,
+        })
+    }
+
+    fn stop(&mut self) {
+        if let Some(active) = self.active.as_mut()
+            && !active.stopping
+        {
+            // Ends the process at once (also a hanging one); the next `poll` sees it gone.
+            let _ = active.child.kill();
+            active.stopping = true;
+        }
+    }
+
+    fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
+        self.setting = setting;
+    }
+
+    fn poll(&mut self) -> RunEvent {
+        let Some(active) = self.active.as_mut() else {
+            return self.last.clone();
+        };
+        let status = match active.child.try_wait() {
+            Ok(None) => return RunEvent::Running,
+            Ok(Some(status)) => Some(status),
+            Err(_) => None,
+        };
+        let Some(active) = self.active.take() else {
+            return self.last.clone();
+        };
+        let stderr = active
+            .stderr
+            .and_then(|thread| thread.join().ok())
+            .unwrap_or_default();
+        self.last = if active.stopping {
+            let _ = fs::remove_file(&active.result);
+            RunEvent::Stopped
+        } else if status.is_some_and(|status| status.success()) {
+            RunEvent::Finished {
+                result: active.result,
+            }
+        } else {
+            let _ = fs::remove_file(&active.result);
+            RunEvent::Failed {
+                error: Error::RunFailed {
+                    line: first_line(&stderr),
+                },
+            }
+        };
+        self.last.clone()
+    }
+}
+
+impl Drop for CliRunner {
+    /// Studio closed while running: end the process first, no orphan, no partial file.
+    fn drop(&mut self) {
+        if let Some(mut active) = self.active.take() {
+            let _ = active.child.kill();
+            let _ = active.child.wait();
+            let _ = fs::remove_file(&active.result);
+        }
+    }
+}
+
+/// Run state of the open project as the GUI shows it: one run at a time.
+pub struct RunControl {
+    runner: Box<dyn Runner>,
+    state: RunEvent,
+    case: Option<PathBuf>,
+    error: Option<Error>,
+}
+
+impl RunControl {
+    pub fn new(runner: Box<dyn Runner>) -> Self {
+        Self {
+            runner,
+            state: RunEvent::Idle,
+            case: None,
+            error: None,
+        }
+    }
+
+    /// Starts `case`; results go to `results_dir`. A start error is kept in
+    /// [`Self::error`] and the state does not change.
+    pub fn run(&mut self, case: &Path, results_dir: &Path) {
+        if self.state == RunEvent::Running {
+            self.error = Some(Error::RunActive);
+            return;
+        }
+        match self.runner.start(RunRequest {
+            case: case.to_path_buf(),
+            results_dir: results_dir.to_path_buf(),
+        }) {
+            Ok(handle) => {
+                self.case = Some(handle.case);
+                self.state = RunEvent::Running;
+                self.error = None;
+            }
+            Err(error) => self.error = Some(error),
+        }
+    }
+
+    pub fn stop(&mut self) {
+        self.runner.stop();
+    }
+
+    /// New `mspice_path` setting for the next run.
+    pub fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
+        self.runner.set_engine_setting(setting);
+    }
+
+    /// Updates the state; call once per frame.
+    pub fn poll(&mut self) -> &RunEvent {
+        self.state = self.runner.poll();
+        &self.state
+    }
+
+    pub const fn state(&self) -> &RunEvent {
+        &self.state
+    }
+
+    pub fn is_running(&self) -> bool {
+        self.state == RunEvent::Running
+    }
+
+    /// Case of the current or last run.
+    pub fn case(&self) -> Option<&Path> {
+        self.case.as_deref()
+    }
+
+    /// Last start error (`STU030`, `STU032` to `STU034`), until the next start.
+    pub const fn error(&self) -> Option<&Error> {
+        self.error.as_ref()
+    }
+}
+
+impl Drop for RunControl {
+    fn drop(&mut self) {
+        self.runner.stop();
+    }
+}
+
+/// Cases of a project: the files in its `cases` folder, sorted by name,
+/// without hidden files (name starting with `.`).
+pub fn cases(cases_dir: &Path) -> Vec<PathBuf> {
+    let mut list: Vec<PathBuf> = fs::read_dir(cases_dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file())
+        .filter(|path| {
+            !path
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+        })
+        .collect();
+    list.sort();
+    list
+}
+
+/// Result files of a project, newest name first.
+pub fn results(results_dir: &Path) -> Vec<PathBuf> {
+    let mut list: Vec<PathBuf> = fs::read_dir(results_dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.is_file() && path.extension() == Some(OsString::from(RESULT_EXTENSION).as_os_str())
+        })
+        .collect();
+    list.sort();
+    list.reverse();
+    list
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn utc_stamps() {
+        assert_eq!(utc_stamp(0), "19700101T000000Z");
+        assert_eq!(utc_stamp(1_796_986_335), "20261211T105215Z");
+    }
+
+    #[test]
+    fn first_line_without_line_end() {
+        assert_eq!(first_line("boom\r\nmore\n"), "boom");
+        assert_eq!(first_line(""), "");
+    }
+}

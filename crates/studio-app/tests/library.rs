@@ -12,7 +12,9 @@ use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use mspice_studio::{App, FOLDER_LABEL, LIBRARY_BUTTON, SEARCH_LABEL};
-use studio_core::{CliChecker, Diagnostic, Error, FolderDialog, PartChecker, backup_path};
+use studio_core::{
+    CliChecker, CliRunner, Diagnostic, Error, FolderDialog, PartChecker, backup_path,
+};
 
 const RESISTOR: &str = r#"format_version = "0.1"
 
@@ -167,7 +169,8 @@ fn harness(answer: Option<&Path>, checker: Arc<dyn PartChecker>) -> Harness<'sta
     let dialog = FakeDialog {
         answer: answer.map(Path::to_path_buf),
     };
-    let mut app = App::new(Box::new(dialog), None);
+    // No run in these tests; the CLI runner starts nothing until Run.
+    let mut app = App::new(Box::new(dialog), None, None, Box::new(CliRunner::new(None)));
     app.library_mut().set_checker(checker);
     let mut harness = Harness::builder()
         .with_size(eframe::egui::vec2(1400.0, 1000.0))

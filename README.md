@@ -4,9 +4,9 @@ Graphical front end for the [MSpice](https://github.com/H-Held/MSpice)
 circuit simulator: run simulations, inspect waveforms in an oscilloscope view,
 edit and validate library parts, run project tests.
 
-> Status: early. Empty window with menus and about dialog, see
-> [crates/](crates/README.md). No engine connection yet. See
-> [docs/PLAN.md](docs/PLAN.md).
+> Status: early. Projects, and runs of a case with the `mspice` program
+> (Run, Stop, result list), see [crates/](crates/README.md). No waveforms
+> yet. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Import
 

@@ -6,12 +6,13 @@
 mod library;
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use eframe::egui;
 use studio_core::{
     Action, Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
-    Workspace, about_lines,
+    RunControl, RunEvent, Runner, Settings, Workspace, about_lines, cases, results,
 };
 
 pub use library::{
@@ -23,6 +24,12 @@ pub const TITLE: &str = "MSpice Studio";
 
 /// Label of the project name field.
 pub const NAME_LABEL: &str = "Project name";
+
+/// Label of the engine path field in the settings.
+pub const ENGINE_LABEL: &str = "MSpice program (empty: MSPICE_BIN, then PATH)";
+
+/// How often the window redraws while a run is going.
+const RUN_REPAINT: Duration = Duration::from_millis(100);
 
 /// Native folder dialog of the operating system.
 pub struct NativeDialog;
@@ -55,17 +62,40 @@ pub struct App {
     dialog: Box<dyn FolderDialog>,
     chooser: Box<dyn FileChooser>,
     name: String,
+    run: RunControl,
+    case: Option<PathBuf>,
+    settings: Settings,
+    settings_file: Option<PathBuf>,
+    /// Text of the engine path field while the settings are open.
+    settings_edit: Option<String>,
+    settings_error: Option<Error>,
     library: LibraryPanel,
 }
 
 impl App {
-    /// `recent_file`: where the recent-projects list is kept, `None` for none.
-    pub fn new(dialog: Box<dyn FolderDialog>, recent_file: Option<PathBuf>) -> Self {
+    /// `recent_file`, `settings_file`: where the recent-projects list and the
+    /// settings are kept, `None` for none. `runner` starts the simulations.
+    pub fn new(
+        dialog: Box<dyn FolderDialog>,
+        recent_file: Option<PathBuf>,
+        settings_file: Option<PathBuf>,
+        runner: Box<dyn Runner>,
+    ) -> Self {
+        let settings = settings_file
+            .as_deref()
+            .map(Settings::load)
+            .unwrap_or_default();
         Self {
             workspace: Workspace::new(recent_file),
             dialog,
             chooser: Box::new(NativeChooser),
             name: String::new(),
+            run: RunControl::new(runner),
+            case: None,
+            settings,
+            settings_file,
+            settings_edit: None,
+            settings_error: None,
             library: LibraryPanel::default(),
         }
     }
@@ -81,6 +111,14 @@ impl App {
         &self.workspace
     }
 
+    pub const fn run(&self) -> &RunControl {
+        &self.run
+    }
+
+    pub const fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
     /// Library panel and part editor (studio#018).
     pub const fn library(&self) -> &LibraryPanel {
         &self.library
@@ -92,6 +130,10 @@ impl App {
 
     /// Draws one frame. Used by `eframe` and by GUI tests.
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        // Run state per frame; while running, redraw without input (never block).
+        if self.run.poll() == &RunEvent::Running {
+            ui.ctx().request_repaint_after(RUN_REPAINT);
+        }
         let mut action = None;
         egui::Panel::top("menu").show(ui, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
@@ -103,6 +145,17 @@ impl App {
                         Action::Quit,
                     ] {
                         self.menu_item(ui, item, &mut action);
+                    }
+                    if ui.button("Settings").clicked() {
+                        self.settings_edit = Some(
+                            self.settings
+                                .mspice_path
+                                .as_ref()
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_default(),
+                        );
+                        self.settings_error = None;
+                        ui.close();
                     }
                 });
                 ui.menu_button("Help", |ui| {
@@ -151,6 +204,9 @@ impl App {
         if self.workspace.new_project_parent().is_some() {
             self.name_dialog(ui);
         }
+        if self.settings_edit.is_some() {
+            self.settings_dialog(ui);
+        }
         if self.workspace.state().about_open() {
             let dialog = egui::Modal::new(egui::Id::unique("about")).show(ui.ctx(), |ui| {
                 for line in about_lines() {
@@ -165,6 +221,11 @@ impl App {
         if let Some(action) = action {
             if action == Action::NewProject {
                 self.name.clear();
+            }
+            if action == Action::CloseProject {
+                // No run without its project.
+                self.run.stop();
+                self.case = None;
             }
             if let Err(error) = self.workspace.apply(action, self.dialog.as_mut()) {
                 print_error(&error_line(&error));
@@ -232,12 +293,13 @@ impl App {
         }
     }
 
-    fn project_view(&self, ui: &mut egui::Ui) {
+    fn project_view(&mut self, ui: &mut egui::Ui) {
         let Some(project) = self.workspace.project() else {
             return;
         };
+        let dir = project.dir().to_path_buf();
         ui.heading(project.name());
-        ui.weak(project.dir().display().to_string());
+        ui.weak(dir.display().to_string());
         egui::CollapsingHeader::new(project.name())
             .id_salt("project_tree")
             .default_open(true)
@@ -275,6 +337,92 @@ impl App {
                     ui.colored_label(ui.visuals().error_fg_color, result.line());
                 }
             }
+        }
+        ui.separator();
+        self.run_view(ui, &dir);
+    }
+
+    /// Case list, Run and Stop, state line, results.
+    fn run_view(&mut self, ui: &mut egui::Ui, dir: &Path) {
+        let results_dir = dir.join("results");
+        ui.label("Cases");
+        let list = cases(&dir.join("cases"));
+        if list.is_empty() {
+            ui.weak("none: put netlists into the folder cases");
+        }
+        for case in &list {
+            let selected = self.case.as_deref() == Some(case.as_path());
+            if ui.selectable_label(selected, file_name(case)).clicked() {
+                self.case = Some(case.clone());
+            }
+        }
+        let running = self.run.is_running();
+        ui.horizontal(|ui| {
+            let can_run = self.case.is_some() && !running;
+            if ui.add_enabled(can_run, egui::Button::new("Run")).clicked()
+                && let Some(case) = self.case.clone()
+            {
+                self.run.run(&case, &results_dir);
+                if let Some(error) = self.run.error() {
+                    print_error(&error_line(error));
+                }
+            }
+            if ui.add_enabled(running, egui::Button::new("Stop")).clicked() {
+                self.run.stop();
+            }
+        });
+        ui.label(state_line(&self.run));
+        if let Some(error) = self.run.error() {
+            error_label(ui, error);
+        }
+        ui.separator();
+        ui.label("Results");
+        let done = results(&results_dir);
+        if done.is_empty() {
+            ui.weak("none");
+        }
+        for result in done {
+            ui.label(file_name(&result));
+        }
+    }
+
+    fn settings_dialog(&mut self, ui: &mut egui::Ui) {
+        let mut save = false;
+        let mut cancel = false;
+        let modal = egui::Modal::new(egui::Id::unique("settings")).show(ui.ctx(), |ui| {
+            ui.heading("Settings");
+            let label = ui.label(ENGINE_LABEL);
+            if let Some(text) = self.settings_edit.as_mut() {
+                ui.text_edit_singleline(text).labelled_by(label.id);
+            }
+            if let Some(error) = &self.settings_error {
+                error_label(ui, error);
+            }
+            ui.horizontal(|ui| {
+                save |= ui.button("Save").clicked();
+                cancel |= ui.button("Cancel").clicked();
+            });
+        });
+        if save {
+            let text = self.settings_edit.clone().unwrap_or_default();
+            let text = text.trim();
+            let settings = Settings {
+                mspice_path: (!text.is_empty()).then(|| PathBuf::from(text)),
+            };
+            let saved = self
+                .settings_file
+                .as_deref()
+                .map_or(Ok(()), |file| settings.save(file));
+            match saved {
+                Ok(()) => {
+                    self.run.set_engine_setting(settings.mspice_path.clone());
+                    self.settings = settings;
+                    self.settings_edit = None;
+                }
+                Err(error) => self.settings_error = Some(error),
+            }
+        } else if cancel || modal.should_close() {
+            self.settings_edit = None;
         }
     }
 
@@ -316,6 +464,25 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.show(ui);
     }
+}
+
+/// State line of the run: `Idle`, `Running: <case>`, `Finished: <result>`,
+/// `Stopped` or `Failed: error STU031: ...`.
+pub fn state_line(run: &RunControl) -> String {
+    match run.state() {
+        RunEvent::Idle => "Idle".to_string(),
+        RunEvent::Running => format!("Running: {}", run.case().map(file_name).unwrap_or_default()),
+        RunEvent::Finished { result } => format!("Finished: {}", file_name(result)),
+        RunEvent::Stopped => "Stopped".to_string(),
+        RunEvent::Failed { error } => format!("Failed: {}", error_line(error)),
+    }
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    )
 }
 
 /// `error <code>: <text>`, as shown in the GUI and on stderr.
