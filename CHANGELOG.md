@@ -16,9 +16,21 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 - Run a case with the `mspice` program and stop it: case list, Run, Stop,
   state line, result list; setting `mspice_path`; errors `STU030` to
   `STU034` (studio#004). (Y)
+- Library browser and part editor (studio#018): panel with category tree and
+  search, form per part parameter with unit, range and help, live
+  `mspice-libcheck` findings at the fields, curve preview, save with `.bak`,
+  import with keep/replace/rename; errors `STU180` to `STU188`. See
+  [docs/LIBRARY.md](docs/LIBRARY.md). (Y)
+- Import buttons (studio#003): "Import KiCad files", "Import library",
+  "Import simulation case" copy files into `kicad/`, `libraries/`, `cases/`;
+  source never changed, name clash gives ` (2)`, result list per file, files
+  in the project tree; own minimal KiCad reader (no KiCad code); errors
+  `STU020` to `STU024`. (Y)
 
 ### Fixed
 
+- Tests: read-only save and write tests no longer fail as root (Docker, CI);
+  they probe first and print `skipped: file writable (root?)` (studio#023). (Z)
 - `Cargo.lock`: serde 1.0.229 (yanked) updated to 1.0.230; `cargo deny`
   passes again (studio#017). (Z)
 

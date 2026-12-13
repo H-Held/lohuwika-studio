@@ -1,0 +1,47 @@
+# 020 - Device and stimulus editor
+
+- Status: blocked
+- Difficulty: hard (all stimulus modes, round trip into the project sidecar file without changing other content)
+- Task: S4
+- Requested by: Henry
+- Locked by: none
+- Base: dev
+- Branch: ticket/020-stimulus-editor
+- Merge into: dev
+- Needs: MSpice#012 (stimulus modes and sidecar format on MSpice `dev`)
+- Related: MSpice#062/063 (sweeps and Monte Carlo setup), MSpice#104 (interference sources as stimuli)
+- Decision: none
+- Version impact: Y
+
+## Goal
+
+Set up what drives a circuit (supplies, loads, sensors, interference) in the
+GUI instead of editing files by hand.
+
+## Requirements
+
+- R1: Panel "Stimuli": list of off-board devices on connectors from the
+  project sidecar; add, remove, edit.
+- R2: Modes: constant, steps, ramp, curve (table), sine, profile, random
+  (seeded), and the interference sources of MSpice#104 when present; each
+  with a preview plot.
+- R3: Sweep and Monte Carlo setup for `.step`/tolerance runs.
+- R4: Round trip: edit, save, reload gives an identical file; unknown keys
+  in the sidecar stay unchanged.
+
+## Edge cases and errors
+
+- Sidecar with a syntax error: `STU200` `cannot read '<file>': <line>:<col>: <reason>`, editor read-only.
+- Invalid value (for example negative duration): field error from the MSpice validator, save disabled.
+
+## Affected areas
+
+- `crates/studio-app`, `crates/studio-core` (sidecar model), tests, `CHANGELOG.md`.
+
+## Out of scope
+
+- Simulation run itself (004).
+
+## Decisions and assumptions
+
+- 2026-12-11: STU200 to STU209 reserved (assumed).

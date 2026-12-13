@@ -20,3 +20,14 @@ No workspace on the branch: no code tests exist. Run the checks in `eval.md`.
 - Put the test into a module `speed_medium` or `speed_slow`. Fast tests: normal.
 - Measure first: release build, median of 3 runs. Note the times in
   `PROGRESS.md`. A wrong class is test manipulation.
+
+## Tests with the real MSpice
+
+`crates/studio-core/tests/library.rs` has one `#[ignore]` test against the
+real `mspice-libcheck` and `library/` (studio#018). Run by hand after an
+MSpice update:
+
+```sh
+MSPICE_REPO=<MSpice checkout> MSPICE_BIN=<MSpice checkout>/target/release/mspice \
+  cargo test --release -p studio-core --test library -- --ignored
+```

@@ -1,10 +1,10 @@
 # 016 - Release archives of Studio with checksums
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (same pattern as MSpice#077)
 - Task: none
 - Requested by: Henry
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/016-release-archives
 - Merge into: dev

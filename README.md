@@ -8,6 +8,20 @@ edit and validate library parts, run project tests.
 > (Run, Stop, result list), see [crates/](crates/README.md). No waveforms
 > yet. See [docs/PLAN.md](docs/PLAN.md).
 
+## Import
+
+Three buttons copy files into the open project. The source file is never
+moved or changed; a taken name gets ` (2)`, ` (3)` before the extension.
+Limit 256 MiB per file or library folder.
+
+| Button | Accepted files | Project folder |
+|---|---|---|
+| Import KiCad files | `.kicad_sch`, `.kicad_pcb`, `.kicad_pro` | `kicad/` |
+| Import library | `library.toml` (copies its whole folder), `.lib`, `.sub`, `.mod`, `.cir` | `libraries/` |
+| Import simulation case | `.cir`, `.sp`, `.net`, `.spice`, `*.mspice.toml` | `cases/` |
+
+KiCad files are stored only. Running needs a netlist case.
+
 ## Licence
 
 Apache License 2.0 with the Commons Clause condition, like MSpice: use and

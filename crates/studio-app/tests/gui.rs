@@ -6,13 +6,17 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mspice_studio::{App, ENGINE_LABEL, NAME_LABEL};
-use studio_core::{Error, FolderDialog, PROJECT_FOLDERS, RunEvent, RunHandle, RunRequest, Runner};
+use mspice_studio::{App, ENGINE_LABEL, IMPORT_RESULTS_HEADING, NAME_LABEL};
+use studio_core::{
+    Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
+    PROJECT_FOLDERS, RunEvent, RunHandle, RunRequest, Runner,
+};
 
 /// Folder dialog that returns a fixed answer and counts calls.
 struct FakeDialog {
@@ -405,4 +409,255 @@ fn settings_save_engine_path() {
         studio_core::Settings::load(&file).mspice_path,
         Some(PathBuf::from("/opt/mspice/mspice"))
     );
+}
+
+/// File chooser that returns fixed files and counts calls. No native dialog.
+struct FakeChooser {
+    files: Vec<PathBuf>,
+    calls: Arc<AtomicUsize>,
+}
+
+impl FileChooser for FakeChooser {
+    fn pick_files(&mut self, _title: &str, _extensions: &[&str]) -> Vec<PathBuf> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        self.files.clone()
+    }
+}
+
+const SCHEMATIC: &str = "(kicad_sch (version 20250114) (generator \"hand\"))\n";
+
+/// Harness with project `p` open and a chooser returning `files`.
+fn import_harness(parent: &Path, files: Vec<PathBuf>) -> (Harness<'static, App>, Arc<AtomicUsize>) {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let chooser = FakeChooser {
+        files,
+        calls: Arc::clone(&calls),
+    };
+    let dialog = FakeDialog {
+        answer: Some(parent.to_path_buf()),
+    };
+    let app = App::new(
+        Box::new(dialog),
+        None,
+        None,
+        Box::new(FakeRunner::new(Arc::default())),
+    )
+    .with_file_chooser(Box::new(chooser));
+    let mut harness = Harness::new_ui_state(|ui, app: &mut App| app.show(ui), app);
+    harness.run();
+    new_project(&mut harness, "p");
+    (harness, calls)
+}
+
+fn click_import(harness: &mut Harness<'_, App>, button: ImportButton) {
+    harness
+        .get_by_role_and_label(Role::Button, button.label())
+        .click();
+    harness.run();
+}
+
+fn source_files(parent: &Path, files: &[(&str, &str)]) -> Vec<PathBuf> {
+    let source = parent.join("src");
+    files
+        .iter()
+        .map(|(name, text)| {
+            let path = source.join(name);
+            if let Err(error) = fs::create_dir_all(&source).and_then(|()| fs::write(&path, text)) {
+                unreachable!("cannot write '{}': {error}", path.display());
+            }
+            path
+        })
+        .collect()
+}
+
+#[test]
+fn import_results_show_imported_and_renamed() {
+    let parent = tempfile::tempdir().unwrap();
+    let files = source_files(
+        parent.path(),
+        &[
+            ("a.kicad_sch", SCHEMATIC),
+            ("b.kicad_pcb", "(kicad_pcb)"),
+            ("c.kicad_pro", "{}"),
+        ],
+    );
+    let (mut harness, _) = import_harness(parent.path(), files);
+    let kicad = parent.path().join("p").join("kicad");
+    fs::write(kicad.join("a.kicad_sch"), "(kicad_sch)").unwrap();
+
+    click_import(&mut harness, ImportButton::Kicad);
+
+    harness.get_by_label(IMPORT_RESULTS_HEADING);
+    harness.get_by_label("a.kicad_sch: renamed to a (2).kicad_sch");
+    harness.get_by_label("b.kicad_pcb: imported");
+    harness.get_by_label("c.kicad_pro: imported");
+    assert_eq!(
+        fs::read_to_string(kicad.join("a.kicad_sch")).unwrap(),
+        "(kicad_sch)"
+    );
+    assert_eq!(
+        fs::read_to_string(kicad.join("a (2).kicad_sch")).unwrap(),
+        SCHEMATIC
+    );
+    // Tree entries.
+    harness.get_by_label("a (2).kicad_sch");
+    harness.get_by_label("b.kicad_pcb");
+}
+
+#[test]
+fn import_results_bad_file_among_three() {
+    let parent = tempfile::tempdir().unwrap();
+    let files = source_files(
+        parent.path(),
+        &[
+            ("a.kicad_sch", SCHEMATIC),
+            ("bad.kicad_sch", "(kicad_sch (a)"),
+            ("c.kicad_pcb", "(kicad_pcb)"),
+        ],
+    );
+    let bad = files[1].clone();
+    let (mut harness, _) = import_harness(parent.path(), files);
+
+    click_import(&mut harness, ImportButton::Kicad);
+
+    harness.get_by_label("a.kicad_sch: imported");
+    harness.get_by_label(&format!(
+        "bad.kicad_sch: rejected: error STU021: cannot import '{}': not a valid KiCad schematic file (unbalanced brackets at line 1)",
+        bad.display()
+    ));
+    harness.get_by_label("c.kicad_pcb: imported");
+    let workspace = harness.state().workspace();
+    assert_eq!(workspace.project().map(|p| p.name()), Some("p"));
+    assert!(workspace.error().is_none());
+    let mut names: Vec<_> = fs::read_dir(parent.path().join("p").join("kicad"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["a.kicad_sch", "c.kicad_pcb"]);
+    // The app still works: the buttons stay enabled.
+    let button = harness.get_by_role_and_label(Role::Button, ImportButton::Case.label());
+    assert!(!button.accesskit_node().is_disabled());
+}
+
+#[test]
+fn kicad_entry_note_and_run_does_nothing() {
+    let parent = tempfile::tempdir().unwrap();
+    let files = source_files(parent.path(), &[("a.kicad_sch", SCHEMATIC)]);
+    let (mut harness, _) = import_harness(parent.path(), files);
+    click_import(&mut harness, ImportButton::Kicad);
+
+    harness.get_by_label(KICAD_NOTE);
+    let before = harness.state().workspace().clone();
+    // Two "Run" buttons since studio#004: the case run (no case selected)
+    // and the KiCad entry. Both are disabled; clicking does nothing.
+    let runs: Vec<_> = harness
+        .get_all_by_role_and_label(Role::Button, "Run")
+        .collect();
+    assert_eq!(runs.len(), 2);
+    for run in runs {
+        assert!(run.accesskit_node().is_disabled());
+        run.click();
+    }
+    harness.run();
+    assert_eq!(*harness.state().workspace(), before);
+    assert!(harness.query_by_label_contains("error ").is_none());
+    let results = parent.path().join("p").join("results");
+    assert_eq!(fs::read_dir(results).unwrap().count(), 0);
+}
+
+#[test]
+fn kicad_entry_note_not_shown_without_kicad_files() {
+    let parent = tempfile::tempdir().unwrap();
+    let (harness, _) = import_harness(parent.path(), Vec::new());
+    assert!(harness.query_by_label(KICAD_NOTE).is_none());
+    // Only the case run of studio#004, no Run at a KiCad entry.
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::Button, "Run")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn buttons_disabled_without_project() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let chooser = FakeChooser {
+        files: vec![PathBuf::from("a.kicad_sch")],
+        calls: Arc::clone(&calls),
+    };
+    let app = App::new(
+        Box::new(FakeDialog { answer: None }),
+        None,
+        None,
+        Box::new(FakeRunner::new(Arc::default())),
+    )
+    .with_file_chooser(Box::new(chooser));
+    let mut harness = Harness::new_ui_state(|ui, app: &mut App| app.show(ui), app);
+    harness.run();
+    for button in ImportButton::ALL {
+        let node = harness.get_by_role_and_label(Role::Button, button.label());
+        assert!(node.accesskit_node().is_disabled(), "{}", button.label());
+        node.click();
+        harness.run();
+        harness
+            .get_by_role_and_label(Role::Button, button.label())
+            .hover();
+        harness.run();
+        harness.get_by_label(IMPORT_NEEDS_PROJECT);
+    }
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    assert!(harness.state().workspace().import_results().is_empty());
+}
+
+#[test]
+fn buttons_disabled_without_project_core_error() {
+    let mut workspace = studio_core::Workspace::new(None);
+    let calls = Arc::new(AtomicUsize::new(0));
+    let mut chooser = FakeChooser {
+        files: vec![PathBuf::from("a.kicad_sch")],
+        calls: Arc::clone(&calls),
+    };
+    let error = workspace
+        .import(ImportButton::Kicad, &mut chooser)
+        .unwrap_err();
+    assert_eq!(error.code(), "STU024");
+    assert_eq!(
+        error.to_string(),
+        "cannot import: open or create a project first"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn chooser_trait_used_for_two_files() {
+    let parent = tempfile::tempdir().unwrap();
+    let files = source_files(
+        parent.path(),
+        &[
+            ("amp.cir", "* amp\n.end\n"),
+            ("amp.mspice.toml", "name = \"amp\"\n"),
+        ],
+    );
+    let (mut harness, calls) = import_harness(parent.path(), files);
+    click_import(&mut harness, ImportButton::Case);
+
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    harness.get_by_label("amp.cir: imported");
+    harness.get_by_label("amp.mspice.toml: imported");
+    let cases = parent.path().join("p").join("cases");
+    assert!(cases.join("amp.cir").is_file());
+    assert!(cases.join("amp.mspice.toml").is_file());
+}
+
+#[test]
+fn chooser_cancel_changes_nothing() {
+    let parent = tempfile::tempdir().unwrap();
+    let (mut harness, calls) = import_harness(parent.path(), Vec::new());
+    let before = harness.state().workspace().clone();
+    click_import(&mut harness, ImportButton::Library);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(*harness.state().workspace(), before);
+    assert!(harness.query_by_label(IMPORT_RESULTS_HEADING).is_none());
 }

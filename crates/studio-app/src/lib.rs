@@ -3,14 +3,21 @@
 
 //! Windows and widgets of MSpice Studio. Logic lives in `studio-core`.
 
+mod library;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use eframe::egui;
 use studio_core::{
-    Action, Error, FolderDialog, PROJECT_FOLDERS, RunControl, RunEvent, Runner, Settings,
-    Workspace, about_lines, cases, results,
+    Action, Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
+    RunControl, RunEvent, Runner, Settings, Workspace, about_lines, cases, results,
+};
+
+pub use library::{
+    CHOOSE_LIBRARY_TITLE, FOLDER_LABEL, IMPORT_TITLE, LIBRARY_BUTTON, LibraryPanel, SEARCH_LABEL,
+    part_line,
 };
 
 pub const TITLE: &str = "MSpice Studio";
@@ -33,10 +40,27 @@ impl FolderDialog for NativeDialog {
     }
 }
 
+/// Native file dialog of the operating system, several files allowed.
+pub struct NativeChooser;
+
+impl FileChooser for NativeChooser {
+    fn pick_files(&mut self, title: &str, extensions: &[&str]) -> Vec<PathBuf> {
+        rfd::FileDialog::new()
+            .set_title(title)
+            .add_filter(title, extensions)
+            .pick_files()
+            .unwrap_or_default()
+    }
+}
+
+/// Heading of the import result list.
+pub const IMPORT_RESULTS_HEADING: &str = "Import results";
+
 /// The application window.
 pub struct App {
     workspace: Workspace,
     dialog: Box<dyn FolderDialog>,
+    chooser: Box<dyn FileChooser>,
     name: String,
     run: RunControl,
     case: Option<PathBuf>,
@@ -45,6 +69,7 @@ pub struct App {
     /// Text of the engine path field while the settings are open.
     settings_edit: Option<String>,
     settings_error: Option<Error>,
+    library: LibraryPanel,
 }
 
 impl App {
@@ -63,6 +88,7 @@ impl App {
         Self {
             workspace: Workspace::new(recent_file),
             dialog,
+            chooser: Box::new(NativeChooser),
             name: String::new(),
             run: RunControl::new(runner),
             case: None,
@@ -70,7 +96,15 @@ impl App {
             settings_file,
             settings_edit: None,
             settings_error: None,
+            library: LibraryPanel::default(),
         }
+    }
+
+    /// Replaces the file dialog of the import buttons (tests: a fixed list).
+    #[must_use]
+    pub fn with_file_chooser(mut self, chooser: Box<dyn FileChooser>) -> Self {
+        self.chooser = chooser;
+        self
     }
 
     pub const fn workspace(&self) -> &Workspace {
@@ -83,6 +117,15 @@ impl App {
 
     pub const fn settings(&self) -> &Settings {
         &self.settings
+    }
+
+    /// Library panel and part editor (studio#018).
+    pub const fn library(&self) -> &LibraryPanel {
+        &self.library
+    }
+
+    pub const fn library_mut(&mut self) -> &mut LibraryPanel {
+        &mut self.library
     }
 
     /// Draws one frame. Used by `eframe` and by GUI tests.
@@ -118,8 +161,39 @@ impl App {
                 ui.menu_button("Help", |ui| {
                     self.menu_item(ui, Action::OpenAbout, &mut action);
                 });
+                if ui
+                    .selectable_label(self.library.is_open(), LIBRARY_BUTTON)
+                    .clicked()
+                {
+                    self.library.toggle();
+                }
             });
         });
+        let mut import = None;
+        egui::Panel::top("import").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                for button in ImportButton::ALL {
+                    if ui
+                        .add_enabled(
+                            self.workspace.can_import(),
+                            egui::Button::new(button.label()),
+                        )
+                        .on_disabled_hover_text(IMPORT_NEEDS_PROJECT)
+                        .clicked()
+                    {
+                        import = Some(button);
+                    }
+                }
+            });
+        });
+        if let Some(button) = import
+            && let Err(error) = self.workspace.import(button, self.chooser.as_mut())
+        {
+            print_error(&error_line(&error));
+        }
+        let project_dir = self.workspace.project().map(|p| p.dir().to_path_buf());
+        self.library
+            .show(ui, self.dialog.as_mut(), project_dir.as_deref());
         egui::CentralPanel::default().show(ui, |ui| {
             if self.workspace.project().is_some() {
                 self.project_view(ui);
@@ -230,10 +304,40 @@ impl App {
             .id_salt("project_tree")
             .default_open(true)
             .show(ui, |ui| {
-                for folder in PROJECT_FOLDERS {
-                    ui.label(folder);
+                for (folder, names) in self.workspace.tree() {
+                    ui.label(*folder);
+                    ui.indent(*folder, |ui| {
+                        for name in names {
+                            if *folder == "kicad" {
+                                ui.horizontal(|ui| {
+                                    ui.label(name);
+                                    // Running a schematic needs a netlist
+                                    // case first (studio#003, R6).
+                                    ui.add_enabled(false, egui::Button::new("Run"))
+                                        .on_disabled_hover_text(KICAD_NOTE);
+                                });
+                            } else {
+                                ui.label(name);
+                            }
+                        }
+                        if *folder == "kicad" && !names.is_empty() {
+                            ui.weak(KICAD_NOTE);
+                        }
+                    });
                 }
             });
+        let results = self.workspace.import_results();
+        if !results.is_empty() {
+            ui.separator();
+            ui.label(IMPORT_RESULTS_HEADING);
+            for result in results {
+                if result.outcome.is_ok() {
+                    ui.label(result.line());
+                } else {
+                    ui.colored_label(ui.visuals().error_fg_color, result.line());
+                }
+            }
+        }
         ui.separator();
         self.run_view(ui, &dir);
     }
