@@ -22,6 +22,17 @@ Limit 256 MiB per file or library folder.
 
 KiCad files are stored only. Running needs a netlist case.
 
+## Download and MSpice
+
+Studio needs the MSpice simulator: download it from the
+[MSpice releases](https://github.com/H-Held/MSpice/releases). Studio finds the
+`mspice` program in this order: the setting `mspice_path` (File > Settings),
+the environment variable `MSPICE_BIN`, then `PATH`.
+
+Studio archives (`mspice-studio-<version>-<target>.tar.gz` or `.zip`) and
+their `SHA256SUMS` come from `scripts/package.sh` (Linux) and
+`scripts/package.ps1` (Windows); see the scripts for details.
+
 ## Licence
 
 Apache License 2.0 with the Commons Clause condition, like MSpice: use and

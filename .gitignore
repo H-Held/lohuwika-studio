@@ -5,3 +5,4 @@
 .idea/
 # Internal handoff notes (not published)
 /handoff/
+/dist/

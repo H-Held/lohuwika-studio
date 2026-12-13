@@ -16,6 +16,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 - Run a case with the `mspice` program and stop it: case list, Run, Stop,
   state line, result list; setting `mspice_path`; errors `STU030` to
   `STU034` (studio#004). (Y)
+- Release archives `scripts/package.sh` and `scripts/package.ps1` with
+  `dist/SHA256SUMS`, byte-identical per commit; README names the MSpice
+  download (studio#016). (Z)
 - Library browser and part editor (studio#018): panel with category tree and
   search, form per part parameter with unit, range and help, live
   `mspice-libcheck` findings at the fields, curve preview, save with `.bak`,
