@@ -5,6 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
+| 024 | [Cleanup after 002, 003, 004, 016, 017, 018, 023](024-cleanup/rd.md) | ready | medium | - | dev | none |
 | 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; MSpice#019: `--progress=json` |
 | 006 | [CPU core slider, per project](006-core-slider/rd.md) | blocked | medium | - | dev | studio#004: runner on `dev`; MSpice#008: `--threads` on MSpice `dev` |
 | 007 | [Version compatibility check MSpice and emu](007-compat-check/rd.md) | blocked | hard | - | dev | MSpice#020: `--version --json` (ready); emu#003: `--version --json` (ready since MSpice#004 merged); studio#004: runner on `dev` |
@@ -32,6 +33,8 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/MSpice/blob/dev/docs/R
 - Later: 005, 006, 012.
 
 ## Can start now
+
+- 024: cleanup after the 7 tickets since the start (2026-12-14); before new feature tickets.
 
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
 - 018: Henry's request of 2026-12-11 (library browser and editor).
