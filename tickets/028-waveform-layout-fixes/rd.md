@@ -1,6 +1,6 @@
 # 028 - Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (layout and number format in the app)
 - Task: none
 - Requested by: DennisPockrandt (seen in the 013 screenshots, 2026-12-14)
