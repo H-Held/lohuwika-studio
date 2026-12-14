@@ -22,7 +22,7 @@ Next: refactor only the findings marked `fixed` below.
 | F9 | `crates/studio-core/src/library/live.rs` | duplication | `run_job`: same error closure written twice | fixed |
 | F10 | `crates/studio-app/src/library.rs` | duplication | `colored_label(error_fg_color, error_line(..))` 5 times; `lib.rs` has `error_label` | fixed: `error_label` `pub(crate)` |
 | F11 | `crates/studio-app/src/lib.rs` | naming | project tree compares folder with literal `"kicad"` | fixed: `ImportButton::Kicad.folder()` |
-| F12 | `crates/studio-app/tests/gui.rs` | duplication | same "App + harness + first run" code in 4 places | fixed: helper `show_app`; no test changed in what it checks |
+| F12 | `crates/studio-app/tests/gui.rs` | duplication | same "App + harness + first run" code in 4 places | kept: only 2 shared lines per place, `App::new` arguments differ; a helper saves almost nothing |
 | F13 | `crates/studio-app/src/{main,lib}.rs` | duplication | settings file read twice at start (main for the runner, `App::new` for the dialog) | kept: fix needs a new `App::new` signature (public API of the app crate) |
 | F14 | `crates/studio-app/src/lib.rs`, `library.rs` | bug | `mspice_path` setting never reaches the library panel: `set_mspice_path` is never called (018 open point lost in the 004 merge), `find_installed_library(None, ..)`; libcheck only found by `MSPICE_BIN`/`PATH` | new ticket 025 |
 | F15 | `crates/studio-app/src/lib.rs` | bug | open or create another project while one is open: selected case of the old project stays, Run enabled, runs the old case into the new project's `results/`; a running run goes on and its state shows in the new project. Only "Close project" stops and clears | new ticket 026 |
