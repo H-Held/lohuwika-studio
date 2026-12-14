@@ -17,8 +17,8 @@ fn exe(name: &str) -> String {
     }
 }
 
-fn touch(dir: &Path, name: &str) {
-    fs::write(dir.join(exe(name)), "x").unwrap();
+fn touch(dir: &Path, name: &str) -> std::io::Result<()> {
+    fs::write(dir.join(exe(name)), "x")
 }
 
 #[test]
@@ -49,13 +49,13 @@ fn engine_in_path_new_name_first_then_old() {
     let b = dir.path().join("b");
     fs::create_dir_all(&a).unwrap();
     fs::create_dir_all(&b).unwrap();
-    touch(&a, "mspice"); // alter-name-fallback
+    touch(&a, "mspice").unwrap(); // alter-name-fallback
     let path = std::env::join_paths([&a, &b]).unwrap();
     assert_eq!(
         find_engine(None, None, Some(&path)).unwrap(),
         a.join(exe("mspice")) // alter-name-fallback
     );
-    touch(&b, "lohuwika");
+    touch(&b, "lohuwika").unwrap();
     assert_eq!(
         find_engine(None, None, Some(&path)).unwrap(),
         b.join(exe("lohuwika"))
@@ -65,12 +65,12 @@ fn engine_in_path_new_name_first_then_old() {
 #[test]
 fn libcheck_new_name_first_then_old() {
     let dir = tempfile::tempdir().unwrap();
-    touch(dir.path(), "mspice-libcheck"); // alter-name-fallback
+    touch(dir.path(), "mspice-libcheck").unwrap(); // alter-name-fallback
     assert_eq!(
         find_libcheck(Some(dir.path()), None, None).unwrap(),
         dir.path().join(exe("mspice-libcheck")) // alter-name-fallback
     );
-    touch(dir.path(), "lohuwika-libcheck");
+    touch(dir.path(), "lohuwika-libcheck").unwrap();
     assert_eq!(
         find_libcheck(Some(dir.path()), None, None).unwrap(),
         dir.path().join(exe("lohuwika-libcheck"))
