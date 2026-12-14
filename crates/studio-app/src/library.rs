@@ -16,7 +16,7 @@ use studio_core::{
     find_installed_library, part_matches, plan_import, scan_library,
 };
 
-use crate::error_line;
+use crate::error_label;
 
 /// Label of the library folder field.
 pub const FOLDER_LABEL: &str = "Library folder";
@@ -200,7 +200,7 @@ impl LibraryPanel {
 
     fn status_bar(&self, ui: &mut egui::Ui) {
         if let Some(error) = &self.error {
-            ui.colored_label(ui.visuals().error_fg_color, error_line(error));
+            error_label(ui, error);
         } else if let Some(message) = &self.message {
             ui.label(message);
         } else if let Some(library) = &self.library {
@@ -356,7 +356,7 @@ impl LibraryPanel {
                     }
                 }
                 if let Some(error) = &import.error {
-                    ui.colored_label(ui.visuals().error_fg_color, error_line(error));
+                    error_label(ui, error);
                 }
                 ui.horizontal(|ui| {
                     run = ui.button("Import").clicked();
@@ -505,7 +505,7 @@ impl PartEditor {
         }
         ui.separator();
         if let Some(error) = &self.error {
-            ui.colored_label(ui.visuals().error_fg_color, error_line(error));
+            error_label(ui, error);
         } else if self.saved {
             ui.label("Saved");
         }
@@ -591,7 +591,7 @@ impl PartEditor {
     fn check_status(&self, ui: &mut egui::Ui, other: Option<&[Diagnostic]>) {
         match self.live.result() {
             Some(Err(error)) => {
-                ui.colored_label(ui.visuals().error_fg_color, error_line(error));
+                error_label(ui, error);
             }
             Some(Ok(report)) => {
                 let count = report.fields.iter().map(Vec::len).sum::<usize>() + report.other.len();
@@ -645,7 +645,7 @@ fn curve_ui(ui: &mut egui::Ui, base: &Path, curve: &CurveRef) {
             ui.label(NEED_POINTS);
         }
         CurvePreview::Error(error) => {
-            ui.colored_label(ui.visuals().error_fg_color, error_line(&error));
+            error_label(ui, &error);
         }
     }
 }

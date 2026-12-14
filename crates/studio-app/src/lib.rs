@@ -308,7 +308,7 @@ impl App {
                     ui.label(*folder);
                     ui.indent(*folder, |ui| {
                         for name in names {
-                            if *folder == "kicad" {
+                            if *folder == ImportButton::Kicad.folder() {
                                 ui.horizontal(|ui| {
                                     ui.label(name);
                                     // Running a schematic needs a netlist
@@ -320,7 +320,7 @@ impl App {
                                 ui.label(name);
                             }
                         }
-                        if *folder == "kicad" && !names.is_empty() {
+                        if *folder == ImportButton::Kicad.folder() && !names.is_empty() {
                             ui.weak(KICAD_NOTE);
                         }
                     });
@@ -490,7 +490,8 @@ pub fn error_line(error: &Error) -> String {
     format!("error {}: {error}", error.code())
 }
 
-fn error_label(ui: &mut egui::Ui, error: &Error) {
+/// Error line in the error colour.
+pub(crate) fn error_label(ui: &mut egui::Ui, error: &Error) {
     ui.colored_label(ui.visuals().error_fg_color, error_line(error));
 }
 
