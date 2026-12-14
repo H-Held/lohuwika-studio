@@ -5,6 +5,7 @@
 
 mod editor;
 mod library;
+mod screenshot;
 mod waveform;
 
 use std::io::Write;
@@ -24,6 +25,8 @@ pub use editor::{
     NETLIST_LABEL, NEW_CASE_BUTTON, RELOAD_BUTTON, SAVE_CASE_BUTTON, Token, layout_job,
     token_color, tokens,
 };
+
+pub use screenshot::{SoftwareRenderer, image_bytes};
 
 pub use library::{
     CHOOSE_LIBRARY_TITLE, FOLDER_LABEL, IMPORT_TITLE, LIBRARY_BUTTON, LibraryPanel, SEARCH_LABEL,
