@@ -4,6 +4,8 @@ Graphical front end for the [LoHuWiKa](https://github.com/H-Held/lohuwika)
 circuit simulator: run simulations, inspect waveforms in an oscilloscope view,
 edit and validate library parts, run project tests.
 
+Früher mspice-studio; alte Namen funktionieren weiter. <!-- alter-name-fallback -->
+
 ![LoHuWiKa Studio with a finished run of a 12 V to 5 V buck converter: project and result list, netlist editor, waveform viewer with output voltage, inductor current and two cursors](docs/img/waveform.png)
 
 ![Netlist editor of LoHuWiKa Studio: buck converter netlist with line numbers and SPICE colours for comments, directives, elements and values](docs/img/editor.png)

@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
 // Copyright 2026 The LoHuWiKa Authors
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::Error;
-use crate::recent::{config_file, write_config};
+use crate::recent::{config_file, read_config, write_config};
 
 /// File name of the Studio settings, next to the recent-projects list.
 pub const SETTINGS_FILE: &str = "studio-settings.toml";
 
 const LOHUWIKA_PATH: &str = "lohuwika_path";
+
+/// Old key, read when the new one is missing.
+const OLD_PATH_KEY: &str = "mspice_path"; // alter-name-fallback
 
 /// User settings of Studio.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -23,12 +25,12 @@ impl Settings {
     /// Reads the settings. A missing, unreadable or broken file gives the
     /// defaults; the file is not touched.
     pub fn load(file: &Path) -> Self {
-        let lohuwika_path = fs::read_to_string(file)
-            .ok()
+        let lohuwika_path = read_config(file)
             .and_then(|text| text.parse::<toml::Table>().ok())
             .and_then(|table| {
                 table
                     .get(LOHUWIKA_PATH)
+                    .or_else(|| table.get(OLD_PATH_KEY))
                     .and_then(toml::Value::as_str)
                     .filter(|path| !path.trim().is_empty())
                     .map(PathBuf::from)

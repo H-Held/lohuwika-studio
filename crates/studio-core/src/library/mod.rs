@@ -16,11 +16,11 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::{ENGINE_PROGRAM, Error};
+use crate::{ENGINE_PROGRAM, ENGINE_PROGRAM_OLD, Error};
 
 pub use check::{
-    CliChecker, Diagnostic, LIBCHECK_PROGRAM, LOHUWIKA_BIN_ENV, PartChecker, find_libcheck,
-    parse_libcheck_json,
+    CliChecker, Diagnostic, LIBCHECK_PROGRAM, LIBCHECK_PROGRAM_OLD, LOHUWIKA_BIN_ENV, PartChecker,
+    find_libcheck, parse_libcheck_json,
 };
 pub use curve::{CurvePreview, CurveRef, NEED_POINTS, curve_preview, read_curve};
 pub use import::{Conflict, ImportPlan, ImportReport, Resolution, apply_import, plan_import};
@@ -328,9 +328,14 @@ pub fn find_installed_library(
     path_var: Option<&OsStr>,
 ) -> Option<PathBuf> {
     let has_program = |dir: &PathBuf| {
-        [ENGINE_PROGRAM, LIBCHECK_PROGRAM]
-            .iter()
-            .any(|name| dir.join(exe_name(name)).is_file())
+        [
+            ENGINE_PROGRAM,
+            LIBCHECK_PROGRAM,
+            ENGINE_PROGRAM_OLD,
+            LIBCHECK_PROGRAM_OLD,
+        ]
+        .iter()
+        .any(|name| dir.join(exe_name(name)).is_file())
     };
     explicit_dirs(lohuwika_path, env)
         .into_iter()

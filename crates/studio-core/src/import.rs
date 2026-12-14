@@ -173,7 +173,7 @@ pub fn classify(path: &Path, button: ImportButton) -> Result<FileKind, Error> {
             }
         }
         ImportButton::Case => {
-            if name.ends_with(".lohuwika.toml") {
+            if name.ends_with(".lohuwika.toml") || name.ends_with(OLD_CASE_SUFFIX) {
                 Some(FileKind::LoHuWiKaCase)
             } else if matches!(extension.as_str(), "cir" | "sp" | "net" | "spice") {
                 Some(FileKind::SpiceCase)
@@ -329,6 +329,9 @@ fn read_limited(path: &Path) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
+/// Old case file suffix, still accepted by the case button.
+const OLD_CASE_SUFFIX: &str = ".mspice.toml"; // alter-name-fallback
+
 /// `name` split into stem and extension. `x.lohuwika.toml` keeps
 /// `.lohuwika.toml` as extension; `.hidden` has no extension.
 fn split_name(name: &str) -> (&str, &str) {
@@ -338,6 +341,12 @@ fn split_name(name: &str) -> (&str, &str) {
         && name.len() > ".lohuwika.toml".len()
     {
         return name.split_at(name.len() - ".lohuwika.toml".len());
+    }
+    if lower.len() == name.len()
+        && lower.ends_with(OLD_CASE_SUFFIX)
+        && name.len() > OLD_CASE_SUFFIX.len()
+    {
+        return name.split_at(name.len() - OLD_CASE_SUFFIX.len());
     }
     match name.rfind('.') {
         Some(index) if index > 0 => name.split_at(index),
@@ -506,6 +515,7 @@ mod tests {
         assert_eq!(split_name("amp.lohuwika.toml"), ("amp", ".lohuwika.toml"));
         assert_eq!(split_name("AMP.LOHUWIKA.TOML"), ("AMP", ".LOHUWIKA.TOML"));
         assert_eq!(split_name(".lohuwika.toml"), (".lohuwika", ".toml"));
+        assert_eq!(split_name("amp.mspice.toml"), ("amp", ".mspice.toml")); // alter-name-fallback
         assert_eq!(split_name("lib"), ("lib", ""));
         assert_eq!(split_name(".hidden"), (".hidden", ""));
     }

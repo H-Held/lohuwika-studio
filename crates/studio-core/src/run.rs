@@ -23,6 +23,25 @@ pub const ENGINE_PROGRAM: &str = "lohuwika";
 /// Environment variable with the path of the engine program.
 pub const ENGINE_ENV: &str = "LOHUWIKA_BIN";
 
+/// Old name of the engine program, searched after [`ENGINE_PROGRAM`].
+pub const ENGINE_PROGRAM_OLD: &str = "mspice"; // alter-name-fallback
+
+/// Old environment variable, read when [`ENGINE_ENV`] is not set.
+pub const ENGINE_ENV_OLD: &str = "MSPICE_BIN"; // alter-name-fallback
+
+/// Value of `LOHUWIKA_BIN`, else of the old `MSPICE_BIN`; empty counts as unset. // alter-name-fallback
+pub fn engine_env() -> Option<OsString> {
+    engine_env_with(|name| std::env::var_os(name))
+}
+
+/// As [`engine_env`] with a given lookup of environment variables.
+pub fn engine_env_with(get: impl Fn(&str) -> Option<OsString>) -> Option<OsString> {
+    [ENGINE_ENV, ENGINE_ENV_OLD]
+        .iter()
+        .filter_map(|name| get(name))
+        .find(|value| !value.is_empty())
+}
+
 /// Extension of result files: `lohuwika run -o` writes CSV.
 pub const RESULT_EXTENSION: &str = "csv";
 
@@ -98,13 +117,19 @@ pub fn find_engine(
     if let Some(path) = env.filter(|value| !value.is_empty()) {
         return Ok(PathBuf::from(path));
     }
-    let name = exe_name(ENGINE_PROGRAM);
-    path_var
+    let dirs: Vec<PathBuf> = path_var
         .map(std::env::split_paths)
         .into_iter()
         .flatten()
-        .map(|dir| dir.join(&name))
-        .find(|candidate| candidate.is_file())
+        .collect();
+    [ENGINE_PROGRAM, ENGINE_PROGRAM_OLD]
+        .iter()
+        .map(|program| exe_name(program))
+        .find_map(|name| {
+            dirs.iter()
+                .map(|dir| dir.join(&name))
+                .find(|candidate| candidate.is_file())
+        })
         .ok_or_else(|| Error::EngineNotFound {
             program: ENGINE_PROGRAM.to_string(),
         })
@@ -177,11 +202,7 @@ impl CliRunner {
     /// `setting`: the `lohuwika_path` setting, if set. `LOHUWIKA_BIN` and `PATH`
     /// are read now.
     pub fn new(setting: Option<PathBuf>) -> Self {
-        Self::with_lookup(
-            setting,
-            std::env::var_os(ENGINE_ENV),
-            std::env::var_os("PATH"),
-        )
+        Self::with_lookup(setting, engine_env(), std::env::var_os("PATH"))
     }
 
     /// As [`Self::new`] with given values of `LOHUWIKA_BIN` and `PATH`.

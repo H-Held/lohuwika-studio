@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use crate::Error;
-use crate::run::{ENGINE_ENV, find_engine};
+use crate::run::{engine_env, find_engine};
 
 /// Command word of the check.
 pub const CHECK_COMMAND: &str = "check";
@@ -54,7 +54,7 @@ impl CliCaseChecker {
         Self {
             engine: find_engine(
                 setting.as_deref(),
-                std::env::var_os(ENGINE_ENV).as_deref(),
+                engine_env().as_deref(),
                 std::env::var_os("PATH").as_deref(),
             ),
         }

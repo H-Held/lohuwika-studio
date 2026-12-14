@@ -14,6 +14,9 @@ use crate::Error;
 /// Validator program of LoHuWiKa.
 pub const LIBCHECK_PROGRAM: &str = "lohuwika-libcheck";
 
+/// Old name of the validator program, searched after [`LIBCHECK_PROGRAM`].
+pub const LIBCHECK_PROGRAM_OLD: &str = "mspice-libcheck"; // alter-name-fallback
+
 /// Environment variable with the `lohuwika` program (or its folder); same as
 /// [`crate::ENGINE_ENV`].
 pub const LOHUWIKA_BIN_ENV: &str = crate::ENGINE_ENV;
@@ -97,11 +100,15 @@ pub fn find_libcheck(
     env: Option<&OsStr>,
     path_var: Option<&OsStr>,
 ) -> Result<PathBuf, Error> {
-    let name = exe_name(LIBCHECK_PROGRAM);
-    lohuwika_dirs(lohuwika_path, env, path_var)
-        .into_iter()
-        .map(|dir| dir.join(&name))
-        .find(|candidate| candidate.is_file())
+    let dirs = lohuwika_dirs(lohuwika_path, env, path_var);
+    [LIBCHECK_PROGRAM, LIBCHECK_PROGRAM_OLD]
+        .iter()
+        .map(|program| exe_name(program))
+        .find_map(|name| {
+            dirs.iter()
+                .map(|dir| dir.join(&name))
+                .find(|candidate| candidate.is_file())
+        })
         .ok_or(Error::LibcheckNotFound)
 }
 
@@ -135,7 +142,7 @@ impl CliChecker {
             Some(program) => Ok(program.clone()),
             None => find_libcheck(
                 self.lohuwika_path.as_deref(),
-                std::env::var_os(LOHUWIKA_BIN_ENV).as_deref(),
+                crate::run::engine_env().as_deref(),
                 std::env::var_os("PATH").as_deref(),
             ),
         }

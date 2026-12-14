@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 use eframe::egui;
 use studio_core::{
     CategoryNode, CheckJob, CliChecker, CurvePreview, CurveRef, Diagnostic, Error, FolderDialog,
-    ImportPlan, Library, LiveCheck, LOHUWIKA_BIN_ENV, NEED_POINTS, ParamField, ParamKind,
-    PartChecker, PartDoc, PartInfo, Resolution, apply_import, category_tree, curve_preview,
-    find_installed_library, part_matches, plan_import, scan_library,
+    ImportPlan, Library, LiveCheck, NEED_POINTS, ParamField, ParamKind, PartChecker, PartDoc,
+    PartInfo, Resolution, apply_import, category_tree, curve_preview, find_installed_library,
+    part_matches, plan_import, scan_library,
 };
 
 use crate::error_label;
@@ -96,7 +96,7 @@ impl LibraryPanel {
     fn with_checker_and_path(checker: Arc<dyn PartChecker>, lohuwika_path: Option<&Path>) -> Self {
         let installed = find_installed_library(
             lohuwika_path,
-            std::env::var_os(LOHUWIKA_BIN_ENV).as_deref(),
+            studio_core::engine_env().as_deref(),
             std::env::var_os("PATH").as_deref(),
         );
         Self {

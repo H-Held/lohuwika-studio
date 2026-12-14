@@ -537,9 +537,11 @@ impl App {
             match saved {
                 Ok(()) => {
                     self.run.set_engine_setting(settings.lohuwika_path.clone());
-                    self.library.set_lohuwika_path(settings.lohuwika_path.clone());
-                    self.editor
-                        .set_checker(Arc::new(CliCaseChecker::new(settings.lohuwika_path.clone())));
+                    self.library
+                        .set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.editor.set_checker(Arc::new(CliCaseChecker::new(
+                        settings.lohuwika_path.clone(),
+                    )));
                     self.settings = settings;
                     self.settings_edit = None;
                 }

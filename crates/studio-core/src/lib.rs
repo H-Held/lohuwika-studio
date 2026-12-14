@@ -39,18 +39,18 @@ pub use import::{
 pub use kicad_sexpr::{KicadInfo, KicadKind, read_kicad};
 pub use library::{
     CHECK_DELAY, CategoryNode, CheckJob, CheckReport, CliChecker, Conflict, CurvePreview, CurveRef,
-    Diagnostic, ImportPlan, ImportReport, LIBCHECK_PROGRAM, LIBRARY_MANIFEST, Library, LiveCheck,
-    LOHUWIKA_BIN_ENV, NEED_POINTS, ParamField, ParamKind, PartChecker, PartDoc, PartInfo, Resolution,
-    apply_import, backup_path, category_tree, curve_preview, find_installed_library, find_libcheck,
-    lohuwika_dirs, parse_libcheck_json, part_matches, place_diagnostics, plan_import, read_curve,
-    scan_library, validate_part_id,
+    Diagnostic, ImportPlan, ImportReport, LIBCHECK_PROGRAM, LIBCHECK_PROGRAM_OLD, LIBRARY_MANIFEST,
+    LOHUWIKA_BIN_ENV, Library, LiveCheck, NEED_POINTS, ParamField, ParamKind, PartChecker, PartDoc,
+    PartInfo, Resolution, apply_import, backup_path, category_tree, curve_preview,
+    find_installed_library, find_libcheck, lohuwika_dirs, parse_libcheck_json, part_matches,
+    place_diagnostics, plan_import, read_curve, scan_library, validate_part_id,
 };
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
 pub use recent::{RECENT_FILE, RECENT_MAX, Recent, RecentEntry, recent_file};
 pub use run::{
-    CliRunner, ENGINE_ENV, ENGINE_PROGRAM, EXIT_CHECKS_FAILED, RESULT_EXTENSION, RunControl,
-    RunEvent, RunHandle, RunRequest, Runner, cases, find_engine, reserve_result, results,
-    utc_stamp,
+    CliRunner, ENGINE_ENV, ENGINE_ENV_OLD, ENGINE_PROGRAM, ENGINE_PROGRAM_OLD, EXIT_CHECKS_FAILED,
+    RESULT_EXTENSION, RunControl, RunEvent, RunHandle, RunRequest, Runner, cases, engine_env,
+    engine_env_with, find_engine, reserve_result, results, utc_stamp,
 };
 pub use run_report::{
     Measurement, REPORT_EXTENSION, REPORT_MAJOR, RunReport, Verdict, measure_times, parse_report,
