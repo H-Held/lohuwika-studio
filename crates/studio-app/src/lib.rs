@@ -105,6 +105,7 @@ impl App {
             .map(Settings::load)
             .unwrap_or_default();
         let checker = Arc::new(CliCaseChecker::new(settings.mspice_path.clone()));
+        let library = LibraryPanel::with_mspice_path(settings.mspice_path.clone());
         Self {
             workspace: Workspace::new(recent_file),
             dialog,
@@ -116,7 +117,7 @@ impl App {
             settings_file,
             settings_edit: None,
             settings_error: None,
-            library: LibraryPanel::default(),
+            library,
             editor: CaseEditor::new(checker),
             waveform: WaveformPanel::default(),
         }
@@ -484,6 +485,7 @@ impl App {
             match saved {
                 Ok(()) => {
                     self.run.set_engine_setting(settings.mspice_path.clone());
+                    self.library.set_mspice_path(settings.mspice_path.clone());
                     self.editor
                         .set_checker(Arc::new(CliCaseChecker::new(settings.mspice_path.clone())));
                     self.settings = settings;

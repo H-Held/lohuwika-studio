@@ -82,8 +82,20 @@ impl LibraryPanel {
     /// The folder starts at the `library/` of the MSpice installation, if
     /// found next to `MSPICE_BIN` or in `PATH`.
     pub fn new(checker: Arc<dyn PartChecker>) -> Self {
+        Self::with_checker_and_path(checker, None)
+    }
+
+    /// `mspice_path` setting (studio#004, studio#025): `mspice-libcheck` and
+    /// the start folder `library/` are looked for next to it first, then
+    /// next to `MSPICE_BIN`, then in `PATH`.
+    pub fn with_mspice_path(mspice_path: Option<PathBuf>) -> Self {
+        let checker = Arc::new(CliChecker::new(mspice_path.clone()));
+        Self::with_checker_and_path(checker, mspice_path.as_deref())
+    }
+
+    fn with_checker_and_path(checker: Arc<dyn PartChecker>, mspice_path: Option<&Path>) -> Self {
         let installed = find_installed_library(
-            None,
+            mspice_path,
             std::env::var_os(MSPICE_BIN_ENV).as_deref(),
             std::env::var_os("PATH").as_deref(),
         );

@@ -47,6 +47,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Library panel: `mspice-libcheck` and the start folder `library/` are found
+  next to the `mspice_path` of File > Settings first, then `MSPICE_BIN`, then
+  `PATH`; after Save in the settings the next opened part uses the new path
+  (studio#025). (Z)
 - Part editor: a Save click was lost when a check result arrived just before
   it (status line moved the button). Save and Close now sit at the top of the
   editor; library GUI tests wait for the save result (studio#027). (Z)
