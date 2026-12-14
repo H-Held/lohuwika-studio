@@ -14,7 +14,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use studio_core::{
-    CliTestEngine, Error, NO_TESTS, TestRequest, TestSession, TestStatus, last_line,
+    CliTestEngine, Error, NO_TESTS, TestRequest, TestSession, TestStatus, error_line, last_line,
     parse_test_report, project_tests, project_threads, test_args, tests_file,
 };
 
@@ -246,7 +246,7 @@ fn verdicts_equal_cli_json() {
     let file = f.tests(&[
         ("a", "pass"),
         ("b", "fail 1e-4 9"),
-        ("c", "crash 1 broken"),
+        ("c", "error E1013 simulation failed: timestep too small"),
         ("d", "pass"),
     ]);
     let out = Command::new(FAKE)
@@ -255,6 +255,7 @@ fn verdicts_equal_cli_json() {
         .arg("--json")
         .output()
         .unwrap();
+    assert_eq!(out.status.code(), Some(1), "a test in error: exit 1");
     let cli = parse_test_report(&String::from_utf8(out.stdout).unwrap()).unwrap();
     let mut s = session(&f);
     s.run_all();
@@ -301,6 +302,48 @@ fn crash_on_test_2_others_finish() {
     assert!(two.duration.is_some());
     // No CSV of the crashed test is kept.
     assert_eq!(f.results().len(), 2);
+}
+
+/// Exit 1 with a valid report (a test in `error`, e.g. E1442): JSON wins,
+/// the row shows the engine message; no CSV kept; the next test runs.
+#[test]
+fn error_test_exit_1_reads_json() {
+    let f = Folder::new();
+    f.tests(&[
+        ("bus", "error E1442 unknown probe 'v(vbus)' in test 'bus'"),
+        ("after", "pass"),
+    ]);
+    let mut s = session(&f);
+    s.run_all();
+    wait_done(&mut s, Duration::from_secs(10));
+    assert_eq!(statuses(&s), [TestStatus::Error, TestStatus::Pass]);
+    let bus = &s.rows()[0];
+    assert_eq!(
+        bus.detail.as_deref(),
+        Some("E1442 unknown probe 'v(vbus)' in test 'bus'")
+    );
+    assert_eq!(bus.duration, Some(Duration::from_millis(1)));
+    assert!(bus.result.is_none());
+    assert_eq!(f.results().len(), 1, "only the CSV of 'after'");
+}
+
+/// Exit 2 (command line error): the error line is the one before
+/// `Run 'lohuwika --help' for usage.`. Here E1441: the test was removed from
+/// the file after the list was read.
+#[test]
+fn exit_2_shows_error_line() {
+    let f = Folder::new();
+    f.tests(&[("gone", "pass"), ("kept", "pass")]);
+    let mut s = session(&f);
+    f.tests(&[("kept", "pass")]);
+    s.run(&[0, 1]);
+    wait_done(&mut s, Duration::from_secs(10));
+    assert_eq!(statuses(&s), [TestStatus::Error, TestStatus::Pass]);
+    assert_eq!(
+        s.rows()[0].detail.as_deref(),
+        Some("exit code 2: lohuwika: error E1441 unknown test 'gone'")
+    );
+    assert_eq!(f.results().len(), 1);
 }
 
 /// Exit 0 without JSON: `error` with STU191; version 2: STU192.
@@ -411,9 +454,11 @@ fn drop_ends_process() {
     assert_eq!(fs::metadata(&tick).unwrap().len(), size);
 }
 
-/// C7: project CPU limit 2: the engine gets `--threads 2`.
+/// C7 (deferred): project CPU limit 2 is read, but `lohuwika test` has no
+/// `--threads` yet (docs/api/test.md "Not yet", LoHuWiKa#008) and ends with
+/// exit 2 on it: Studio does not pass it, the tests still run.
 #[test]
-fn project_limit_passes_threads() {
+fn project_limit_read_not_passed() {
     let f = Folder::new();
     f.threads("threads = 2");
     f.tests(&[("a", "pass"), ("b", "pass")]);
@@ -421,12 +466,15 @@ fn project_limit_passes_threads() {
     let mut s = session(&f);
     s.run_all();
     wait_done(&mut s, Duration::from_secs(10));
+    assert_eq!(statuses(&s), [TestStatus::Pass, TestStatus::Pass]);
     let calls = f.logged();
     assert_eq!(calls.len(), 2);
-    for args in calls {
-        let at = args.iter().position(|a| a == "--threads").unwrap();
-        assert_eq!(args[at + 1], "2");
-    }
+    assert!(calls.iter().all(|a| !a.iter().any(|a| a == "--threads")));
+    let out = Command::new(FAKE)
+        .args(["test", "x.lohuwika.toml", "--threads", "2"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2), "engine rejects --threads");
 }
 
 /// C8: no project limit (missing, `"auto"`, invalid): no `--threads`.
@@ -457,11 +505,10 @@ fn no_limit_no_threads_argument() {
 /// Command line of one test.
 #[test]
 fn args_of_one_test() {
-    let mut request = TestRequest {
+    let request = TestRequest {
         file: PathBuf::from("p/board.lohuwika.toml"),
         name: "fan starts within 2 s".to_string(),
         result: PathBuf::from("p/results/x.csv"),
-        threads: None,
     };
     let text = |r: &TestRequest| -> Vec<String> {
         test_args(r)
@@ -481,8 +528,6 @@ fn args_of_one_test() {
             "p/results/x.csv"
         ]
     );
-    request.threads = Some(4);
-    assert_eq!(text(&request)[7..], ["--threads", "4"]);
 }
 
 /// Engine missing: row `error` with STU030, the others still run.
@@ -510,13 +555,35 @@ fn last_stderr_line() {
     assert_eq!(last_line("first\nlast\n\n"), "last");
     assert_eq!(last_line("only\r\n"), "only");
     assert_eq!(last_line(""), "");
+    let usage =
+        "lohuwika: error E1443 -o needs exactly one --test\nRun 'lohuwika --help' for usage.\n";
+    assert_eq!(
+        error_line(usage),
+        "lohuwika: error E1443 -o needs exactly one --test"
+    );
+    assert_eq!(error_line("first\nlast\n\n"), "last");
+    assert_eq!(error_line(""), "");
 }
 
-/// C3 with the real engine: Studio's verdicts equal `lohuwika test --json`.
-/// Needs `LOHUWIKA_BIN` with `lohuwika test` (LoHuWiKa INT-09, not on LoHuWiKa `dev`
-/// on 2026-12-14): fails, never skipped silently.
+/// Old project file ending `.mspice.toml` is found; with a new one next to // alter-name-fallback
+/// it: several project files (STU190), as `lohuwika test` (E1303).
 #[test]
-#[ignore = "needs LOHUWIKA_BIN with `lohuwika test` (LoHuWiKa INT-09)"]
+fn old_project_file_found() {
+    let f = Folder::new();
+    let old = f.path().join("board.mspice.toml"); // alter-name-fallback
+    fs::write(&old, "[[tests]]\nname = \"a\"\n").unwrap();
+    assert_eq!(tests_file(f.path()).unwrap(), Some(old));
+    assert_eq!(project_tests(f.path()).unwrap().len(), 1);
+    fs::write(f.path().join("board.lohuwika.toml"), "").unwrap();
+    assert_eq!(project_tests(f.path()).unwrap_err().code(), "STU190");
+}
+
+/// C3 with the real engine: Studio's verdicts equal `lohuwika test --json`
+/// of all tests in one call (LoHuWiKa `docs/api/test.md`). Needs
+/// `LOHUWIKA_BIN` with `lohuwika test` (LoHuWiKa#141): fails without it,
+/// never skipped silently.
+#[test]
+#[ignore = "needs LOHUWIKA_BIN with `lohuwika test` (LoHuWiKa#141)"]
 fn needs_engine_test_verdicts() {
     let engine = std::env::var_os("LOHUWIKA_BIN").expect("set LOHUWIKA_BIN");
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/tests");
@@ -530,6 +597,7 @@ fn needs_engine_test_verdicts() {
         .arg("--json")
         .output()
         .unwrap();
+    assert_eq!(out.status.code(), Some(1), "one test in error: exit 1");
     let cli = parse_test_report(&String::from_utf8_lossy(&out.stdout)).unwrap();
     let mut s = TestSession::new(Box::new(CliTestEngine::with_lookup(
         Some(PathBuf::from(engine)),
@@ -543,5 +611,27 @@ fn needs_engine_test_verdicts() {
     for (verdict, row) in cli.iter().zip(s.rows()) {
         assert_eq!(verdict.name, row.test.name);
         assert_eq!(verdict.status, row.status, "{}", verdict.name);
+        assert_eq!(verdict.failure, row.failure, "{}", verdict.name);
+        assert_eq!(verdict.message, row.detail, "{}", verdict.name);
     }
+    assert_eq!(
+        statuses(&s),
+        [
+            TestStatus::Pass,
+            TestStatus::Fail,
+            TestStatus::Pass,
+            TestStatus::Error
+        ]
+    );
+    // Failing time of the real result CSV: 2 ms, v(out) first.
+    let fail = &s.rows()[1];
+    let (result, time) = fail.failing_time().unwrap();
+    assert_eq!(time, 0.002);
+    assert!(
+        fs::read_to_string(result)
+            .unwrap()
+            .starts_with("time,v(in),v(out)")
+    );
+    assert_eq!(fail.signals()[0], "v(out)");
+    assert_eq!(f.results().len(), 3, "no CSV for the error test");
 }

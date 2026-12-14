@@ -50,12 +50,13 @@ LOHUWIKA_REPO=<LoHuWiKa checkout> LOHUWIKA_BIN=<LoHuWiKa checkout>/target/releas
 ```
 
 `crates/studio-core/tests/project_tests.rs` has one `#[ignore]` test
-`needs_engine_test_verdicts` (studio#019): Studio's verdicts must equal
-`mspice test <file> --json`. Needs `mspice test` (MSpice INT-09, not on
-MSpice `dev` on 2026-12-14); until then it fails.
+`needs_engine_test_verdicts` (studio#019): Studio's verdicts (one call per
+test) must equal one `lohuwika test <file> --json` of all tests. Needs a
+LoHuWiKa build with `lohuwika test` (LoHuWiKa#141, on LoHuWiKa `dev` since
+2026-12-14); fails without `LOHUWIKA_BIN`.
 
 ```sh
-MSPICE_BIN=<MSpice checkout>/target/release/mspice \
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test project_tests -- --ignored
 ```
 

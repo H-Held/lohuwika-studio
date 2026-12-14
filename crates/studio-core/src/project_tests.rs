@@ -6,13 +6,17 @@
 //! the tests and reads the verdicts; checking, measuring and PASS/FAIL come
 //! from LoHuWiKa.
 //!
-//! `lohuwika test` (LoHuWiKa INT-09) does not exist yet. Studio assumes this
-//! interface (docs/TEST_RUNNER.md), kept in this file only:
+//! Interface: LoHuWiKa `docs/api/test.md` (LoHuWiKa#141, owned by LoHuWiKa).
+//! Studio uses:
 //!
-//! - `lohuwika test <project file> --test <name> --json -o <result.csv> [--threads <n>]`
-//! - stdout: `{"test_report_version":"1.0","tests":[{"name","status","duration_ms","failure","message"}]}`,
-//!   `status` `pass`, `fail` or `error`; `failure` `{"check","probe","value","unit","time"}` or `null`.
-//! - exit 0: all pass; 3: a test failed; others: error.
+//! - `lohuwika test <project file> --test <name> --json -o <result.csv>`: one
+//!   call per test, because `-o` needs exactly one `--test` (E1443).
+//! - stdout: test report 1.0, one JSON line. Read first, whatever the exit
+//!   code: exit 1 with a test in `error` still has a valid report.
+//! - No JSON: exit 0 or 3 is `STU191`; other codes are a crash or an engine
+//!   error, shown with the error line of stderr ([`error_line`]).
+//! - No `--threads`: the engine has none yet (test.md "Not yet", LoHuWiKa#008)
+//!   and rejects it with exit 2.
 
 use std::collections::VecDeque;
 use std::ffi::OsString;
@@ -33,6 +37,9 @@ use crate::run_report::{array_field, missing, number_field, text_field};
 /// Ending of the project file that holds `[[tests]]` (as LoHuWiKa#096 reads it).
 pub const TESTS_FILE_SUFFIX: &str = ".lohuwika.toml";
 
+/// Ending before the rename; still found, as by `lohuwika test`.
+pub const TESTS_FILE_SUFFIX_OLD: &str = ".mspice.toml"; // alter-name-fallback
+
 /// Panel text of a project without tests (edge case of studio#019).
 pub const NO_TESTS: &str = "No [[tests]] in this project";
 
@@ -49,8 +56,9 @@ pub struct ProjectTest {
     pub probes: Vec<String>,
 }
 
-/// The only `*.lohuwika.toml` file in `project_dir`; `None` if there is none.
-/// Several: `STU190`, as `lohuwika report` (LoHuWiKa#096).
+/// The only project file (`*.lohuwika.toml`, old ending also) in
+/// `project_dir`; `None` if there is none. Several: `STU190`, as
+/// `lohuwika report` and `lohuwika test` (E1303).
 pub fn tests_file(project_dir: &Path) -> Result<Option<PathBuf>, Error> {
     let mut files: Vec<PathBuf> = fs::read_dir(project_dir)
         .into_iter()
@@ -59,8 +67,10 @@ pub fn tests_file(project_dir: &Path) -> Result<Option<PathBuf>, Error> {
         .map(|entry| entry.path())
         .filter(|path| path.is_file())
         .filter(|path| {
-            path.file_name()
-                .is_some_and(|n| n.to_string_lossy().ends_with(TESTS_FILE_SUFFIX))
+            path.file_name().is_some_and(|n| {
+                let n = n.to_string_lossy();
+                n.ends_with(TESTS_FILE_SUFFIX) || n.ends_with(TESTS_FILE_SUFFIX_OLD)
+            })
         })
         .collect();
     files.sort();
@@ -132,6 +142,8 @@ fn parse_tests(file: &Path, text: &str) -> Result<Vec<ProjectTest>, String> {
 /// CPU limit of the project: `threads = <n>` (n from 1) in
 /// `studio-project.toml`. `"auto"`, missing or invalid: `None` (all cores).
 /// Stand-in for studio#006, which owns this setting and its errors.
+/// Not passed to `lohuwika test` yet: it has no `--threads` (LoHuWiKa#008);
+/// tests run on all cores until then.
 pub fn project_threads(project_dir: &Path) -> Option<u32> {
     let text = fs::read_to_string(project_dir.join(PROJECT_FILE)).ok()?;
     let table: toml::Table = text.parse().ok()?;
@@ -149,13 +161,11 @@ pub struct TestRequest {
     pub name: String,
     /// Result CSV for the waveform, reserved by the caller.
     pub result: PathBuf,
-    /// `--threads`; `None`: no argument, the engine takes all cores (R4).
-    pub threads: Option<u32>,
 }
 
 /// Arguments of `lohuwika` for `request`.
 pub fn test_args(request: &TestRequest) -> Vec<OsString> {
-    let mut args: Vec<OsString> = vec![
+    vec![
         "test".into(),
         request.file.clone().into(),
         "--test".into(),
@@ -163,12 +173,7 @@ pub fn test_args(request: &TestRequest) -> Vec<OsString> {
         "--json".into(),
         "-o".into(),
         request.result.clone().into(),
-    ];
-    if let Some(threads) = request.threads {
-        args.push("--threads".into());
-        args.push(threads.to_string().into());
-    }
-    args
+    ]
 }
 
 /// How the engine process ended.
@@ -458,6 +463,19 @@ pub fn last_line(text: &str) -> String {
         .to_string()
 }
 
+/// Error line of the engine's standard error: the last non-empty line, but
+/// for a command line error (exit 2) the line before the closing
+/// `Run '<program> --help' for usage.`.
+pub fn error_line(text: &str) -> String {
+    text.lines()
+        .rev()
+        .map(str::trim_end)
+        .filter(|line| !line.is_empty())
+        .find(|line| !(line.starts_with("Run '") && line.ends_with("--help' for usage.")))
+        .unwrap_or("")
+        .to_string()
+}
+
 /// Row of the test table.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TestRow {
@@ -532,20 +550,22 @@ fn finish_row(row: &mut TestRow, end: &TestEnd, result: Option<PathBuf>) {
         drop_result(result);
         return;
     }
+    // JSON first: exit 1 with a test in `error` has a valid report too.
+    let report = parse_test_report(&end.stdout);
     let ran = end
         .exit_code
         .is_some_and(|code| code == 0 || code == EXIT_CHECKS_FAILED);
-    if !ran {
+    if !ran && report.is_err() {
         row.reset(TestStatus::Error);
         row.duration = Some(end.elapsed);
         let code = end
             .exit_code
             .map_or_else(|| "none".to_string(), |c| c.to_string());
-        row.detail = Some(format!("exit code {code}: {}", last_line(&end.stderr)));
+        row.detail = Some(format!("exit code {code}: {}", error_line(&end.stderr)));
         drop_result(result);
         return;
     }
-    let found = parse_test_report(&end.stdout).and_then(|tests| {
+    let found = report.and_then(|tests| {
         tests
             .into_iter()
             .find(|t| t.name == row.test.name)
@@ -740,7 +760,6 @@ impl TestSession {
                     file: row.test.file.clone(),
                     name: row.test.name.clone(),
                     result: result.clone(),
-                    threads: project_threads(&project),
                 };
                 match self.engine.start(&request) {
                     Ok(()) => Ok(result),

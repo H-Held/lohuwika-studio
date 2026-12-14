@@ -47,13 +47,15 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   errors `STU120`, `STU121`. Needs LoHuWiKa with `--report` (LoHuWiKa#055). See
   [docs/CHECKS.md](docs/CHECKS.md). (Y)
 - Test runner (studio#019): "Tests" panel lists `[[tests]]` of the project
-  file `<name>.mspice.toml`; Run all, Run selected, Stop tests; table name,
-  status, duration, failing check, value; crash of one test = row `error`
-  with exit code and last stderr line, the others run; click on a failing
-  row opens the waveform at the failing time with the probed signals;
-  `--threads <n>` only with `threads = <n>` in `studio-project.toml`;
-  errors `STU190` to `STU192`. Uses an assumed `mspice test` interface
-  (MSpice INT-09 open). See [docs/TEST_RUNNER.md](docs/TEST_RUNNER.md). (Y)
+  file `<name>.lohuwika.toml` (old `.mspice.toml` found); Run all, Run
+  selected, Stop tests; table name, status, duration, failing check, value;
+  one `lohuwika test --test <name> --json -o <csv>` per test (LoHuWiKa#141,
+  spec `docs/api/test.md` in LoHuWiKa); JSON read first, so a test in
+  `error` (exit 1) shows the engine message; crash of one test = row `error`
+  with exit code and stderr error line, the others run; click on a failing
+  row opens the waveform at the failing time with the probed signals; no
+  `--threads` yet (engine has none); errors `STU190` to `STU192`. See
+  [docs/TEST_RUNNER.md](docs/TEST_RUNNER.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer

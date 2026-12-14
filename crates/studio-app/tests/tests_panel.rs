@@ -357,6 +357,36 @@ fn crash_on_test_2() {
         .get_by_label("exit code 101: thread 'main' panicked at solver.rs:7");
 }
 
+/// Exit 1 with a test in `error` (docs/api/test.md): the JSON is read, the
+/// row shows the engine message.
+#[test]
+fn error_test_shows_message() {
+    let mut s = setup(Some(&THREE), None);
+    let message = "E1442 unknown probe 'v(vbus)' in test 'output limit'";
+    let mut error = pass("output limit");
+    error.exit_code = Some(1);
+    error.stdout = format!(
+        r#"{{"test_report_version":"1.0","tests":[{{"name":"output limit","status":"error","duration_ms":3,"failure":null,"message":"{message}"}}]}}"#
+    );
+    set_ends(
+        &s,
+        vec![
+            ("supply ok", pass("supply ok")),
+            ("output limit", error),
+            ("start up", pass("start up")),
+        ],
+    );
+    click(&mut s.harness, RUN_ALL);
+    wait_until(&mut s.harness, "tests done", |app| {
+        !app.tests().session().is_running()
+    });
+    assert_eq!(
+        statuses(s.harness.state()),
+        [TestStatus::Pass, TestStatus::Error, TestStatus::Pass]
+    );
+    s.harness.get_by_label(message);
+}
+
 /// C5: click on the failing row: waveform at the failing time (±1 sample),
 /// probed signals only.
 #[test]
@@ -475,14 +505,18 @@ fn stop_during_run() {
     assert_eq!(calls.requests.len(), 1);
 }
 
-/// C7: project CPU limit 2: the engine gets `threads` 2.
+/// C7 (deferred): project CPU limit 2: no `--threads` yet, `lohuwika test`
+/// has none (LoHuWiKa#008); the tests still run.
 #[test]
 fn project_limit_two() {
     let mut s = setup(Some(&THREE), Some("threads = 2"));
     run_three(&mut s);
     let calls = s.calls.lock().unwrap();
     assert_eq!(calls.requests.len(), 3);
-    assert!(calls.requests.iter().all(|r| r.threads == Some(2)));
+    for request in &calls.requests {
+        let args = studio_core::test_args(request);
+        assert!(!args.iter().any(|a| a == "--threads"));
+    }
 }
 
 /// C8: no project limit: no `--threads`.
@@ -491,7 +525,6 @@ fn no_project_limit() {
     let mut s = setup(Some(&THREE), None);
     run_three(&mut s);
     let calls = s.calls.lock().unwrap();
-    assert!(calls.requests.iter().all(|r| r.threads.is_none()));
     let args: Vec<String> = studio_core::test_args(&calls.requests[0])
         .iter()
         .map(|a| a.to_string_lossy().into_owned())
