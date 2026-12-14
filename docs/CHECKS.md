@@ -1,12 +1,13 @@
 # Check results
 
-Studio#014. PASS/FAIL of `.meas`/`.check` (LoHuWiKa#054) next to the curves,
+Studio#014, studio#031. PASS/FAIL of `.meas`/`.check` (LoHuWiKa#054) next to the curves,
 the same result CI sees.
 
 ## Run
 
 - Run starts `lohuwika run -o <result>.csv --report json <result>.json <case>`
-  (LoHuWiKa#055, `docs/api/report.md` in LoHuWiKa). Needs an LoHuWiKa with
+  (LoHuWiKa#055, `docs/api/report.md` in LoHuWiKa). Report versions 1.0 and
+  1.1 (and later 1.x) are read. Needs an LoHuWiKa with
   `--report` (LoHuWiKa `dev` since 2026-12-09); an older one fails with a
   usage error.
 - Exit 0: `Finished`. Exit 3 (a `.check` failed): also `Finished`, with
@@ -30,13 +31,19 @@ the same result CI sees.
 ## Click on a measurement
 
 Moves cursor 1 of the waveform to the measurement's time. Names with a time
-are links.
+are links; hover shows `cursor 1 to <t> s`.
 
-- Time known only for `.meas tran <name> find <signal> at=<t>`: `<t>` from
-  the netlist line (SPICE suffixes `3m`, `2u`, `10ms`; `{param}` gives none).
-- Report 1.0 has no time field. `trig`/`targ`, `max`, `min` and the others
-  have no time in Studio: click does nothing (hover text says so).
-  Computing them would copy LoHuWiKa measurement logic.
+- **Report 1.1** (LoHuWiKa#142, studio#031): time = field `time` of the
+  report. `find ... at=<t>`: `t`; `max`, `min`: time of the extreme;
+  `trig`/`targ`: time of the `targ` crossing. `time` `null` (`avg`, `rms`,
+  `pp`, `integ`, `duty`, undefined value): click does nothing, hover text
+  says why. The netlist is not read for times. A 1.1 entry without `time`:
+  no time; `time` not a number or `null`: STU120.
+- **Report 1.0** (no `time` field, studio#014): time only for
+  `.meas tran <name> find <signal> at=<t>`, `<t>` from the netlist line
+  (SPICE suffixes `3m`, `2u`, `10ms`; `{param}` gives none). Other
+  functions: click does nothing (hover text says so). Computing them would
+  copy LoHuWiKa measurement logic.
 
 ## Errors
 

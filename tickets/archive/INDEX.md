@@ -21,3 +21,4 @@
 | 014 | Check results view: PASS/FAIL of .meas checks | done | 2026-12-14 | dev | [014](014-check-results-view/SUMMARY.md) |
 | 030 | CI red after the rename: clippy unwrap in fallback.rs | done | 2026-12-14 | dev | [030](030-ci-red-after-rename/SUMMARY.md) |
 | 029 | Waveform redraw test fails on a busy machine | done | 2026-12-14 | dev | [029](029-waveform-redraw-timing/SUMMARY.md) |
+| 031 | Check results: cursor to the time of every measurement (report 1.1) | done | 2026-12-15 | dev | [031](031-checks-cursor-report-time/SUMMARY.md) |

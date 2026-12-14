@@ -1,10 +1,10 @@
 # 031 - Check results: cursor to the time of every measurement (report 1.1)
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (read one field, drop the netlist lookup)
 - Task: none
 - Requested by: Henry (2026-12-14, follow-up of 014)
-- Locked by: DennisPockrandt
+- Locked by: none
 - Base: dev
 - Branch: ticket/031-checks-cursor-report-time
 - Merge into: dev

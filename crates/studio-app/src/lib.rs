@@ -23,7 +23,8 @@ use studio_core::{
 use studio_core::{CaseChecker, CliCaseChecker, CliTestEngine, TestEngine};
 
 pub use checks::{
-    CHECKS_HEADING, ChecksPanel, NO_TIME, PASS_COLOR, UNDEFINED, short_value, verdict_color,
+    CHECKS_HEADING, ChecksPanel, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED, short_value,
+    verdict_color,
 };
 pub use editor::{
     CHECK_BUTTON, CaseEditor, FIND_LABEL, FIND_NEXT_BUTTON, KEEP_BUTTON, MESSAGES_HEADING,

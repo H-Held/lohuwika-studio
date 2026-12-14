@@ -1,0 +1,12 @@
+* Ramp 0 V to 5 V from 1 ms to 2 ms; report 1.1 times (studio#031)
+V1 in 0 pwl(0 0 1m 0 2m 5 10m 5)
+R1 in 0 1k
+.tran 10u 4m
+.meas tran rise trig v(in) val=0.5 rise=1 targ v(in) val=2.5 rise=1
+.meas tran vmax max v(in)
+.meas tran vlow min v(in) from=1.2m to=3m
+.meas tran vavg avg v(in)
+.meas tran vmid find v(in) at=3m
+.meas tran never trig v(in) val=0.5 rise=1 targ v(in) val=9 rise=1
+.check vmax min=4.9 max=5.1
+.end
