@@ -4,6 +4,10 @@
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
 
+/// Waveform viewer tests (studio#008).
+#[path = "gui/waveform.rs"]
+mod waveform;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

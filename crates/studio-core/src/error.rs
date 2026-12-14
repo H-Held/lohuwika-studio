@@ -103,6 +103,26 @@ pub enum Error {
         reason: String,
     },
     ImportNeedsProject,
+    // Waveform viewer (studio#008): STU070 to STU073.
+    ResultUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
+    ResultNotANumber {
+        path: PathBuf,
+        line: usize,
+        text: String,
+    },
+    CannotWritePng {
+        path: PathBuf,
+        reason: String,
+    },
+    ResultColumns {
+        path: PathBuf,
+        line: usize,
+        expected: usize,
+        found: usize,
+    },
     // Netlist editor (studio#015): STU130 to STU139.
     CaseChangedOnDisk {
         path: PathBuf,
@@ -157,6 +177,10 @@ impl Error {
             Self::ImportTooLarge { .. } => "STU022",
             Self::ImportUnreadable { .. } => "STU023",
             Self::ImportNeedsProject => "STU024",
+            Self::ResultUnreadable { .. } => "STU070",
+            Self::ResultNotANumber { .. } => "STU071",
+            Self::CannotWritePng { .. } => "STU072",
+            Self::ResultColumns { .. } => "STU073",
             Self::CaseChangedOnDisk { .. } => "STU130",
             Self::CannotSaveCase { .. } => "STU131",
             Self::CannotReadCase { .. } => "STU132",
@@ -268,6 +292,27 @@ impl fmt::Display for Error {
             Self::ImportNeedsProject => {
                 f.write_str("cannot import: open or create a project first")
             }
+            Self::ResultUnreadable { path, reason } => {
+                write!(f, "result {} cannot be read: {reason}", path.display())
+            }
+            Self::ResultNotANumber { path, line, text } => write!(
+                f,
+                "result {} line {line}: not a number '{text}'",
+                path.display()
+            ),
+            Self::CannotWritePng { path, reason } => {
+                write!(f, "cannot write {}: {reason}", path.display())
+            }
+            Self::ResultColumns {
+                path,
+                line,
+                expected,
+                found,
+            } => write!(
+                f,
+                "result {} line {line}: expected {expected} values, found {found}",
+                path.display()
+            ),
             Self::CaseChangedOnDisk { path } => write!(
                 f,
                 "{} changed on disk. Reload or keep your version?",

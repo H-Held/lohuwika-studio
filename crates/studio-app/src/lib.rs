@@ -5,6 +5,7 @@
 
 mod editor;
 mod library;
+mod waveform;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -27,6 +28,10 @@ pub use editor::{
 pub use library::{
     CHOOSE_LIBRARY_TITLE, FOLDER_LABEL, IMPORT_TITLE, LIBRARY_BUTTON, LibraryPanel, SEARCH_LABEL,
     part_line,
+};
+pub use waveform::{
+    CLOSE_RESULT, CURSOR_LABELS, EXPORT_PNG, EXPORT_TITLE, FIT_ALL, NO_SIGNAL, NO_VALUE,
+    NativeSaveDialog, OPEN_RESULT, OPEN_RESULT_TITLE, PaneMode, SaveDialog, WaveformPanel,
 };
 
 pub const TITLE: &str = "MSpice Studio";
@@ -80,6 +85,7 @@ pub struct App {
     settings_error: Option<Error>,
     library: LibraryPanel,
     editor: CaseEditor,
+    waveform: WaveformPanel,
 }
 
 impl App {
@@ -109,6 +115,7 @@ impl App {
             settings_error: None,
             library: LibraryPanel::default(),
             editor: CaseEditor::new(checker),
+            waveform: WaveformPanel::default(),
         }
     }
 
@@ -150,6 +157,15 @@ impl App {
 
     pub const fn library_mut(&mut self) -> &mut LibraryPanel {
         &mut self.library
+    }
+
+    /// Waveform viewer (studio#008).
+    pub const fn waveform(&self) -> &WaveformPanel {
+        &self.waveform
+    }
+
+    pub const fn waveform_mut(&mut self) -> &mut WaveformPanel {
+        &mut self.waveform
     }
 
     /// Draws one frame. Used by `eframe` and by GUI tests.
@@ -220,6 +236,11 @@ impl App {
         let project_dir = self.workspace.project().map(|p| p.dir().to_path_buf());
         self.library
             .show(ui, self.dialog.as_mut(), project_dir.as_deref());
+        if let RunEvent::Finished { result } = self.run.state() {
+            self.waveform.open_after_run(&result.clone());
+        }
+        self.waveform.show(ui);
+        // After the waveform: the editor takes the right side above it.
         self.editor.show(ui, project_dir.as_deref());
         egui::CentralPanel::default().show(ui, |ui| {
             if self.workspace.project().is_some() {
@@ -253,6 +274,7 @@ impl App {
                 // No run without its project.
                 self.run.stop();
                 self.case = None;
+                self.waveform.close();
             }
             // A modified case is saved first; on a save error it stays open.
             let kept = action == Action::CloseProject && !self.editor.close();
@@ -411,13 +433,21 @@ impl App {
             error_label(ui, error);
         }
         ui.separator();
-        ui.label("Results");
+        ui.horizontal(|ui| {
+            ui.label("Results");
+            if ui.button(OPEN_RESULT).clicked() {
+                self.waveform.open_dialog(self.chooser.as_mut());
+            }
+        });
         let done = results(&results_dir);
         if done.is_empty() {
             ui.weak("none");
         }
         for result in done {
-            ui.label(file_name(&result));
+            let open = self.waveform.file() == Some(result.as_path());
+            if ui.selectable_label(open, file_name(&result)).clicked() {
+                self.waveform.open(&result);
+            }
         }
     }
 

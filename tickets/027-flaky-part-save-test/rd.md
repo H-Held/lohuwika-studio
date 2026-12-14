@@ -54,3 +54,4 @@ cannot be found in R1, record "not reproduced" with the run count and close.
 ## Decisions and assumptions
 
 - 2026-12-14: found in cleanup studio#024 (finding F24).
+- 2026-12-14: `part_editor_save_errors_on_read_only_file` (crates/studio-app/tests/library.rs:409) failed once on macOS-15 (run 49272772171, branch 008, code not touched), passed on rerun. Same family?

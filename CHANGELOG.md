@@ -35,6 +35,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   jumps there; "Check" only if MSpice offers `mspice check`; errors
   `STU130` to `STU132`. See [docs/EDITOR.md](docs/EDITOR.md). (Y)
 
+- Waveform viewer (studio#008): result CSV in an oscilloscope view after a
+  run, from the result list or "Open result"; signal checkboxes, stacked
+  panes, wheel and box zoom, pan, "Fit all", two cursors with exact CSV
+  values, Δt and 1/Δt, min/max decimation, PNG export; errors `STU070` to
+  `STU073`. See [docs/WAVEFORMS.md](docs/WAVEFORMS.md). (Y)
+
 ### Fixed
 
 - Tests: read-only save and write tests no longer fail as root (Docker, CI);

@@ -1,6 +1,6 @@
 # 014 - Show measurement and check results (PASS/FAIL)
 
-- Status: blocked
+- Status: ready
 - Difficulty: medium (reads JSON report, table, link to cursor)
 - Task: INT-09 (Studio side)
 - Requested by: Henry
