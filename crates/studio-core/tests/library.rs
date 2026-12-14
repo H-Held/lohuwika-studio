@@ -411,7 +411,8 @@ fn libcheck_report_errors() {
         error.to_string(),
         "lohuwika-libcheck failed: unknown report schema 'other/2', expected 'lohuwika-libcheck-diagnostics/1'"
     );
-    let error = parse_libcheck_json(r#"{"schema": "lohuwika-libcheck-diagnostics/1"}"#).unwrap_err();
+    let error =
+        parse_libcheck_json(r#"{"schema": "lohuwika-libcheck-diagnostics/1"}"#).unwrap_err();
     assert_eq!(
         error.to_string(),
         "lohuwika-libcheck failed: unreadable report: no diagnostics list"

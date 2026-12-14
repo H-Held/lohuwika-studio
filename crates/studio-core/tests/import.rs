@@ -387,7 +387,8 @@ fn rejects_empty_and_invalid_cases() {
     write(&source.join("empty.cir"), "");
     write(&source.join("bad.lohuwika.toml"), "name = \n");
     write(&source.join("empty.lohuwika.toml"), "");
-    let paths = ["empty.cir", "bad.lohuwika.toml", "empty.lohuwika.toml"].map(|name| source.join(name));
+    let paths =
+        ["empty.cir", "bad.lohuwika.toml", "empty.lohuwika.toml"].map(|name| source.join(name));
     let results = import_files(project.dir(), ImportButton::Case, &paths);
     let texts: Vec<String> = results
         .iter()
