@@ -11,6 +11,7 @@ versions: [Cargo.lock](Cargo.lock). Allowed licences: [deny.toml](deny.toml).
 | `toml` | 1.2.3 | MIT OR Apache-2.0 | Reads and writes `studio-project.toml` and `studio-recent.toml` |
 | `toml_edit` | 0.25.21 | MIT OR Apache-2.0 | Part editor: changes values in part files, keeps layout and comments (studio#018) |
 | `serde_json` | 1.0.157 | MIT OR Apache-2.0 | Reads the JSON report of `mspice-libcheck` (studio#018) |
+| `png` | 0.18.1 | MIT OR Apache-2.0 | PNG export of the waveform view (studio#008); was already in the build through `eframe` |
 | `egui_kittest` (tests only) | 0.37.0 | MIT OR Apache-2.0 | GUI tests without a window |
 | `tempfile` (tests only) | 3.27.0 | MIT OR Apache-2.0 | Temporary folders in tests |
 

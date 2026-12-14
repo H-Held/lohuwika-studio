@@ -103,6 +103,26 @@ pub enum Error {
         reason: String,
     },
     ImportNeedsProject,
+    // Waveform viewer (studio#008): STU070 to STU073.
+    ResultUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
+    ResultNotANumber {
+        path: PathBuf,
+        line: usize,
+        text: String,
+    },
+    CannotWritePng {
+        path: PathBuf,
+        reason: String,
+    },
+    ResultColumns {
+        path: PathBuf,
+        line: usize,
+        expected: usize,
+        found: usize,
+    },
 }
 
 impl Error {
@@ -145,6 +165,10 @@ impl Error {
             Self::ImportTooLarge { .. } => "STU022",
             Self::ImportUnreadable { .. } => "STU023",
             Self::ImportNeedsProject => "STU024",
+            Self::ResultUnreadable { .. } => "STU070",
+            Self::ResultNotANumber { .. } => "STU071",
+            Self::CannotWritePng { .. } => "STU072",
+            Self::ResultColumns { .. } => "STU073",
         }
     }
 }
@@ -253,6 +277,27 @@ impl fmt::Display for Error {
             Self::ImportNeedsProject => {
                 f.write_str("cannot import: open or create a project first")
             }
+            Self::ResultUnreadable { path, reason } => {
+                write!(f, "result {} cannot be read: {reason}", path.display())
+            }
+            Self::ResultNotANumber { path, line, text } => write!(
+                f,
+                "result {} line {line}: not a number '{text}'",
+                path.display()
+            ),
+            Self::CannotWritePng { path, reason } => {
+                write!(f, "cannot write {}: {reason}", path.display())
+            }
+            Self::ResultColumns {
+                path,
+                line,
+                expected,
+                found,
+            } => write!(
+                f,
+                "result {} line {line}: expected {expected} values, found {found}",
+                path.display()
+            ),
         }
     }
 }

@@ -15,6 +15,7 @@ mod run;
 mod settings;
 mod state;
 mod version;
+mod wave;
 mod workspace;
 
 pub use about::about_lines;
@@ -41,6 +42,10 @@ pub use run::{
 pub use settings::{SETTINGS_FILE, Settings, settings_file};
 pub use state::{Action, State};
 pub use version::Version;
+pub use wave::{
+    DEFAULT_SHOWN, LoadedResult, NO_DATA, Signal, TimeView, Waveform, format_value, nice_ticks,
+    parse_result, read_result, si_label, unit_of, with_unit, write_png,
+};
 pub use workspace::{
     FolderDialog, IMPORT_RESULTS_MAX, NEW_PROJECT_TITLE, OPEN_PROJECT_TITLE, Workspace,
 };
