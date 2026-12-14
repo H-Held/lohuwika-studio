@@ -21,7 +21,7 @@ counts.
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
 | 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | ready | easy | - | dev | none |
 | 026 | [Run panel keeps the old project's case after opening another project](026-run-on-project-change/rd.md) | ready | easy | - | dev | none |
-| 027 | [GUI test part_editor_saves_with_backup failed once](027-flaky-part-save-test/rd.md) | ready | medium | - | dev | none |
+| 027 | [GUI test part_editor_saves_with_backup failed once](027-flaky-part-save-test/rd.md) | in-progress | medium | DennisPockrandt | dev | none |
 
 ## Releases
 
