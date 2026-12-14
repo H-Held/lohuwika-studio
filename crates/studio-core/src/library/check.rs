@@ -14,8 +14,9 @@ use crate::Error;
 /// Validator program of MSpice.
 pub const LIBCHECK_PROGRAM: &str = "mspice-libcheck";
 
-/// Environment variable with the `mspice` program (or its folder).
-pub const MSPICE_BIN_ENV: &str = "MSPICE_BIN";
+/// Environment variable with the `mspice` program (or its folder); same as
+/// [`crate::ENGINE_ENV`].
+pub const MSPICE_BIN_ENV: &str = crate::ENGINE_ENV;
 
 /// Report schema this Studio reads.
 const SCHEMA: &str = "mspice-libcheck-diagnostics/1";

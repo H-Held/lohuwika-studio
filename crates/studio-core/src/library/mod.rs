@@ -16,7 +16,7 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::Error;
+use crate::{ENGINE_PROGRAM, Error};
 
 pub use check::{
     CliChecker, Diagnostic, LIBCHECK_PROGRAM, MSPICE_BIN_ENV, PartChecker, find_libcheck,
@@ -328,7 +328,7 @@ pub fn find_installed_library(
     path_var: Option<&OsStr>,
 ) -> Option<PathBuf> {
     let has_program = |dir: &PathBuf| {
-        ["mspice", LIBCHECK_PROGRAM]
+        [ENGINE_PROGRAM, LIBCHECK_PROGRAM]
             .iter()
             .any(|name| dir.join(exe_name(name)).is_file())
     };
@@ -357,4 +357,13 @@ pub(crate) fn exe_name(name: &str) -> String {
     } else {
         name.to_string()
     }
+}
+
+/// `path` is relative and has no `..`: data files of a part (curves) are
+/// copied only then.
+pub(crate) fn is_plain_relative(path: &Path) -> bool {
+    !path.is_absolute()
+        && !path
+            .components()
+            .any(|part| matches!(part, std::path::Component::ParentDir))
 }

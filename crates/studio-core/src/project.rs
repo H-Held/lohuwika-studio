@@ -47,12 +47,12 @@ impl Project {
                 }
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                fs::create_dir(&dir).map_err(|error| write_error(&dir, &error))?;
+                fs::create_dir(&dir).map_err(|error| Error::cannot_write(&dir, &error))?;
                 made.dirs.push(dir.clone());
             }
             // Exists, but is no readable folder, for example a file.
             Err(_) if dir.exists() => return Err(not_empty(&dir)),
-            Err(error) => return Err(write_error(&dir, &error)),
+            Err(error) => return Err(Error::cannot_write(&dir, &error)),
         }
         let created = today_utc();
         let result = write_project(&dir, name, &created, &mut made);
@@ -106,7 +106,7 @@ impl Project {
         for folder in PROJECT_FOLDERS {
             let path = dir.join(folder);
             if !path.is_dir() {
-                fs::create_dir(&path).map_err(|error| write_error(&path, &error))?;
+                fs::create_dir(&path).map_err(|error| Error::cannot_write(&path, &error))?;
             }
         }
         Ok(Self {
@@ -180,7 +180,7 @@ pub fn validate_name(name: &str) -> Result<(), Error> {
 fn write_project(dir: &Path, name: &str, created: &str, made: &mut Made) -> Result<(), Error> {
     for folder in PROJECT_FOLDERS {
         let path = dir.join(folder);
-        fs::create_dir(&path).map_err(|error| write_error(&path, &error))?;
+        fs::create_dir(&path).map_err(|error| Error::cannot_write(&path, &error))?;
         made.dirs.push(path);
     }
     let file = dir.join(PROJECT_FILE);
@@ -199,7 +199,7 @@ fn write_project(dir: &Path, name: &str, created: &str, made: &mut Made) -> Resu
             made.files.push(file.clone());
             io::Write::write_all(&mut handle, table.to_string().as_bytes())
         })
-        .map_err(|error| write_error(&file, &error))
+        .map_err(|error| Error::cannot_write(&file, &error))
 }
 
 /// Paths made by one `create` call, removed again on error.
@@ -234,19 +234,16 @@ fn not_a_project(dir: &Path, reason: String) -> Error {
     }
 }
 
-fn write_error(path: &Path, error: &io::Error) -> Error {
-    Error::CannotWrite {
-        path: path.to_path_buf(),
-        reason: error.to_string(),
-    }
+/// Seconds since 1970 now; 0 if the clock is before 1970.
+pub(crate) fn now_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_secs())
 }
 
 /// Today as UTC date `YYYY-MM-DD`.
 fn today_utc() -> String {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_secs());
-    let days = i64::try_from(seconds / 86_400).unwrap_or(0);
+    let days = i64::try_from(now_seconds() / 86_400).unwrap_or(0);
     let (year, month, day) = civil_from_days(days);
     format!("{year:04}-{month:02}-{day:02}")
 }

@@ -16,6 +16,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::check::{Diagnostic, PartChecker};
+use super::is_plain_relative;
 use super::part::PartDoc;
 use crate::Error;
 
@@ -160,21 +161,16 @@ impl LiveCheck {
 
 /// Checks a copy of the part in a new temporary folder, then removes it.
 pub fn run_job(checker: &dyn PartChecker, job: &CheckJob) -> Result<CheckReport, Error> {
-    let dir = TempDir::new().map_err(|error| Error::LibcheckFailed {
+    let copy_error = |error: std::io::Error| Error::LibcheckFailed {
         reason: format!("cannot make a temporary copy: {error}"),
-    })?;
+    };
+    let dir = TempDir::new().map_err(copy_error)?;
     let file = dir.path.join(&job.file_name);
-    fs::write(&file, &job.text).map_err(|error| Error::LibcheckFailed {
-        reason: format!("cannot make a temporary copy: {error}"),
-    })?;
+    fs::write(&file, &job.text).map_err(copy_error)?;
     for data in &job.data_files {
         let relative = Path::new(data);
         // Only plain relative paths; libcheck reports the others itself.
-        if relative.is_absolute()
-            || relative
-                .components()
-                .any(|part| matches!(part, std::path::Component::ParentDir))
-        {
+        if !is_plain_relative(relative) {
             continue;
         }
         let target = dir.path.join(relative);

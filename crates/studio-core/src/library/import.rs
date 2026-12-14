@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use toml_edit::DocumentMut;
 
 use super::part::{backup_path, validate_part_id};
-use super::{PartInfo, scan_library};
+use super::{PartInfo, is_plain_relative, scan_library};
 use crate::Error;
 
 /// Part of the source with the same id as a part of the target.
@@ -213,11 +213,7 @@ fn write_part(part: &PartInfo, file: &Path, text: &str) -> Result<(), Error> {
         .filter_map(|curve| curve.get("file").and_then(toml::Value::as_str));
     for relative in data {
         let relative = Path::new(relative);
-        if relative.is_absolute()
-            || relative
-                .components()
-                .any(|c| matches!(c, std::path::Component::ParentDir))
-        {
+        if !is_plain_relative(relative) {
             continue;
         }
         let (from, to) = (from_dir.join(relative), to_dir.join(relative));

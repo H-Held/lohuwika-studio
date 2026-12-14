@@ -10,10 +10,10 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread::JoinHandle;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::Error;
-use crate::project::civil_from_days;
+use crate::library::exe_name;
+use crate::project::{civil_from_days, now_seconds};
 
 /// Name of the engine program searched in `PATH`.
 pub const ENGINE_PROGRAM: &str = "mspice";
@@ -83,11 +83,7 @@ pub fn find_engine(
     if let Some(path) = env.filter(|value| !value.is_empty()) {
         return Ok(PathBuf::from(path));
     }
-    let name = if cfg!(windows) {
-        format!("{ENGINE_PROGRAM}.exe")
-    } else {
-        ENGINE_PROGRAM.to_string()
-    };
+    let name = exe_name(ENGINE_PROGRAM);
     path_var
         .map(std::env::split_paths)
         .into_iter()
@@ -134,12 +130,7 @@ pub fn reserve_result(dir: &Path, case: &Path, seconds: u64) -> Result<PathBuf, 
         {
             Ok(_) => return Ok(path),
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(error) => {
-                return Err(Error::CannotWrite {
-                    path,
-                    reason: error.to_string(),
-                });
-            }
+            Err(error) => return Err(Error::cannot_write(&path, &error)),
         }
     }
     Err(Error::CannotWrite {
@@ -198,12 +189,6 @@ impl CliRunner {
             self.path_var.as_deref(),
         )
     }
-}
-
-fn now_seconds() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_secs())
 }
 
 /// First line of the engine's standard error, without the line end.

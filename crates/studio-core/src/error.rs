@@ -2,7 +2,7 @@
 // Copyright 2026 The MSpice Authors
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::{Action, Version};
 
@@ -106,6 +106,14 @@ pub enum Error {
 }
 
 impl Error {
+    /// `STU014` for `path` with the text of an I/O error.
+    pub(crate) fn cannot_write(path: &Path, error: &std::io::Error) -> Self {
+        Self::CannotWrite {
+            path: path.to_path_buf(),
+            reason: error.to_string(),
+        }
+    }
+
     /// Stable error code.
     pub const fn code(&self) -> &'static str {
         match self {

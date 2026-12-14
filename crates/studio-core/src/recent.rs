@@ -55,13 +55,6 @@ impl Recent {
 
     /// Writes the list, making the parent folder if needed.
     pub fn save(&self, file: &Path) -> Result<(), Error> {
-        let write_error = |path: &Path, error: std::io::Error| Error::CannotWrite {
-            path: path.to_path_buf(),
-            reason: error.to_string(),
-        };
-        if let Some(parent) = file.parent() {
-            fs::create_dir_all(parent).map_err(|error| write_error(parent, error))?;
-        }
         let items = self
             .paths
             .iter()
@@ -69,7 +62,7 @@ impl Recent {
             .collect::<Vec<_>>();
         let mut table = toml::Table::new();
         table.insert(KEY.to_string(), toml::Value::Array(items));
-        fs::write(file, table.to_string()).map_err(|error| write_error(file, error))
+        write_config(file, &table)
     }
 
     /// Puts `path` on top. An existing entry moves up; the oldest falls out
@@ -104,10 +97,24 @@ impl Recent {
 /// `<OS per-user config folder>/mspice-studio/studio-recent.toml`, or `None`
 /// if the folder is unknown.
 pub fn recent_file() -> Option<PathBuf> {
-    config_dir().map(|dir| dir.join("mspice-studio").join(RECENT_FILE))
+    config_file(RECENT_FILE)
 }
 
-pub(crate) fn config_dir() -> Option<PathBuf> {
+/// `<OS per-user config folder>/mspice-studio/<name>`, or `None` if the
+/// folder is unknown.
+pub(crate) fn config_file(name: &str) -> Option<PathBuf> {
+    config_dir().map(|dir| dir.join("mspice-studio").join(name))
+}
+
+/// Writes `table` to `file`, making the parent folder if needed.
+pub(crate) fn write_config(file: &Path, table: &toml::Table) -> Result<(), Error> {
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent).map_err(|error| Error::cannot_write(parent, &error))?;
+    }
+    fs::write(file, table.to_string()).map_err(|error| Error::cannot_write(file, &error))
+}
+
+fn config_dir() -> Option<PathBuf> {
     let absolute = |name: &str| {
         std::env::var_os(name)
             .map(PathBuf::from)

@@ -14,8 +14,8 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use crate::Error;
 use crate::kicad_sexpr::{KicadKind, read_kicad};
+use crate::{Error, LIBRARY_MANIFEST};
 
 /// Largest file (and largest library folder) that is imported.
 pub const IMPORT_LIMIT: u64 = 256 * 1024 * 1024;
@@ -154,10 +154,10 @@ pub fn classify(path: &Path, button: ImportButton) -> Result<FileKind, Error> {
             _ => None,
         },
         ImportButton::Library => {
-            if name == "library.toml" {
+            if name == LIBRARY_MANIFEST {
                 Some(FileKind::LibraryFolder)
             } else if path.is_dir() {
-                if path.join("library.toml").is_file() {
+                if path.join(LIBRARY_MANIFEST).is_file() {
                     Some(FileKind::LibraryFolder)
                 } else {
                     return Err(Error::ImportInvalid {
@@ -264,7 +264,7 @@ fn import_one(project_dir: &Path, button: ImportButton, path: &Path) -> Result<I
     let bytes = read_limited(path)?;
     check(kind, path, &bytes)?;
     let name = path.file_name().unwrap_or(path.as_os_str());
-    fs::create_dir_all(&target_dir).map_err(|error| write_error(&target_dir, &error))?;
+    fs::create_dir_all(&target_dir).map_err(|error| Error::cannot_write(&target_dir, &error))?;
     let (target, renamed) = write_new(&target_dir, &name.to_string_lossy(), &bytes)?;
     Ok(Imported {
         kind,
@@ -296,13 +296,6 @@ fn check(kind: FileKind, path: &Path, bytes: &[u8]) -> Result<(), Error> {
 
 fn unreadable(path: &Path, error: &io::Error) -> Error {
     Error::ImportUnreadable {
-        path: path.to_path_buf(),
-        reason: error.to_string(),
-    }
-}
-
-fn write_error(path: &Path, error: &io::Error) -> Error {
-    Error::CannotWrite {
         path: path.to_path_buf(),
         reason: error.to_string(),
     }
@@ -375,12 +368,12 @@ fn write_new(dir: &Path, name: &str, bytes: &[u8]) -> Result<(PathBuf, bool), Er
                     drop(file);
                     // Only our own new file is removed.
                     let _ = fs::remove_file(&target);
-                    return Err(write_error(&target, &error));
+                    return Err(Error::cannot_write(&target, &error));
                 }
                 return Ok((target, renamed));
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(error) => return Err(write_error(&target, &error)),
+            Err(error) => return Err(Error::cannot_write(&target, &error)),
         }
     }
     Err(no_free_name(dir, name))
@@ -415,7 +408,7 @@ fn import_folder(project_dir: &Path, target_dir: &Path, source: &Path) -> Result
     let mut files = Vec::new();
     let mut total = 0_u64;
     collect(source, Path::new(""), 0, &mut files, &mut total, &invalid)?;
-    fs::create_dir_all(target_dir).map_err(|error| write_error(target_dir, &error))?;
+    fs::create_dir_all(target_dir).map_err(|error| Error::cannot_write(target_dir, &error))?;
     for (candidate, renamed) in candidates(&name) {
         let target = target_dir.join(&candidate);
         match fs::create_dir(&target) {
@@ -434,7 +427,7 @@ fn import_folder(project_dir: &Path, target_dir: &Path, source: &Path) -> Result
                 };
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(error) => return Err(write_error(&target, &error)),
+            Err(error) => return Err(Error::cannot_write(&target, &error)),
         }
     }
     Err(no_free_name(target_dir, &name))
@@ -490,15 +483,15 @@ fn copy_files(source: &Path, target: &Path, files: &[PathBuf]) -> Result<(), Err
         let bytes = read_limited(&source.join(relative))?;
         let to = target.join(relative);
         if let Some(parent) = to.parent() {
-            fs::create_dir_all(parent).map_err(|error| write_error(parent, &error))?;
+            fs::create_dir_all(parent).map_err(|error| Error::cannot_write(parent, &error))?;
         }
         let mut file = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&to)
-            .map_err(|error| write_error(&to, &error))?;
+            .map_err(|error| Error::cannot_write(&to, &error))?;
         file.write_all(&bytes)
-            .map_err(|error| write_error(&to, &error))?;
+            .map_err(|error| Error::cannot_write(&to, &error))?;
     }
     Ok(())
 }
