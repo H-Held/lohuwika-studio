@@ -71,6 +71,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   editor; library GUI tests wait for the save result (studio#027). (Z)
 - Tests: read-only save and write tests no longer fail as root (Docker, CI);
   they probe first and print `skipped: file writable (root?)` (studio#023). (Z)
+- Tests: waveform redraw test (008 C4) measures CPU time of the drawing
+  thread, limit 16 ms unchanged; no longer fails on a busy machine. Wall-time
+  check kept as `speed_slow` test (studio#029, TC-029-1). (Z)
 - `Cargo.lock`: serde 1.0.229 (yanked) updated to 1.0.230; `cargo deny`
   passes again (studio#017). (Z)
 

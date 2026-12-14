@@ -16,7 +16,6 @@ counts.
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
-| 029 | [Waveform redraw test fails on a busy machine](029-waveform-redraw-timing/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
 
 ## Releases
 
@@ -30,7 +29,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- 029: decision closed by Henry 2026-12-14.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
 - 018: Henry's request of 2026-12-11 (library browser and editor).
@@ -58,7 +56,7 @@ None.
 
 ## Open decisions
 
-None.
+- `decisions/open/2026-12-15-029-wall-time-ci-step.md`: own CI step for the wall-time redraw test (blocks nothing).
 
 ## Test changes
 
@@ -69,3 +67,4 @@ Entries stay after archiving.
 - 023: TC-023-1 to TC-023-3, read-only save/write tests skip as root (probe
   first, `skipped: file writable (root?)`). Rows in `docs/TEST_CHANGES.md`.
 - 028: TC-028-1, `waveform_cursor_delta_and_frequency` expects `1/Δt = 1.000 kHz` (SI format). Row in `docs/TEST_CHANGES.md`.
+- 029: TC-029-1, redraw test measures CPU time of the drawing thread (limit 16 ms kept); wall time as `speed_slow::waveform_redraw_wall_time`. Row in `docs/TEST_CHANGES.md`.

@@ -1,10 +1,10 @@
 # 029 - Waveform redraw test fails on a busy machine
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (test method, once decided)
 - Task: none
 - Requested by: DennisPockrandt (2026-12-14)
-- Locked by: DennisPockrandt
+- Locked by: none
 - Base: dev
 - Branch: ticket/029-waveform-redraw-timing
 - Merge into: dev
@@ -38,6 +38,8 @@ real faults.
 ## Affected areas
 
 - `crates/studio-app/tests/gui/waveform.rs` (C4 test), docs/TESTING.md.
+- `crates/studio-app/Cargo.toml`, `Cargo.lock`, `THIRD_PARTY.md`: test-only
+  dependency `cpu-time` (thread CPU time per OS).
 
 ## Out of scope
 
