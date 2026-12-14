@@ -19,8 +19,11 @@ use crate::error_label;
 /// Heading of the pane.
 pub const CHECKS_HEADING: &str = "Checks";
 
-/// Hover text of a measurement without a time.
+/// Hover text of a measurement without a time (report 1.0).
 pub const NO_TIME: &str = "no time for this measurement; click does not move the cursor";
+
+/// Hover text of a measurement with `time` `null` (report 1.1, studio#031).
+pub const NO_TIME_REPORT: &str = "LoHuWiKa gives no single time for this measurement (window function or undefined value); click does not move the cursor";
 
 /// Text of an undefined value.
 pub const UNDEFINED: &str = "undefined";
@@ -54,7 +57,8 @@ pub struct ChecksPanel {
     run_result: Option<PathBuf>,
     report: Option<RunReport>,
     error: Option<Error>,
-    /// `(name, time)` of measurements with a time (R3).
+    /// `(name, time)` of measurements with a time (R3). Report 1.1: from
+    /// `time`; 1.0: `find at=` of the netlist.
     times: Vec<(String, f64)>,
 }
 
@@ -99,10 +103,20 @@ impl ChecksPanel {
         self.result = Some(result.to_path_buf());
         match read_report(report) {
             Ok(loaded) => {
-                let netlist = case.map_or_else(|| netlist_path(report, &loaded), Path::to_path_buf);
-                self.times = fs::read_to_string(netlist)
-                    .map(|text| measure_times(&text))
-                    .unwrap_or_default();
+                self.times = if loaded.has_times() {
+                    // studio#031 R3: LoHuWiKa's times; no netlist lookup.
+                    loaded
+                        .measurements
+                        .iter()
+                        .filter_map(|m| Some((m.name.clone(), m.time?)))
+                        .collect()
+                } else {
+                    let netlist =
+                        case.map_or_else(|| netlist_path(report, &loaded), Path::to_path_buf);
+                    fs::read_to_string(netlist)
+                        .map(|text| measure_times(&text))
+                        .unwrap_or_default()
+                };
                 self.report = Some(loaded);
             }
             Err(error) => self.error = Some(error),
@@ -212,7 +226,12 @@ impl ChecksPanel {
                             clicked = Some(t);
                         }
                     } else {
-                        ui.label(&m.name).on_hover_text(NO_TIME);
+                        let why = if report.has_times() {
+                            NO_TIME_REPORT
+                        } else {
+                            NO_TIME
+                        };
+                        ui.label(&m.name).on_hover_text(why);
                     }
                     row(ui, m);
                     ui.end_row();
