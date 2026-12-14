@@ -12,3 +12,4 @@
 | 016 | Release archives of Studio with checksums | done | 2026-12-14 | dev | [016](016-release-archives/SUMMARY.md) |
 | 024 | Cleanup after 002, 003, 004, 016, 017, 018, 023 | done | 2026-12-14 | dev | [024](024-cleanup/SUMMARY.md) |
 | 008 | Waveform viewer (oscilloscope view of run results) | done | 2026-12-14 | dev | [008](008-waveform-viewer/SUMMARY.md) |
+| 015 | Netlist editor with error display | done | 2026-12-14 | dev | [015](015-netlist-editor/SUMMARY.md) |

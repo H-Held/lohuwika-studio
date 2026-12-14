@@ -1,6 +1,6 @@
 # 013 - Screenshots, README pictures and social preview images
 
-- Status: blocked
+- Status: ready
 - Difficulty: easy (scripted screenshots, README edits)
 - Task: none
 - Requested by: Henry

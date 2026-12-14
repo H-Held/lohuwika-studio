@@ -29,6 +29,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   source never changed, name clash gives ` (2)`, result list per file, files
   in the project tree; own minimal KiCad reader (no KiCad code); errors
   `STU020` to `STU024`. (Y)
+- Netlist editor (studio#015): line numbers, SPICE colours, undo/redo,
+  find, save (`*` while unsaved), Run saves first, "New case" template;
+  MSpice messages with `<netlist>:<n>:` or `line <n>` mark the line, click
+  jumps there; "Check" only if MSpice offers `mspice check`; errors
+  `STU130` to `STU132`. See [docs/EDITOR.md](docs/EDITOR.md). (Y)
 
 - Waveform viewer (studio#008): result CSV in an oscilloscope view after a
   run, from the result list or "Open result"; signal checkboxes, stacked
