@@ -8,14 +8,14 @@ counts.
 | 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; MSpice#019: `--progress=json` |
 | 006 | [CPU core slider, per project](006-core-slider/rd.md) | blocked | medium | - | dev | studio#004: runner on `dev`; MSpice#008: `--threads` on MSpice `dev` |
 | 007 | [Version compatibility check MSpice and emu](007-compat-check/rd.md) | blocked | hard | - | dev | MSpice#020: `--version --json` (ready); emu#003: `--version --json` (ready since MSpice#004 merged); studio#004: runner on `dev` |
-| 008 | [Waveform viewer (oscilloscope view of run results)](008-waveform-viewer/rd.md) | ready | hard | - | dev | studio#004 (done) |
+| 008 | [Waveform viewer (oscilloscope view of run results)](008-waveform-viewer/rd.md) | in-progress | hard | DennisPockrandt | dev | studio#004 (done) |
 | 009 | [Start mspice-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | blocked | hard | - | dev | studio#004 (runner on `dev`); studio#007 (compat check on `dev`); MSpice#057 (`--cosim` on MSpice `dev`) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (waveform view on `dev`); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); MSpice#058 (example files on MSpice `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | MSpice#074 (`mspice session` on MSpice `dev`); studio#008 (waveform view on `dev`) |
 | 013 | [Screenshots, README pictures and social preview images](013-screenshots-readme/rd.md) | blocked | easy | - | dev | studio#008 (waveform view on `dev`); studio#015 (editor on `dev`) |
 | 014 | [Show measurement and check results (PASS/FAIL)](014-check-results-view/rd.md) | blocked | medium | - | dev | MSpice#055 (`--report json` on MSpice `dev`); studio#008 (waveform view on `dev`) |
-| 015 | [Netlist editor with error display](015-netlist-editor/rd.md) | ready | medium | - | dev | studio#004 (done) |
+| 015 | [Netlist editor with error display](015-netlist-editor/rd.md) | in-progress | medium | DennisPockrandt | dev | studio#004 (done) |
 | 019 | [Test runner view: project tests, results, jump to the failing time](019-test-runner-view/rd.md) | blocked | medium | - | dev | studio#004, studio#008 |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | MSpice#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |

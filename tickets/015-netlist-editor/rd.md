@@ -4,7 +4,7 @@
 - Difficulty: medium (text editor widget, errors from MSpice, file handling)
 - Task: S1 (part)
 - Requested by: Henry
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/015-netlist-editor
 - Merge into: dev

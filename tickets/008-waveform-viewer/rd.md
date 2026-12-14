@@ -4,7 +4,7 @@
 - Difficulty: hard (large data sets at 60 fps, decimation, cursors, GUI tests)
 - Task: S1 (part: show results)
 - Requested by: Henry
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/008-waveform-viewer
 - Merge into: dev
