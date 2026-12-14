@@ -21,6 +21,23 @@ No workspace on the branch: no code tests exist. Run the checks in `eval.md`.
 - Measure first: release build, median of 3 runs. Note the times in
   `PROGRESS.md`. A wrong class is test manipulation.
 
+## Waveform redraw time
+
+studio#029, 008 C4: 20 signals x 1e6 points, frame and tessellation under
+16 ms, median of 50 frames. Two tests in
+`crates/studio-app/tests/gui/waveform.rs`:
+
+- `speed_medium::waveform_redraw_20_signals_1e6_points`: CPU time of the
+  drawing thread (crate `cpu-time`). Stable on a busy machine. Windows
+  (`GetThreadTimes`, tick about 15.6 ms): mean of the 50 frames checked as
+  well.
+- `speed_slow::waveform_redraw_wall_time`: wall time, what the user feels.
+  Fails when other work shares the CPU. Run alone:
+
+```sh
+cargo test --release --locked -p lohuwika-studio --test gui -- speed_slow::waveform_redraw_wall_time --test-threads=1
+```
+
 ## Tests with the real LoHuWiKa
 
 `crates/studio-core/tests/library.rs` has one `#[ignore]` test against the
