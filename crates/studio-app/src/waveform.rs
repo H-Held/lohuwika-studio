@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use studio_core::{
     Error, FileChooser, NO_DATA, RESULT_EXTENSION, TimeView, Waveform, format_value, nice_ticks,
-    read_result, si_label, with_unit, write_png,
+    read_result, si_label, si_value, with_unit, write_png,
 };
 
 use crate::error_label;
@@ -316,7 +316,7 @@ impl WaveformPanel {
                 "1/Δt = {}",
                 delta
                     .filter(|d| *d != 0.0)
-                    .map_or_else(|| NO_VALUE.to_string(), |d| with_unit(1.0 / d, freq_unit))
+                    .map_or_else(|| NO_VALUE.to_string(), |d| si_value(1.0 / d, freq_unit))
             ),
         ]
     }

@@ -10,7 +10,7 @@ mod png;
 mod result;
 mod view;
 
-pub use format::{format_value, nice_ticks, si_label, with_unit};
+pub use format::{format_value, nice_ticks, si_label, si_value, with_unit};
 pub use png::write_png;
 pub use result::{
     DEFAULT_SHOWN, LoadedResult, NO_DATA, Signal, Waveform, parse_result, read_result, unit_of,

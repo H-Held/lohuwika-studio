@@ -324,10 +324,34 @@ fn waveform_cursor_delta_and_frequency() {
     set_cursor(&mut harness, 0, "0.001");
     set_cursor(&mut harness, 1, "0.002");
     harness.get_by_label("Δt = 0.001 s");
-    harness.get_by_label("1/Δt = 1000 Hz");
+    // TC-028-1: was `1/Δt = 1000 Hz`; studio#028 R3 asks for 4 significant
+    // digits with SI prefix. A wrong value or format still fails here.
+    harness.get_by_label("1/Δt = 1.000 kHz");
     set_cursor(&mut harness, 1, "abc");
     // Not a number: the cursor stays where it was.
     harness.get_by_label("Δt = 0.001 s");
+}
+
+/// studio#028 C3: 1/Δt with 4 significant digits and SI prefix.
+#[test]
+fn waveform_frequency_four_digits() {
+    let (_parent, mut harness, _) = after_run("ladder.csv", "ladder.csv");
+    set_cursor(&mut harness, 0, "0.0015");
+    set_cursor(&mut harness, 1, "0.003");
+    harness.get_by_label("Δt = 0.0015 s");
+    harness.get_by_label("1/Δt = 666.7 Hz");
+    assert!(harness.query_by_label_contains("666.666").is_none());
+}
+
+/// studio#028 C4: both cursors at the same time: `-`, never `inf`.
+#[test]
+fn waveform_frequency_zero_delta_is_dash() {
+    let (_parent, mut harness, _) = after_run("ladder.csv", "ladder.csv");
+    set_cursor(&mut harness, 0, "0.002");
+    set_cursor(&mut harness, 1, "0.002");
+    harness.get_by_label("Δt = 0 s");
+    harness.get_by_label("1/Δt = -");
+    assert!(harness.query_by_label_contains("inf").is_none());
 }
 
 /// Ladder result after a run in a 1600 x `height` window, cursors at
@@ -360,6 +384,7 @@ fn waveform_cursor_table_visible_at_1600x1000() {
         let rect = readout_row(&harness, name);
         assert!(inside(window, rect), "{name} at {rect:?}");
     }
+    harness.get_by_label("1/Δt = 666.7 Hz");
 }
 
 /// studio#028 R1 limit: 20 signals on, table taller than the panel: last

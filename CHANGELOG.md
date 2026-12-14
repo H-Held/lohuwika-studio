@@ -47,6 +47,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Waveform panel: cursor fields and value table in their own column right of
+  the plot (table was cut off at 1000 px window height); last time axis label
+  shifted inside the view; `1/Δt` with 4 significant digits and SI prefix
+  (`666.7 Hz`, `1.500 kHz`); the result of a running run is listed only when
+  the run has ended (studio#028). (Z)
 - Part editor: a Save click was lost when a check result arrived just before
   it (status line moved the button). Save and Close now sit at the top of the
   editor; library GUI tests wait for the save result (studio#027). (Z)
