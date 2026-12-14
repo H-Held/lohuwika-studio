@@ -3,6 +3,7 @@
 
 //! Windows and widgets of MSpice Studio. Logic lives in `studio-core`.
 
+mod checks;
 mod editor;
 mod library;
 mod screenshot;
@@ -20,6 +21,9 @@ use studio_core::{
 };
 use studio_core::{CaseChecker, CliCaseChecker};
 
+pub use checks::{
+    CHECKS_HEADING, ChecksPanel, NO_TIME, PASS_COLOR, UNDEFINED, short_value, verdict_color,
+};
 pub use editor::{
     CHECK_BUTTON, CaseEditor, FIND_LABEL, FIND_NEXT_BUTTON, KEEP_BUTTON, MESSAGES_HEADING,
     NETLIST_LABEL, NEW_CASE_BUTTON, RELOAD_BUTTON, SAVE_CASE_BUTTON, Token, layout_job,
@@ -89,6 +93,7 @@ pub struct App {
     library: LibraryPanel,
     editor: CaseEditor,
     waveform: WaveformPanel,
+    checks: ChecksPanel,
 }
 
 impl App {
@@ -120,6 +125,7 @@ impl App {
             library,
             editor: CaseEditor::new(checker),
             waveform: WaveformPanel::default(),
+            checks: ChecksPanel::default(),
         }
     }
 
@@ -170,6 +176,11 @@ impl App {
 
     pub const fn waveform_mut(&mut self) -> &mut WaveformPanel {
         &mut self.waveform
+    }
+
+    /// Check results (studio#014).
+    pub const fn checks(&self) -> &ChecksPanel {
+        &self.checks
     }
 
     /// Draws one frame. Used by `eframe` and by GUI tests.
@@ -242,8 +253,14 @@ impl App {
         self.library
             .show(ui, self.dialog.as_mut(), project_dir.as_deref());
         if let RunEvent::Finished { result } = self.run.state() {
-            self.waveform.open_after_run(&result.clone());
+            let result = result.clone();
+            self.waveform.open_after_run(&result);
+            let report = self.run.report();
+            self.checks
+                .after_run(&result, report.as_deref(), self.run.case());
         }
+        self.checks.follow(self.waveform.file());
+        self.checks.show(ui, &mut self.waveform);
         self.waveform.show(ui);
         // After the waveform: the editor takes the right side above it.
         self.editor.show(ui, project_dir.as_deref());

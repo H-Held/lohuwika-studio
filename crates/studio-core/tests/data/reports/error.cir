@@ -1,0 +1,5 @@
+x
+R1 a 0 1k
+.tran 1u 1m
+foo bar
+.end

@@ -15,6 +15,7 @@ mod library;
 mod project;
 mod recent;
 mod run;
+mod run_report;
 mod settings;
 mod state;
 mod version;
@@ -47,8 +48,13 @@ pub use library::{
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
 pub use recent::{RECENT_FILE, RECENT_MAX, Recent, RecentEntry, recent_file};
 pub use run::{
-    CliRunner, ENGINE_ENV, ENGINE_PROGRAM, RESULT_EXTENSION, RunControl, RunEvent, RunHandle,
-    RunRequest, Runner, cases, find_engine, reserve_result, results, utc_stamp,
+    CliRunner, ENGINE_ENV, ENGINE_PROGRAM, EXIT_CHECKS_FAILED, RESULT_EXTENSION, RunControl,
+    RunEvent, RunHandle, RunRequest, Runner, cases, find_engine, reserve_result, results,
+    utc_stamp,
+};
+pub use run_report::{
+    Measurement, REPORT_EXTENSION, REPORT_MAJOR, RunReport, Verdict, measure_times, parse_report,
+    read_report, report_path, spice_number,
 };
 pub use settings::{SETTINGS_FILE, Settings, settings_file};
 pub use state::{Action, State};

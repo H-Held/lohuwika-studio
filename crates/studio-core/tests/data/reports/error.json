@@ -1,0 +1,14 @@
+{
+  "duration_ms": 0,
+  "errors": [
+    {
+      "code": "E1012",
+      "message": "error.cir:4: foo: too few nodes (2 expected)"
+    }
+  ],
+  "measurements": [],
+  "mspice": "0.1.0-dev",
+  "netlist": "error.cir",
+  "report_version": "1.0",
+  "status": "error"
+}

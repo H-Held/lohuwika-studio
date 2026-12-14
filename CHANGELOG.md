@@ -40,6 +40,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   panes, wheel and box zoom, pan, "Fit all", two cursors with exact CSV
   values, Δt and 1/Δt, min/max decimation, PNG export; errors `STU070` to
   `STU073`. See [docs/WAVEFORMS.md](docs/WAVEFORMS.md). (Y)
+- Check results (studio#014): Run adds `--report json <result>.json`;
+  "Checks" pane with value, unit, limits, PASS green / FAIL red; status bar
+  `<passed>/<total> checks passed`; click on a `find at=` measurement sets
+  cursor 1; exit code 3 is `Finished` with failed checks, not `Failed`;
+  errors `STU120`, `STU121`. Needs MSpice with `--report` (MSpice#055). See
+  [docs/CHECKS.md](docs/CHECKS.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of MSpice#059); software renderer
