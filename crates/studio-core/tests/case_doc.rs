@@ -4,6 +4,9 @@
 //! Netlist editor logic (studio#015): case file, undo, save, disk changes,
 //! MSpice line messages, check probe.
 
+// Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
+#![cfg(test)]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

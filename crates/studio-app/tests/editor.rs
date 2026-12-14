@@ -339,7 +339,11 @@ fn run_saves_first() {
     click(&mut s.harness, "Run");
     let calls = s.calls.lock().unwrap();
     assert_eq!(calls.starts, [s.case.clone()]);
-    assert_eq!(calls.texts, [typed.clone()], "saved before the start");
+    assert_eq!(
+        calls.texts,
+        std::slice::from_ref(&typed),
+        "saved before the start"
+    );
     drop(calls);
     s.harness.get_by_label("Editor: rc.cir");
     assert!(s.harness.query_by_label("Editor: rc.cir *").is_none());
