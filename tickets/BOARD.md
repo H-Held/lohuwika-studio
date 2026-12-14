@@ -16,6 +16,7 @@ counts.
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
+| 031 | [Check results: cursor to the time of every measurement (report 1.1)](031-checks-cursor-report-time/rd.md) | in-progress | easy | DennisPockrandt | dev | LoHuWiKa#142 (done) |
 
 ## Releases
 
