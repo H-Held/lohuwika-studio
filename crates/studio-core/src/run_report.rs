@@ -3,7 +3,8 @@
 
 //! Check report of a run (studio#014): the JSON of `lohuwika run --report json`
 //! (LoHuWiKa#055, `docs/api/report.md` in LoHuWiKa). Studio only reads it; the
-//! values, limits and PASS/FAIL come from LoHuWiKa.
+//! values, limits, PASS/FAIL and (report 1.1, LoHuWiKa#142) times come from
+//! LoHuWiKa.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,6 +18,9 @@ pub const REPORT_EXTENSION: &str = "json";
 
 /// Report format MAJOR that Studio reads.
 pub const REPORT_MAJOR: &str = "1";
+
+/// First report MINOR with a `time` per measurement (LoHuWiKa#142).
+pub const REPORT_TIME_MINOR: u32 = 1;
 
 /// Report file of the result `result`: same name, extension `json`.
 pub fn report_path(result: &Path) -> PathBuf {
@@ -53,6 +57,9 @@ pub struct Measurement {
     pub min: Option<f64>,
     pub max: Option<f64>,
     pub verdict: Verdict,
+    /// Time (s) the value belongs to (report 1.1). `None`: report 1.0, or
+    /// LoHuWiKa gives no single time (window function, undefined value).
+    pub time: Option<f64>,
 }
 
 /// Contents of a report file.
@@ -69,6 +76,12 @@ pub struct RunReport {
 }
 
 impl RunReport {
+    /// Report 1.1 or later: every measurement carries `time` (studio#031).
+    /// Then the netlist is not searched for times.
+    pub fn has_times(&self) -> bool {
+        has_times(&self.report_version)
+    }
+
     /// Measurements with a `.check`.
     pub fn checked(&self) -> usize {
         self.measurements
@@ -108,10 +121,11 @@ pub fn parse_report(text: &str, path: &Path) -> Result<RunReport, Error> {
             version: report_version,
         });
     }
+    let with_time = has_times(&report_version);
     let measurements = array_field(&root, "measurements")
         .map_err(&bad)?
         .iter()
-        .map(measurement)
+        .map(|m| measurement(m, with_time))
         .collect::<Result<Vec<_>, _>>()
         .map_err(&bad)?;
     let errors = array_field(&root, "errors")
@@ -127,6 +141,16 @@ pub fn parse_report(text: &str, path: &Path) -> Result<RunReport, Error> {
         measurements,
         errors,
     })
+}
+
+/// MINOR of `version` at least [`REPORT_TIME_MINOR`]. No or unreadable MINOR:
+/// 1.0 rules.
+fn has_times(version: &str) -> bool {
+    version
+        .split('.')
+        .nth(1)
+        .and_then(|minor| minor.parse::<u32>().ok())
+        .is_some_and(|minor| minor >= REPORT_TIME_MINOR)
 }
 
 fn unreadable(path: &Path, reason: String) -> Error {
@@ -164,7 +188,8 @@ fn number_field(value: &Value, name: &str) -> Result<Option<f64>, String> {
     }
 }
 
-fn measurement(value: &Value) -> Result<Measurement, String> {
+/// `with_time`: report 1.1 or later, `time` read (number or `null`).
+fn measurement(value: &Value, with_time: bool) -> Result<Measurement, String> {
     let verdict = match text_field(value, "result")?.as_str() {
         "PASS" => Verdict::Pass,
         "FAIL" => Verdict::Fail,
@@ -178,13 +203,20 @@ fn measurement(value: &Value) -> Result<Measurement, String> {
         min: number_field(value, "min")?,
         max: number_field(value, "max")?,
         verdict,
+        // Missing `time` in 1.1+: no time (014 reads any 1.x without it).
+        // Wrong type: STU120.
+        time: if with_time && value.get("time").is_some() {
+            number_field(value, "time")?
+        } else {
+            None
+        },
     })
 }
 
 /// Times of measurements, for R3: `(name, time)` of every
 /// `.meas tran <name> find <signal> at=<t>` line of `netlist`, name in lower
-/// case. Report 1.0 holds no times; `at=` is the only time written in the
-/// netlist itself. Other functions (`trig`/`targ`, `max`, ...) give none:
+/// case. Only for report 1.0 (no times); 1.1 gives them in `time`. `at=` is
+/// the only time written in the netlist itself. Other functions (`trig`/`targ`, `max`, ...) give none:
 /// their times would need the measurement logic of LoHuWiKa.
 pub fn measure_times(netlist: &str) -> Vec<(String, f64)> {
     let mut times = Vec::new();

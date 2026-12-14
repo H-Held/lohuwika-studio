@@ -357,3 +357,125 @@ fn needs_engine_report() {
         "vmid"
     );
 }
+
+// ---- report 1.1: time per measurement (studio#031) -----------------------
+// `ramp.json`: real report 1.1 of LoHuWiKa `dev` (2026-12-15, LoHuWiKa#142)
+// for `ramp.cir`; `ramp.csv` its CSV.
+
+/// C1, C2 (core): `time` of trig/targ (targ crossing), max, min, find;
+/// `null` for avg and an undefined value.
+#[test]
+fn report_1_1_times() {
+    let report = read_report(&data("ramp.json")).unwrap();
+    assert_eq!(report.report_version, "1.1");
+    assert!(report.has_times());
+    let times: Vec<(&str, Option<f64>)> = report
+        .measurements
+        .iter()
+        .map(|m| (m.name.as_str(), m.time))
+        .collect();
+    assert_eq!(
+        times,
+        [
+            ("rise", Some(0.0015)),
+            ("vmax", Some(0.002)),
+            ("vlow", Some(0.0012)),
+            ("vavg", None),
+            ("vmid", Some(0.003)),
+            ("never", None),
+        ]
+    );
+    assert_eq!(report.measurements[5].value, None);
+    assert_eq!(report.summary(), "1/1 checks passed");
+}
+
+/// C4 (core): report 1.0 has no times; a `time` there is ignored.
+#[test]
+fn report_1_0_has_no_times() {
+    let report = read_report(&data("pass.json")).unwrap();
+    assert!(!report.has_times());
+    assert!(report.measurements.iter().all(|m| m.time.is_none()));
+    let with_time = text("pass.json").replace("\"name\"", "\"time\": 0.001,\n      \"name\"");
+    let report = parse_report(&with_time, Path::new("r.json")).unwrap();
+    assert!(!report.has_times());
+    assert!(report.measurements.iter().all(|m| m.time.is_none()));
+}
+
+/// Later MINOR keeps `time`; no or bad MINOR: 1.0 rules.
+#[test]
+fn minor_with_times() {
+    for (version, times) in [
+        ("1.1", true),
+        ("1.2", true),
+        ("1.10", true),
+        ("1.0", false),
+        ("1", false),
+        ("1.x", false),
+    ] {
+        let report = parse_report(
+            &text("ramp.json").replace("\"1.1\"", &format!("\"{version}\"")),
+            Path::new("r.json"),
+        )
+        .unwrap();
+        assert_eq!(report.has_times(), times, "{version}");
+        assert_eq!(report.measurements[0].time.is_some(), times, "{version}");
+    }
+}
+
+/// Negative: `time` not a number or `null`: STU120, nothing read.
+#[test]
+fn report_1_1_bad_time_is_stu120() {
+    for bad in ["\"1.5m\"", "true", "[0.0015]"] {
+        let text = text("ramp.json").replace("\"time\": 0.0015", &format!("\"time\": {bad}"));
+        assert_eq!(
+            stu120(&text),
+            "check report r.json cannot be read: field 'time' missing or wrong type",
+            "{bad}"
+        );
+    }
+}
+
+/// C5 (core): version 2.0 with times: STU121.
+#[test]
+fn report_2_0_with_times_is_stu121() {
+    let error = parse_report(
+        &text("ramp.json").replace("\"1.1\"", "\"2.0\""),
+        Path::new("r.json"),
+    )
+    .unwrap_err();
+    assert_eq!(error.code(), "STU121");
+    assert_eq!(error.to_string(), "check report version 2.0 not supported");
+}
+
+/// C6: real `lohuwika run --report json` of today's `dev` writes 1.1 with
+/// times; Studio reads it.
+#[test]
+#[ignore = "needs the lohuwika program in LOHUWIKA_BIN"]
+fn needs_engine_report_1_1() {
+    let engine = std::env::var_os("LOHUWIKA_BIN").expect("LOHUWIKA_BIN");
+    let dir = tempfile::tempdir().unwrap();
+    let case = dir.path().join("ramp.cir");
+    fs::copy(data("ramp.cir"), &case).unwrap();
+    let mut runner = CliRunner::with_lookup(Some(PathBuf::from(engine)), None, None);
+    let result = runner
+        .start(RunRequest {
+            case,
+            results_dir: dir.path().to_path_buf(),
+        })
+        .unwrap()
+        .result;
+    let start = Instant::now();
+    while runner.poll() == RunEvent::Running {
+        assert!(start.elapsed() < Duration::from_secs(60), "run hangs");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(runner.poll(), RunEvent::Finished { result });
+    let report = read_report(&runner.report().unwrap()).unwrap();
+    assert_eq!(report.report_version, "1.1");
+    assert!(report.has_times());
+    let stored = read_report(&data("ramp.json")).unwrap();
+    for (got, want) in report.measurements.iter().zip(&stored.measurements) {
+        assert_eq!((&got.name, got.time), (&want.name, want.time));
+    }
+    assert_eq!(report.measurements.len(), stored.measurements.len());
+}

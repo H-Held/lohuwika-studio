@@ -53,8 +53,8 @@ pub use run::{
     engine_env_with, find_engine, reserve_result, results, utc_stamp,
 };
 pub use run_report::{
-    Measurement, REPORT_EXTENSION, REPORT_MAJOR, RunReport, Verdict, measure_times, parse_report,
-    read_report, report_path, spice_number,
+    Measurement, REPORT_EXTENSION, REPORT_MAJOR, REPORT_TIME_MINOR, RunReport, Verdict,
+    measure_times, parse_report, read_report, report_path, spice_number,
 };
 pub use settings::{SETTINGS_FILE, Settings, settings_file};
 pub use state::{Action, State};
