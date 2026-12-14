@@ -3,17 +3,26 @@
 
 //! Windows and widgets of MSpice Studio. Logic lives in `studio-core`.
 
+mod editor;
 mod library;
 mod waveform;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui;
 use studio_core::{
     Action, Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
     RunControl, RunEvent, Runner, Settings, Workspace, about_lines, cases, results,
+};
+use studio_core::{CaseChecker, CliCaseChecker};
+
+pub use editor::{
+    CHECK_BUTTON, CaseEditor, FIND_LABEL, FIND_NEXT_BUTTON, KEEP_BUTTON, MESSAGES_HEADING,
+    NETLIST_LABEL, NEW_CASE_BUTTON, RELOAD_BUTTON, SAVE_CASE_BUTTON, Token, layout_job,
+    token_color, tokens,
 };
 
 pub use library::{
@@ -75,6 +84,7 @@ pub struct App {
     settings_edit: Option<String>,
     settings_error: Option<Error>,
     library: LibraryPanel,
+    editor: CaseEditor,
     waveform: WaveformPanel,
 }
 
@@ -91,6 +101,7 @@ impl App {
             .as_deref()
             .map(Settings::load)
             .unwrap_or_default();
+        let checker = Arc::new(CliCaseChecker::new(settings.mspice_path.clone()));
         Self {
             workspace: Workspace::new(recent_file),
             dialog,
@@ -103,6 +114,7 @@ impl App {
             settings_edit: None,
             settings_error: None,
             library: LibraryPanel::default(),
+            editor: CaseEditor::new(checker),
             waveform: WaveformPanel::default(),
         }
     }
@@ -112,6 +124,18 @@ impl App {
     pub fn with_file_chooser(mut self, chooser: Box<dyn FileChooser>) -> Self {
         self.chooser = chooser;
         self
+    }
+
+    /// Replaces the engine asked by the Check button (tests: a fake).
+    #[must_use]
+    pub fn with_case_checker(mut self, checker: Arc<dyn CaseChecker>) -> Self {
+        self.editor.set_checker(checker);
+        self
+    }
+
+    /// Netlist editor (studio#015).
+    pub const fn editor(&self) -> &CaseEditor {
+        &self.editor
     }
 
     pub const fn workspace(&self) -> &Workspace {
@@ -150,6 +174,8 @@ impl App {
         if self.run.poll() == &RunEvent::Running {
             ui.ctx().request_repaint_after(RUN_REPAINT);
         }
+        self.editor.update_run(&self.run);
+        self.editor.on_close_request(ui);
         let mut action = None;
         egui::Panel::top("menu").show(ui, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
@@ -214,6 +240,8 @@ impl App {
             self.waveform.open_after_run(&result.clone());
         }
         self.waveform.show(ui);
+        // After the waveform: the editor takes the right side above it.
+        self.editor.show(ui, project_dir.as_deref());
         egui::CentralPanel::default().show(ui, |ui| {
             if self.workspace.project().is_some() {
                 self.project_view(ui);
@@ -248,7 +276,9 @@ impl App {
                 self.case = None;
                 self.waveform.close();
             }
-            if let Err(error) = self.workspace.apply(action, self.dialog.as_mut()) {
+            // A modified case is saved first; on a save error it stays open.
+            let kept = action == Action::CloseProject && !self.editor.close();
+            if !kept && let Err(error) = self.workspace.apply(action, self.dialog.as_mut()) {
                 print_error(&error_line(&error));
             }
         }
@@ -373,15 +403,21 @@ impl App {
         }
         for case in &list {
             let selected = self.case.as_deref() == Some(case.as_path());
-            if ui.selectable_label(selected, file_name(case)).clicked() {
+            if ui.selectable_label(selected, file_name(case)).clicked() && self.editor.open(case) {
                 self.case = Some(case.clone());
             }
+        }
+        if ui.button(NEW_CASE_BUTTON).clicked()
+            && let Some(case) = self.editor.new_case(&dir.join("cases"))
+        {
+            self.case = Some(case);
         }
         let running = self.run.is_running();
         ui.horizontal(|ui| {
             let can_run = self.case.is_some() && !running;
             if ui.add_enabled(can_run, egui::Button::new("Run")).clicked()
                 && let Some(case) = self.case.clone()
+                && self.editor.save_for_run(&case)
             {
                 self.run.run(&case, &results_dir);
                 if let Some(error) = self.run.error() {
@@ -445,6 +481,8 @@ impl App {
             match saved {
                 Ok(()) => {
                     self.run.set_engine_setting(settings.mspice_path.clone());
+                    self.editor
+                        .set_checker(Arc::new(CliCaseChecker::new(settings.mspice_path.clone())));
                     self.settings = settings;
                     self.settings_edit = None;
                 }

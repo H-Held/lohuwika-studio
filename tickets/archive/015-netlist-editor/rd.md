@@ -1,10 +1,10 @@
 # 015 - Netlist editor with error display
 
-- Status: blocked
+- Status: done
 - Difficulty: medium (text editor widget, errors from MSpice, file handling)
 - Task: S1 (part)
 - Requested by: Henry
-- Locked by: DennisPockrandt
+- Locked by: none
 - Base: dev
 - Branch: ticket/015-netlist-editor
 - Merge into: dev

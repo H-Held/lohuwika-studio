@@ -1,10 +1,10 @@
 # 013 - Screenshots, README pictures and social preview images
 
-- Status: blocked
+- Status: in-progress
 - Difficulty: easy (scripted screenshots, README edits)
 - Task: none
 - Requested by: Henry
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/013-screenshots
 - Merge into: dev
