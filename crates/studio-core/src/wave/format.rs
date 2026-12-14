@@ -94,6 +94,35 @@ pub fn si_label(v: f64, step: f64, max_abs: f64, unit: &str) -> String {
     }
 }
 
+/// `v` with 4 significant digits and an SI prefix, e.g. `666.7 Hz`,
+/// `1.500 kHz` (studio#028). `-` for 0 and not finite values.
+pub fn si_value(v: f64, unit: &str) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return "-".to_string();
+    }
+    // Round to 4 significant digits first, so 999.96 gives 1.000 k.
+    let r: f64 = format!("{v:.3e}").parse().unwrap_or(v);
+    let exp = ((r.abs().log10() / 3.0).floor() * 3.0).clamp(-15.0, 12.0) as i32;
+    let scaled = r / 10f64.powi(exp);
+    // 1e-12: 0.1 / 1e-3 may give 99.99999999999999.
+    let digits = (scaled.abs() * (1.0 + 1e-12))
+        .log10()
+        .floor()
+        .clamp(0.0, 3.0) as usize;
+    let decimals = 3 - digits;
+    let number = format!("{scaled:.decimals$}");
+    let prefix = PREFIXES
+        .iter()
+        .find(|(e, _)| *e == exp)
+        .map_or("", |(_, p)| p);
+    let unit = format!("{prefix}{unit}");
+    if unit.is_empty() {
+        number
+    } else {
+        format!("{number} {unit}")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,5 +161,27 @@ mod tests {
         assert_eq!(si_label(0.0, 0.5, 2.0, "V"), "0.0 V");
         assert_eq!(nice_ticks(1.0, 1.0, 5).0, Vec::<f64>::new());
         assert_eq!(nice_ticks(0.0, f64::INFINITY, 5).0, Vec::<f64>::new());
+    }
+
+    #[test]
+    fn si_value_four_digits_with_prefix() {
+        assert_eq!(si_value(1.0 / 1.5e-3, "Hz"), "666.7 Hz");
+        assert_eq!(si_value(1500.0, "Hz"), "1.500 kHz");
+        assert_eq!(si_value(1.0 / 3e-6, "Hz"), "333.3 kHz");
+        assert_eq!(si_value(12.345_678, "Hz"), "12.35 Hz");
+        assert_eq!(si_value(999.96, "Hz"), "1.000 kHz");
+        assert_eq!(si_value(9.99996, "Hz"), "10.00 Hz");
+        assert_eq!(si_value(0.1, "s"), "100.0 ms");
+        assert_eq!(si_value(-2.5e-3, "A"), "-2.500 mA");
+        assert_eq!(si_value(1500.0, ""), "1.500 k");
+    }
+
+    #[test]
+    fn si_value_no_number_is_dash() {
+        assert_eq!(si_value(0.0, "Hz"), "-");
+        assert_eq!(si_value(f64::INFINITY, "Hz"), "-");
+        assert_eq!(si_value(f64::NAN, "Hz"), "-");
+        // Beyond T: stays at T, more digits before the point.
+        assert_eq!(si_value(5e15, "Hz"), "5000 THz");
     }
 }

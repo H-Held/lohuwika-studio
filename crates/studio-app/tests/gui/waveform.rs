@@ -324,10 +324,179 @@ fn waveform_cursor_delta_and_frequency() {
     set_cursor(&mut harness, 0, "0.001");
     set_cursor(&mut harness, 1, "0.002");
     harness.get_by_label("Δt = 0.001 s");
-    harness.get_by_label("1/Δt = 1000 Hz");
+    // TC-028-1: was `1/Δt = 1000 Hz`; studio#028 R3 asks for 4 significant
+    // digits with SI prefix. A wrong value or format still fails here.
+    harness.get_by_label("1/Δt = 1.000 kHz");
     set_cursor(&mut harness, 1, "abc");
     // Not a number: the cursor stays where it was.
     harness.get_by_label("Δt = 0.001 s");
+}
+
+/// studio#028 C3: 1/Δt with 4 significant digits and SI prefix.
+#[test]
+fn waveform_frequency_four_digits() {
+    let (_parent, mut harness, _) = after_run("ladder.csv", "ladder.csv");
+    set_cursor(&mut harness, 0, "0.0015");
+    set_cursor(&mut harness, 1, "0.003");
+    harness.get_by_label("Δt = 0.0015 s");
+    harness.get_by_label("1/Δt = 666.7 Hz");
+    assert!(harness.query_by_label_contains("666.666").is_none());
+}
+
+/// studio#028 C4: both cursors at the same time: `-`, never `inf`.
+#[test]
+fn waveform_frequency_zero_delta_is_dash() {
+    let (_parent, mut harness, _) = after_run("ladder.csv", "ladder.csv");
+    set_cursor(&mut harness, 0, "0.002");
+    set_cursor(&mut harness, 1, "0.002");
+    harness.get_by_label("Δt = 0 s");
+    harness.get_by_label("1/Δt = -");
+    assert!(harness.query_by_label_contains("inf").is_none());
+}
+
+/// Ladder result after a run in a 1600 x `height` window, cursors at
+/// 1.5 ms and 3 ms (as in `docs/img/waveform.png` of studio#013).
+fn big_window(height: f32) -> (tempfile::TempDir, Harness<'static, App>) {
+    let (parent, mut harness, _) = after_run("ladder.csv", "ladder.csv");
+    harness.set_size(Vec2::new(1600.0, height));
+    harness.run();
+    set_cursor(&mut harness, 0, "0.0015");
+    set_cursor(&mut harness, 1, "0.003");
+    (parent, harness)
+}
+
+/// Rectangle of the readout row label `name` (the checkbox has the same text).
+fn readout_row(harness: &Harness<'_, App>, name: &str) -> egui::Rect {
+    harness.get_by_role_and_label(Role::Label, name).rect()
+}
+
+fn inside(window: Vec2, rect: egui::Rect) -> bool {
+    rect.min.x >= 0.0 && rect.min.y >= 0.0 && rect.max.x <= window.x && rect.max.y <= window.y
+}
+
+/// studio#028 C1: 1600 x 1000, 4 signals on: every readout row visible.
+#[test]
+fn waveform_cursor_table_visible_at_1600x1000() {
+    let (_parent, harness) = big_window(1000.0);
+    let window = Vec2::new(1600.0, 1000.0);
+    assert_eq!(harness.state().waveform().readout().len(), 4);
+    for name in ["v(in)", "v(n1)", "v(n2)", "v(n3)"] {
+        let rect = readout_row(&harness, name);
+        assert!(inside(window, rect), "{name} at {rect:?}");
+    }
+    harness.get_by_label("1/Δt = 666.7 Hz");
+}
+
+/// studio#028 R1 limit: 20 signals on, table taller than the panel: last
+/// row below the window first, reachable by scrolling the cursor column.
+#[test]
+fn waveform_cursor_table_scrolls_when_too_long() {
+    let (parent, mut harness, calls) = run_harness(None);
+    harness.set_size(Vec2::new(1600.0, 1000.0));
+    harness.get_by_label("rc.cir").click();
+    harness.run();
+    click(&mut harness, "Run");
+    let names: Vec<String> = (0..20).map(|i| format!("v(a{i})")).collect();
+    let mut csv = format!("time,{}\n", names.join(","));
+    for t in 0..3 {
+        csv.push_str(&format!("{t},{}\n", vec!["1"; 20].join(",")));
+    }
+    let result = parent.path().join("Runs").join("results").join("many.csv");
+    fs::write(&result, csv).unwrap();
+    calls.lock().unwrap().end = Some(RunEvent::Finished { result });
+    harness.run();
+    for i in 0..20 {
+        harness.state_mut().waveform_mut().set_shown(i, true);
+    }
+    set_cursor(&mut harness, 0, "1");
+    let window = Vec2::new(1600.0, 1000.0);
+    let before = readout_row(&harness, "v(a19)");
+    assert!(
+        !inside(window, before),
+        "test needs a hidden row: {before:?}"
+    );
+    harness
+        .get_by_role_and_label(Role::Label, "v(a19)")
+        .scroll_to_me();
+    harness.run();
+    let after = readout_row(&harness, "v(a19)");
+    assert!(inside(window, after), "after scroll: {after:?}");
+}
+
+/// studio#028 C2: the last time axis label lies inside the view.
+#[test]
+fn waveform_last_time_label_inside_view() {
+    let (_parent, harness) = big_window(1000.0);
+    let panel = harness.state().waveform();
+    let view = panel.plot_rect().unwrap();
+    let labels = panel.time_axis_labels();
+    let (text, last) = labels.last().unwrap();
+    assert_eq!(text, "5.0 ms");
+    assert!(view.contains_rect(*last), "{last:?} outside {view:?}");
+    for (text, rect) in labels {
+        assert!(view.contains_rect(*rect), "{text}: {rect:?}");
+    }
+}
+
+/// studio#028 R2 limit: labels away from the edges stay centred under
+/// their tick; only the outer ones move.
+#[test]
+fn waveform_inner_time_labels_not_shifted() {
+    let (_parent, harness) = big_window(1000.0);
+    let panel = harness.state().waveform();
+    let labels = panel.time_axis_labels();
+    let (text, first) = labels.first().unwrap();
+    assert_eq!(text, "0.0 ms");
+    assert!(
+        (first.center().x - x_of(panel, 0.0)).abs() < 0.5,
+        "{first:?}"
+    );
+    let (text, middle) = &labels[labels.len() / 2];
+    assert_eq!(text, "2.5 ms");
+    assert!(
+        (middle.center().x - x_of(panel, 2.5e-3)).abs() < 0.5,
+        "{middle:?}"
+    );
+    let (_, last) = labels.last().unwrap();
+    assert!(last.center().x < x_of(panel, 5e-3), "last label moved left");
+}
+
+/// studio#028 C5, C6: the result of a run going is not listed; it is
+/// listed when the run has finished.
+#[test]
+fn result_listed_only_after_run_finished() {
+    let (parent, mut harness, calls) = run_harness(None);
+    harness.get_by_label("rc.cir").click();
+    harness.run();
+    click(&mut harness, "Run");
+    // The fake runner reserves `fake.csv`; the real one creates it at start.
+    let result = parent.path().join("Runs").join("results").join("fake.csv");
+    fs::copy(data("two.csv"), &result).unwrap();
+    harness.run();
+    harness.get_by_label("Running: rc.cir");
+    assert!(harness.query_by_label("fake.csv").is_none());
+    calls.lock().unwrap().end = Some(RunEvent::Finished {
+        result: result.clone(),
+    });
+    harness.run();
+    harness.get_by_label("Finished: fake.csv");
+    harness.get_by_label("fake.csv");
+}
+
+/// studio#028 C6: a stopped run lists its partial result, as before.
+#[test]
+fn result_listed_after_stop() {
+    let (parent, mut harness, _calls) = run_harness(None);
+    harness.get_by_label("rc.cir").click();
+    harness.run();
+    click(&mut harness, "Run");
+    let result = parent.path().join("Runs").join("results").join("fake.csv");
+    fs::write(&result, "time,v(a)\n0,1\n").unwrap();
+    harness.run();
+    assert!(harness.query_by_label("fake.csv").is_none());
+    click(&mut harness, "Stop");
+    harness.get_by_label("Stopped");
+    harness.get_by_label("fake.csv");
 }
 
 fn open_file(file: &str) -> (tempfile::TempDir, Harness<'static, App>) {
