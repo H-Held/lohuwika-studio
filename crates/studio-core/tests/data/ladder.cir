@@ -1,0 +1,12 @@
+* RC ladder, 5 nodes and one source current (studio#008 viewer test data)
+V1 in 0 pulse(0 5 1m 1n 1n 1 2)
+R1 in n1 1k
+C1 n1 0 100n
+R2 n1 n2 1k
+C2 n2 0 100n
+R3 n2 n3 1k
+C3 n3 0 100n
+R4 n3 n4 1k
+C4 n4 0 100n
+.tran 20u 5m
+.end
