@@ -29,6 +29,7 @@
 | 2026-12-14 | Run with failed save does not start | run of an old file would show wrong results |
 | 2026-12-14 | Full stderr via new default method `Runner::stderr`, `RunEvent`/`Error::RunFailed` unchanged | no break of other runners or of the 008 branch |
 | 2026-12-14 | `STU130`, `STU131` texts as in rd.md (path without quotes); new `STU132` cannot read case | rd.md range STU130-139 |
+| 2026-12-14 | Merge with 008: editor panel drawn after the waveform bottom panel | drawn before, it took the full right height and 3 waveform pointer tests failed (zoom box, wheel/pan, click cursor); after, all pass. No test changed |
 | 2026-12-14 | Button names "Save case", "Keep my version", heading "Editor: <case>" | "Save" and "<case>" labels already used (settings, case list) |
 
 ## Rejected approaches
@@ -60,6 +61,9 @@
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Rust 1.100, Docker `rust:1.100`) | clean, exit 0 |
 | `cargo fmt --all --check` | clean |
 | `cargo deny --locked check` | `advisories ok, bans ok, licenses ok, sources ok` |
+| After merge with `origin/dev` (studio#008), merge `ba52a74`: `cargo test --workspace --release --locked` (Rust 1.97.0) | 252 passed, 0 failed, 2 ignored (008 GUI tests in `gui` 41 passed, editor 19 passed) |
+| After merge: `cargo clippy --workspace --all-targets --locked -- -D warnings` (Docker `rust:1.100`) | clean, exit 0 |
+| After merge: `cargo fmt --all --check`; `cargo deny --locked check` | clean; `advisories ok, bans ok, licenses ok, sources ok` |
 
 New tests: 20 in `crates/studio-core/tests/case_doc.rs`, 19 in
 `crates/studio-app/tests/editor.rs`, all fast (< 0.1 s per file). Mutation
