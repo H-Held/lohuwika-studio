@@ -179,6 +179,7 @@ impl App {
         }
         self.editor.update_run(&self.run);
         self.editor.on_close_request(ui);
+        let project_before = self.project_dir();
         let mut action = None;
         egui::Panel::top("menu").show(ui, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
@@ -236,7 +237,7 @@ impl App {
         {
             print_error(&error_line(&error));
         }
-        let project_dir = self.workspace.project().map(|p| p.dir().to_path_buf());
+        let project_dir = self.project_dir();
         self.library
             .show(ui, self.dialog.as_mut(), project_dir.as_deref());
         if let RunEvent::Finished { result } = self.run.state() {
@@ -285,9 +286,32 @@ impl App {
                 print_error(&error_line(&error));
             }
         }
+        self.after_project_switch(project_before.as_deref());
         if self.workspace.state().quit_requested() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
+    }
+
+    fn project_dir(&self) -> Option<PathBuf> {
+        self.workspace.project().map(|p| p.dir().to_path_buf())
+    }
+
+    /// Another project became the open one (open or create, studio#026): its
+    /// run and case belong to the old project. Stop and clear as for "Close
+    /// project". Close itself does this before the switch.
+    fn after_project_switch(&mut self, before: Option<&Path>) {
+        let Some(before) = before else {
+            return;
+        };
+        if self.project_dir().is_none_or(|now| now == before) {
+            return;
+        }
+        self.run.stop();
+        self.case = None;
+        self.waveform.close();
+        // Saves a modified case of the old project; on a save error the
+        // editor keeps it open with the error.
+        self.editor.close();
     }
 
     fn menu_item(&self, ui: &mut egui::Ui, item: Action, action: &mut Option<Action>) {
@@ -354,6 +378,12 @@ impl App {
         let dir = project.dir().to_path_buf();
         ui.heading(project.name());
         ui.weak(dir.display().to_string());
+        // Failed open of another project (STU012, STU013): this one stays.
+        if self.workspace.new_project_parent().is_none()
+            && let Some(error) = self.workspace.error()
+        {
+            error_label(ui, error);
+        }
         egui::CollapsingHeader::new(project.name())
             .id_salt("project_tree")
             .default_open(true)
