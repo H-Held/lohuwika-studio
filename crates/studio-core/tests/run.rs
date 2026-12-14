@@ -134,7 +134,7 @@ fn no_engine_logic() {
     let toml = fs::read_to_string(root.join("studio-core/Cargo.toml")).unwrap();
     let changed = toml.replace(
         "[dependencies]\n",
-        "[dependencies]\nlohuwika-core = { path = \"../../LoHuWiKa/crates/lohuwika-core\" }\n",
+        "[dependencies]\nlohuwika-core = { path = \"../../lohuwika/crates/lohuwika-core\" }\n",
     );
     assert_eq!(engine_deps(&changed), ["lohuwika-core"]);
 }
