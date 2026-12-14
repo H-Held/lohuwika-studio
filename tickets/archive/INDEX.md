@@ -15,3 +15,6 @@
 | 015 | Netlist editor with error display | done | 2026-12-14 | dev | [015](015-netlist-editor/SUMMARY.md) |
 | 027 | GUI test part_editor_saves_with_backup failed once | done | 2026-12-14 | dev | [027](027-flaky-part-save-test/SUMMARY.md) |
 | 013 | Screenshots, README pictures and social preview images | done | 2026-12-14 | dev | [013](013-screenshots-readme/SUMMARY.md) |
+| 026 | Run panel keeps the old project's case after opening another project | done | 2026-12-14 | dev | [026](026-run-on-project-change/SUMMARY.md) |
+| 028 | Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry | done | 2026-12-14 | dev | [028](028-waveform-layout-fixes/SUMMARY.md) |
+| 025 | Library panel ignores the mspice_path setting | done | 2026-12-14 | dev | [025](025-library-mspice-path/SUMMARY.md) |

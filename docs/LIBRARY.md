@@ -9,8 +9,9 @@ Studio holds no format rules: every check comes from `mspice-libcheck`.
 - Menu bar **Library**: shows or hides the panel (left) and its status bar
   (bottom).
 - **Library folder**: the MSpice `library/` folder or a project library.
-  Default: `library/` of the MSpice installation, found next to `MSPICE_BIN`
-  or the `mspice` / `mspice-libcheck` program in `PATH` (release archive:
+  Default: `library/` of the MSpice installation, found next to the
+  `mspice_path` setting (File > Settings), next to `MSPICE_BIN` or the
+  `mspice` / `mspice-libcheck` program in `PATH` (release archive:
   next to the program; source checkout: two levels above `target/release`).
   **Project library**: `<project>/libraries`.
 - With `library.toml`, its `parts` patterns decide the part files; without,
@@ -39,9 +40,9 @@ Studio holds no format rules: every check comes from `mspice-libcheck`.
 
 ## `mspice-libcheck`
 
-Looked for next to the `mspice_path` setting (program or folder, once
-File > Settings exists, studio#004), then next to `MSPICE_BIN`, then in
-`PATH`. The MSpice release archive does not contain `mspice-libcheck` yet;
+Looked for next to the `mspice_path` setting (program or folder, File >
+Settings, studio#004, studio#025), then next to `MSPICE_BIN`, then in
+`PATH`. After Save in File > Settings the next opened part uses the new path. The MSpice release archive does not contain `mspice-libcheck` yet;
 build it with `cargo build --release -p mspice-libcheck` in MSpice and put it
 next to `mspice`.
 

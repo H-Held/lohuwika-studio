@@ -17,9 +17,7 @@ counts.
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | MSpice#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
-| 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
-| 026 | [Run panel keeps the old project's case after opening another project](026-run-on-project-change/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
-| 028 | [Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry](028-waveform-layout-fixes/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
+| 029 | [Waveform redraw test fails on a busy machine](029-waveform-redraw-timing/rd.md) | blocked | easy | - | dev | decision 2026-12-14-029-redraw-timing |
 
 ## Releases
 
@@ -71,3 +69,4 @@ Entries stay after archiving.
   depends on probe state). Row in `docs/TEST_CHANGES.md` comes with that ticket.
 - 023: TC-023-1 to TC-023-3, read-only save/write tests skip as root (probe
   first, `skipped: file writable (root?)`). Rows in `docs/TEST_CHANGES.md`.
+- 028: TC-028-1, `waveform_cursor_delta_and_frequency` expects `1/Δt = 1.000 kHz` (SI format). Row in `docs/TEST_CHANGES.md`.

@@ -665,3 +665,159 @@ fn chooser_cancel_changes_nothing() {
     assert_eq!(*harness.state().workspace(), before);
     assert!(harness.query_by_label(IMPORT_RESULTS_HEADING).is_none());
 }
+
+// studio#026: a run belongs to its project.
+
+/// Folder dialog whose answer the test changes between clicks.
+struct SharedDialog(Arc<Mutex<Option<PathBuf>>>);
+
+impl FolderDialog for SharedDialog {
+    fn pick_folder(&mut self, _title: &str) -> Option<PathBuf> {
+        self.0.lock().unwrap().clone()
+    }
+}
+
+struct Switch {
+    parent: tempfile::TempDir,
+    harness: Harness<'static, App>,
+    calls: Arc<Mutex<Calls>>,
+    answer: Arc<Mutex<Option<PathBuf>>>,
+}
+
+/// Project `A` open with cases `rc.cir`, `buck.cir`, case `rc.cir`
+/// selected; project `B` on disk with its own `rc.cir`.
+fn switch_harness() -> Switch {
+    let parent = tempfile::tempdir().unwrap();
+    let answer = Arc::new(Mutex::new(Some(parent.path().to_path_buf())));
+    let calls = Arc::new(Mutex::new(Calls::default()));
+    let app = App::new(
+        Box::new(SharedDialog(Arc::clone(&answer))),
+        None,
+        None,
+        Box::new(FakeRunner::new(Arc::clone(&calls))),
+    );
+    let mut harness = Harness::new_ui_state(|ui, app: &mut App| app.show(ui), app);
+    harness.run();
+    new_project(&mut harness, "A");
+    let cases = parent.path().join("A").join("cases");
+    fs::write(cases.join("rc.cir"), "* rc\n").unwrap();
+    fs::write(cases.join("buck.cir"), "* buck\n").unwrap();
+    let b = studio_core::Project::create(parent.path(), "B").unwrap();
+    fs::write(b.dir().join("cases").join("rc.cir"), "* rc of B\n").unwrap();
+    harness.run();
+    harness.get_by_label("rc.cir").click();
+    harness.run();
+    assert!(enabled(&harness, "Run"));
+    Switch {
+        parent,
+        harness,
+        calls,
+        answer,
+    }
+}
+
+fn open_project_from_menu(switch: &mut Switch, dir: &Path) {
+    *switch.answer.lock().unwrap() = Some(dir.to_path_buf());
+    switch.harness.get_by_label("File").click();
+    switch.harness.run();
+    click(&mut switch.harness, "Open project");
+}
+
+fn project_dir(harness: &Harness<'_, App>) -> Option<PathBuf> {
+    harness
+        .state()
+        .workspace()
+        .project()
+        .map(|p| p.dir().to_path_buf())
+}
+
+/// True when the case entry `name` shows as selected. The project tree
+/// may list the same name as a plain label.
+fn case_selected(harness: &Harness<'_, App>, name: &str) -> bool {
+    harness.query_all_by_label(name).any(|node| {
+        node.accesskit_node().toggled() == Some(eframe::egui::accesskit::Toggled::True)
+            || node.accesskit_node().is_selected() == Some(true)
+    })
+}
+
+/// C1: running run of A stops when B is opened.
+#[test]
+fn open_other_project_stops_run() {
+    let mut s = switch_harness();
+    click(&mut s.harness, "Run");
+    s.harness.get_by_label("Running: rc.cir");
+    let b = s.parent.path().join("B");
+    open_project_from_menu(&mut s, &b);
+    assert_eq!(project_dir(&s.harness), Some(b));
+    assert_eq!(s.calls.lock().unwrap().stops, 1);
+    assert!(s.harness.query_by_label_contains("Running: ").is_none());
+    s.harness.get_by_label("Stopped");
+}
+
+/// C2, C3: after the switch no case is selected and Run starts nothing.
+#[test]
+fn open_other_project_clears_case_and_run_disabled() {
+    let mut s = switch_harness();
+    let b = s.parent.path().join("B");
+    open_project_from_menu(&mut s, &b);
+    assert_eq!(project_dir(&s.harness), Some(b.clone()));
+    assert!(!enabled(&s.harness, "Run"));
+    assert!(!case_selected(&s.harness, "rc.cir"));
+
+    click(&mut s.harness, "Run");
+    assert!(s.calls.lock().unwrap().starts.is_empty());
+    assert_eq!(fs::read_dir(b.join("results")).unwrap().count(), 0);
+    s.harness.get_by_label("Idle");
+}
+
+/// C4: open fails (STU012): A, its case and its run state stay.
+#[test]
+fn open_other_project_fails_keeps_case() {
+    let mut s = switch_harness();
+    let a = s.parent.path().join("A");
+    let plain = s.parent.path().join("plain");
+    fs::create_dir(&plain).unwrap();
+    open_project_from_menu(&mut s, &plain);
+    s.harness.get_by_label(&format!(
+        "error STU012: '{}' is not an MSpice Studio project (studio-project.toml missing)",
+        plain.display()
+    ));
+    assert_eq!(project_dir(&s.harness), Some(a.clone()));
+    assert!(case_selected(&s.harness, "rc.cir"));
+    assert!(enabled(&s.harness, "Run"));
+    assert_eq!(s.calls.lock().unwrap().stops, 0);
+    click(&mut s.harness, "Run");
+    assert_eq!(
+        s.calls.lock().unwrap().starts,
+        [a.join("cases").join("rc.cir")]
+    );
+}
+
+/// C5: running run of A stops when project C is created.
+#[test]
+fn new_project_while_running_stops_run() {
+    let mut s = switch_harness();
+    click(&mut s.harness, "Run");
+    s.harness.get_by_label("Running: rc.cir");
+    s.harness.get_by_label("File").click();
+    s.harness.run();
+    new_project(&mut s.harness, "C");
+    assert_eq!(project_dir(&s.harness), Some(s.parent.path().join("C")));
+    assert_eq!(s.calls.lock().unwrap().stops, 1);
+    assert!(!enabled(&s.harness, "Run"));
+    s.harness.get_by_label("Stopped");
+}
+
+/// Edge case: name dialog cancelled while A runs: nothing changes.
+#[test]
+fn new_project_cancelled_keeps_run() {
+    let mut s = switch_harness();
+    click(&mut s.harness, "Run");
+    s.harness.get_by_label("File").click();
+    s.harness.run();
+    click(&mut s.harness, "New project");
+    click(&mut s.harness, "Cancel");
+    assert_eq!(project_dir(&s.harness), Some(s.parent.path().join("A")));
+    assert_eq!(s.calls.lock().unwrap().stops, 0);
+    s.harness.get_by_label("Running: rc.cir");
+}
