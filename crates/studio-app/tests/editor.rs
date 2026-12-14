@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use eframe::egui::accesskit::Role;
 use eframe::egui::{Color32, FontId, Key, Modifiers};
@@ -85,14 +86,20 @@ impl Runner for FakeRunner {
     }
 }
 
-/// Check command offered or not; the check prints `stderr`.
+/// Check command offered or not; the check prints `stderr`. The answer
+/// to "offered?" comes after `PROBE_DELAY`, as from a slow engine start.
 struct FakeChecker {
     offered: bool,
     stderr: String,
 }
 
+/// Longer than the few frames of one `harness.run()`: the answer of the
+/// engine always arrives late, as on a slow CI runner.
+const PROBE_DELAY: Duration = Duration::from_millis(300);
+
 impl CaseChecker for FakeChecker {
     fn offered(&self) -> bool {
+        std::thread::sleep(PROBE_DELAY);
         self.offered
     }
 
@@ -163,6 +170,17 @@ fn setup() -> Setup {
         offered: false,
         stderr: String::new(),
     })
+}
+
+/// Runs frames until `done` holds; fails after 10 s.
+fn wait_until(harness: &mut Harness<'static, App>, what: &str, done: impl Fn(&App) -> bool) {
+    let start = Instant::now();
+    while !done(harness.state()) {
+        assert!(start.elapsed() < Duration::from_secs(10), "timeout: {what}");
+        std::thread::yield_now();
+        harness.step();
+    }
+    harness.run();
 }
 
 fn click(harness: &mut Harness<'_, App>, label: &str) {
@@ -458,6 +476,10 @@ fn find_next_and_not_found() {
 fn check_hidden_without_check_command() {
     let mut s = setup();
     open_case(&mut s);
+    // Hidden after the answer, not only while asking.
+    wait_until(&mut s.harness, "check probe", |app| {
+        !app.editor().check_asking()
+    });
     s.harness
         .get_by_role_and_label(Role::Button, SAVE_CASE_BUTTON);
     assert!(
@@ -474,17 +496,22 @@ fn check_shown_and_marks_lines_when_offered() {
         stderr: "error E1000: x (line 3)\n".to_string(),
     });
     open_case(&mut s);
+    assert!(
+        s.harness
+            .query_by_role_and_label(Role::Button, CHECK_BUTTON)
+            .is_none(),
+        "hidden while the engine has not answered"
+    );
+    wait_until(&mut s.harness, "check probe", |app| {
+        !app.editor().check_asking()
+    });
     type_text(&mut s.harness, "XY");
     let typed = editor_text(&s.harness);
     click(&mut s.harness, CHECK_BUTTON);
-    // The check runs on a thread: a few frames until it ended.
-    for _ in 0..50 {
-        if !s.harness.state().editor().messages().is_empty() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-        s.harness.run();
-    }
+    // The check runs on a thread.
+    wait_until(&mut s.harness, "check result", |app| {
+        !app.editor().messages().is_empty()
+    });
     s.harness.get_by_label("Check failed");
     assert_eq!(s.harness.state().editor().messages()[0].line, Some(3));
     assert_eq!(fs::read_to_string(&s.case).unwrap(), typed, "saved first");

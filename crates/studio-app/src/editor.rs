@@ -224,6 +224,12 @@ impl CaseEditor {
         &self.messages
     }
 
+    /// True while MSpice has not yet answered whether it offers the check
+    /// (asked on a thread from the first frame with an open case).
+    pub const fn check_asking(&self) -> bool {
+        self.check.asking()
+    }
+
     /// Status line: `Line <n>` after a jump or find, `not found`.
     pub fn status(&self) -> &str {
         &self.status

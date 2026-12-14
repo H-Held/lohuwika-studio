@@ -64,6 +64,8 @@
 | After merge with `origin/dev` (studio#008), merge `ba52a74`: `cargo test --workspace --release --locked` (Rust 1.97.0) | 252 passed, 0 failed, 2 ignored (008 GUI tests in `gui` 41 passed, editor 19 passed) |
 | After merge: `cargo clippy --workspace --all-targets --locked -- -D warnings` (Docker `rust:1.100`) | clean, exit 0 |
 | After merge: `cargo fmt --all --check`; `cargo deny --locked check` | clean; `advisories ok, bans ok, licenses ok, sources ok` |
+| After CI fix (fake probe 300 ms, bounded waits): `cargo test --workspace --release --locked` | 252 passed, 0 failed, 2 ignored; `editor` 20 of 20 runs passed |
+| After CI fix: clippy (Docker `rust:1.100`), fmt, deny | clean, exit 0; clean; `advisories ok, bans ok, licenses ok, sources ok` |
 
 New tests: 20 in `crates/studio-core/tests/case_doc.rs`, 19 in
 `crates/studio-app/tests/editor.rs`, all fast (< 0.1 s per file). Mutation
@@ -71,7 +73,15 @@ check: `save_for_run` without save -> 3 tests fail.
 
 ## Test changes
 
-None. Existing tests unchanged.
+None on tests of `dev`. Own new test fixed before merge (CI run
+49274666083, ubuntu and windows): `check_shown_and_marks_lines_when_offered`
+clicked "Check" before the thread that asks `--help` had answered; one
+`harness.run()` stops at a delayed repaint. Now the fake answers after
+300 ms (reproduces the CI panic without the wait), both check tests wait
+for the answer (`CaseEditor::check_asking`, bounded 10 s loop), and the
+positive test also asserts the button is hidden while asking. Nothing
+loosened; the negative test now checks "hidden" after the answer, not
+only before.
 
 ## Open points
 
