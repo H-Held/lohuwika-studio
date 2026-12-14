@@ -1,6 +1,6 @@
 # 025 - Library panel ignores the mspice_path setting
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (two calls in the app, GUI tests with a fake checker)
 - Task: none
 - Requested by: Henry (found by cleanup studio#024)
