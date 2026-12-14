@@ -1,6 +1,6 @@
 # 008 - Waveform viewer (oscilloscope view of run results)
 
-- Status: blocked
+- Status: done
 - Difficulty: hard (large data sets at 60 fps, decimation, cursors, GUI tests)
 - Task: S1 (part: show results)
 - Requested by: Henry

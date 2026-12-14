@@ -3,6 +3,9 @@
 
 //! Waveform viewer logic (studio#008): result reader, decimation, view, PNG.
 
+// Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
+#![cfg(test)]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
