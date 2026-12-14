@@ -2,13 +2,13 @@
 // Copyright 2026 The MSpice Authors
 
 //! Min/max pyramid of one signal: min and max of any sample range in
-//! O(64 * levels) steps, so a redraw does not scan all samples (R4).
+//! O(32 * levels) steps, so a redraw does not scan all samples (R4).
 
 /// Entries per block of the next level.
-const BLOCK: usize = 64;
+const BLOCK: usize = 16;
 
 /// Levels above the raw samples: level `k` (from 1) holds min and max of
-/// blocks of `64^k` samples.
+/// blocks of `16^k` samples.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct MinMax {
     levels: Vec<(Vec<f64>, Vec<f64>)>,
@@ -67,9 +67,20 @@ impl MinMax {
 }
 
 fn scan(mins: &[f64], maxs: &[f64], l: usize, r: usize, acc: &mut (f64, f64)) {
-    if let (Some(lo), Some(hi)) = (mins.get(l..r), maxs.get(l..r)) {
-        acc.0 = lo.iter().copied().fold(acc.0, f64::min);
-        acc.1 = hi.iter().copied().fold(acc.1, f64::max);
+    // `<` and `>` are false for NaN: NaN samples are skipped.
+    if let Some(lo) = mins.get(l..r) {
+        for &v in lo {
+            if v < acc.0 {
+                acc.0 = v;
+            }
+        }
+    }
+    if let Some(hi) = maxs.get(l..r) {
+        for &v in hi {
+            if v > acc.1 {
+                acc.1 = v;
+            }
+        }
     }
 }
 
@@ -97,11 +108,13 @@ mod tests {
             })
             .collect();
         let mm = MinMax::new(&values);
-        assert_eq!(mm.levels.len(), 3);
+        assert_eq!(mm.levels.len(), 4);
         for (l, r) in [
             (0, 300_000),
             (1, 299_999),
             (63, 65),
+            (15, 17),
+            (16, 256),
             (64, 4096),
             (100, 250_123),
             (4095, 4097 + 64 * 64 * 3),

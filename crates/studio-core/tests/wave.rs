@@ -223,6 +223,21 @@ fn spike_survives_decimation() {
 }
 
 #[test]
+fn columns_on_all_cores_equal_one_by_one() {
+    let wave = spike_wave();
+    let (t0, t1) = wave.span().unwrap();
+    let edges = wave.column_edges(t0, t1, 777);
+    assert_eq!(edges.len(), 778);
+    assert_eq!((edges[0], edges[777]), (0, wave.len()));
+    let many = wave.columns_many(&[0, 0, 0], &edges);
+    assert_eq!(many.len(), 3);
+    for columns in many {
+        assert_eq!(columns, wave.columns_between(0, &edges));
+    }
+    assert!(wave.columns_many(&[], &edges).is_empty());
+}
+
+#[test]
 fn columns_without_samples_are_none() {
     let wave = read_result(&data("two.csv")).waveform.unwrap();
     let columns = wave.columns(0, 0.0, 0.002, 4);

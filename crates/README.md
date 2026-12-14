@@ -2,8 +2,8 @@
 
 | Crate | Content |
 |---|---|
-| `studio-core` | State, actions, version check, projects, runs, settings, errors. No GUI code |
-| `studio-app` | Program `mspice-studio`: window, menus, about dialog, project view with Run and Stop (`eframe` with `wgpu`) |
+| `studio-core` | State, actions, version check, projects, runs, settings, result reader and waveform logic, errors. No GUI code |
+| `studio-app` | Program `mspice-studio`: window, menus, about dialog, project view with Run and Stop, waveform viewer (`eframe` with `wgpu`) |
 
 ```sh
 cargo run --release --locked -p mspice-studio

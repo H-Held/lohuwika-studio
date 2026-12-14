@@ -156,26 +156,87 @@ impl Waveform {
         t1: f64,
         columns: usize,
     ) -> Vec<Option<(f64, f64)>> {
+        self.columns_between(signal, &self.column_edges(t0, t1, columns))
+    }
+
+    /// Sample index where each of `columns` equal slices of `t0..=t1`
+    /// starts, and the end of the last: `columns + 1` indices. Same for all
+    /// signals, so computed once per redraw.
+    pub fn column_edges(&self, t0: f64, t1: f64, columns: usize) -> Vec<usize> {
+        let width = (t1 - t0) / columns as f64;
+        let mut edges = Vec::with_capacity(columns + 1);
+        let mut l = self.time.partition_point(|&t| t < t0);
+        edges.push(l);
+        for c in 0..columns {
+            let r = if c + 1 == columns {
+                gallop(&self.time, l, |t| t <= t1)
+            } else {
+                let edge = t0 + width * (c + 1) as f64;
+                gallop(&self.time, l, |t| t < edge)
+            };
+            edges.push(r);
+            l = r;
+        }
+        edges
+    }
+
+    /// [`Self::columns_between`] for several signals, on all CPU cores.
+    pub fn columns_many(&self, signals: &[usize], edges: &[usize]) -> Vec<Vec<Option<(f64, f64)>>> {
+        let threads = std::thread::available_parallelism()
+            .map_or(1, std::num::NonZero::get)
+            .min(signals.len().max(1));
+        if threads <= 1 {
+            return signals
+                .iter()
+                .map(|&s| self.columns_between(s, edges))
+                .collect();
+        }
+        let chunk = signals.len().div_ceil(threads);
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = signals
+                .chunks(chunk)
+                .map(|part| {
+                    scope.spawn(move || {
+                        part.iter()
+                            .map(|&s| self.columns_between(s, edges))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            jobs.into_iter()
+                .flat_map(|job| job.join().unwrap_or_default())
+                .collect()
+        })
+    }
+
+    /// Min and max of `signal` between neighbouring `edges` (from
+    /// [`Self::column_edges`]).
+    pub fn columns_between(&self, signal: usize, edges: &[usize]) -> Vec<Option<(f64, f64)>> {
         let Some(sig) = self.signals.get(signal) else {
             return Vec::new();
         };
-        let width = (t1 - t0) / columns as f64;
-        let mut l = self.time.partition_point(|&t| t < t0);
-        (0..columns)
-            .map(|c| {
-                let r = if c + 1 == columns {
-                    self.time.partition_point(|&t| t <= t1)
-                } else {
-                    let edge = t0 + width * (c + 1) as f64;
-                    self.time.partition_point(|&t| t < edge)
-                };
-                let r = r.max(l);
-                let out = sig.levels.range(&sig.values, l, r);
-                l = r;
-                out
-            })
+        edges
+            .windows(2)
+            .map(|w| sig.levels.range(&sig.values, w[0], w[1]))
             .collect()
     }
+}
+
+/// First index from `start` where `pred` turns false (`pred` true, then
+/// false along `time`): exponential, then binary search. Few steps when the
+/// answer is near `start`, as for neighbouring pixel columns.
+fn gallop(time: &[f64], start: usize, pred: impl Fn(f64) -> bool) -> usize {
+    let len = time.len();
+    let mut step = 1;
+    let mut lo = start;
+    while lo + step <= len && time.get(lo + step - 1).is_some_and(|&t| pred(t)) {
+        lo += step;
+        step *= 2;
+    }
+    let hi = (lo + step).min(len);
+    lo + time
+        .get(lo..hi)
+        .map_or(0, |part| part.partition_point(|&t| pred(t)))
 }
 
 /// Result as far as it could be read.

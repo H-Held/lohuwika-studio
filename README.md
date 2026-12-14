@@ -5,8 +5,8 @@ circuit simulator: run simulations, inspect waveforms in an oscilloscope view,
 edit and validate library parts, run project tests.
 
 > Status: early. Projects, and runs of a case with the `mspice` program
-> (Run, Stop, result list), see [crates/](crates/README.md). No waveforms
-> yet. See [docs/PLAN.md](docs/PLAN.md).
+> (Run, Stop, result list), see [crates/](crates/README.md). Waveform
+> viewer: [docs/WAVEFORMS.md](docs/WAVEFORMS.md). See [docs/PLAN.md](docs/PLAN.md).
 
 ## Import
 
