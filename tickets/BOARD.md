@@ -5,7 +5,6 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 024 | [Cleanup after 002, 003, 004, 016, 017, 018, 023](024-cleanup/rd.md) | in-progress | medium | DennisPockrandt | dev | none |
 | 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; MSpice#019: `--progress=json` |
 | 006 | [CPU core slider, per project](006-core-slider/rd.md) | blocked | medium | - | dev | studio#004: runner on `dev`; MSpice#008: `--threads` on MSpice `dev` |
 | 007 | [Version compatibility check MSpice and emu](007-compat-check/rd.md) | blocked | hard | - | dev | MSpice#020: `--version --json` (ready); emu#003: `--version --json` (ready since MSpice#004 merged); studio#004: runner on `dev` |
@@ -21,6 +20,9 @@ counts.
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | MSpice#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
+| 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | ready | easy | - | dev | none |
+| 026 | [Run panel keeps the old project's case after opening another project](026-run-on-project-change/rd.md) | ready | easy | - | dev | none |
+| 027 | [GUI test part_editor_saves_with_backup failed once](027-flaky-part-save-test/rd.md) | ready | medium | - | dev | none |
 
 ## Releases
 
@@ -34,8 +36,8 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/MSpice/blob/dev/docs/R
 
 ## Can start now
 
-- 024: cleanup after the 7 tickets since the start (2026-12-14); before new feature tickets.
 
+- 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
 - 018: Henry's request of 2026-12-11 (library browser and editor).
 - 003, 004: studio#002 merged on 2026-12-07.

@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::Error;
-use crate::recent::config_dir;
+use crate::recent::{config_file, write_config};
 
 /// File name of the Studio settings, next to the recent-projects list.
 pub const SETTINGS_FILE: &str = "studio-settings.toml";
@@ -38,13 +38,6 @@ impl Settings {
 
     /// Writes the settings; makes the folder if needed.
     pub fn save(&self, file: &Path) -> Result<(), Error> {
-        let write_error = |path: &Path, error: std::io::Error| Error::CannotWrite {
-            path: path.to_path_buf(),
-            reason: error.to_string(),
-        };
-        if let Some(parent) = file.parent() {
-            fs::create_dir_all(parent).map_err(|error| write_error(parent, error))?;
-        }
         let mut table = toml::Table::new();
         if let Some(path) = &self.mspice_path {
             table.insert(
@@ -52,11 +45,11 @@ impl Settings {
                 toml::Value::String(path.to_string_lossy().into_owned()),
             );
         }
-        fs::write(file, table.to_string()).map_err(|error| write_error(file, error))
+        write_config(file, &table)
     }
 }
 
 /// Where the settings are kept: `<config dir>/mspice-studio/studio-settings.toml`.
 pub fn settings_file() -> Option<PathBuf> {
-    config_dir().map(|dir| dir.join("mspice-studio").join(SETTINGS_FILE))
+    config_file(SETTINGS_FILE)
 }

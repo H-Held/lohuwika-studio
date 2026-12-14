@@ -10,3 +10,4 @@
 | 003 | Import buttons for KiCad files, libraries and simulation cases | done | 2026-12-11 | dev | [003](003-import-files/SUMMARY.md) |
 | 004 | Run a simulation case and stop it | done | 2026-12-14 | dev | [004](004-run-and-stop/SUMMARY.md) |
 | 016 | Release archives of Studio with checksums | done | 2026-12-14 | dev | [016](016-release-archives/SUMMARY.md) |
+| 024 | Cleanup after 002, 003, 004, 016, 017, 018, 023 | done | 2026-12-14 | dev | [024](024-cleanup/SUMMARY.md) |
