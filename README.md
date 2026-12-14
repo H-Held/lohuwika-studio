@@ -1,6 +1,6 @@
-# MSpice Studio
+# LoHuWiKa Studio
 
-Graphical front end for the [MSpice](https://github.com/H-Held/MSpice)
+Graphical front end for the [LoHuWiKa](https://github.com/H-Held/lohuwika)
 circuit simulator: run simulations, inspect waveforms in an oscilloscope view,
 edit and validate library parts, run project tests.
 
@@ -8,7 +8,7 @@ edit and validate library parts, run project tests.
 
 ## Licence
 
-Apache License 2.0 with the Commons Clause condition, like MSpice: use and
+Apache License 2.0 with the Commons Clause condition, like LoHuWiKa: use and
 modify it freely, also in companies, but do not sell it. Provided without
 warranty; the authors accept no liability. See [LICENSE](LICENSE).
 
