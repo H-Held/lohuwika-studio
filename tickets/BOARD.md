@@ -12,11 +12,11 @@ counts.
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); MSpice#058 (example files on MSpice `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | MSpice#074 (`mspice session` on MSpice `dev`); studio#008 (done) |
-| 019 | [Test runner view: project tests, results, jump to the failing time](019-test-runner-view/rd.md) | blocked | medium | - | dev | MSpice INT-09 (`mspice test`); decision 2026-12-14-019-mspice-test-interface |
+| 019 | [Test runner view: project tests, results, jump to the failing time](019-test-runner-view/rd.md) | blocked | medium | - | dev | MSpice#141 (`mspice test` on MSpice `dev`) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | MSpice#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
-| 029 | [Waveform redraw test fails on a busy machine](029-waveform-redraw-timing/rd.md) | blocked | easy | - | dev | decision 2026-12-14-029-redraw-timing |
+| 029 | [Waveform redraw test fails on a busy machine](029-waveform-redraw-timing/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -30,7 +30,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/MSpice/blob/dev/docs/R
 
 ## Can start now
 
-
+- 029: decision closed by Henry 2026-12-14.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
 - 018: Henry's request of 2026-12-11 (library browser and editor).
@@ -39,7 +39,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/MSpice/blob/dev/docs/R
 ## Waiting (and why)
 
 - 022: needs 004 and MSpice#112 (live stream) (Henry, 2026-12-11).
-- 019: needs 004 and 008. 020: needs MSpice#012 (stimulus modes). 021: needs
+- 019: needs MSpice#141 (`mspice test`) on MSpice `dev` (Henry, 2026-12-14). 020: needs MSpice#012 (stimulus modes). 021: needs
   004 and MSpice#096 (PDF report) (all Henry, 2026-12-11).
 - 005: needs 004 and MSpice#019 (progress JSON with patterns and cache).
   The MSpice ticket number is a placeholder, Henry replaces it.

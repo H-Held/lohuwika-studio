@@ -2,7 +2,7 @@
 
 - Ticket: studio#019
 - Asked: 2026-12-14, DennisPockrandt
-- Status: open
+- Status: closed
 
 ## Question
 
@@ -42,3 +42,16 @@ studio#019 (branch kept, lock removed).
 ## Can continue
 
 Everything else.
+
+## Answer
+
+Henry, 2026-12-14: A, with changes.
+
+- MSpice owns the spec from now on: MSpice#141, `docs/api/test.md` in
+  MSpice. Studio's `docs/TEST_RUNNER.md` links to it when 019 merges.
+- `mspice test` also runs all tests in one call (CLI and CI), with exit
+  codes and a versioned JSON report (1.0 as in `TEST_RUNNER.md`, with
+  `failure.time`).
+- The `[[tests]]` keys of MSpice#141 are a fixed part of the later INT-09
+  sidecar format. INT-09 may add keys, not change or remove them.
+- 019 merges after MSpice#141 is on MSpice `dev`.

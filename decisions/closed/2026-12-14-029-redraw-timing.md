@@ -2,7 +2,7 @@
 
 - Ticket: studio#029
 - Asked: 2026-12-14, DennisPockrandt
-- Status: open
+- Status: closed
 
 ## Question
 
@@ -31,3 +31,19 @@ studio#029.
 ## Can continue
 
 Everything else.
+
+## Answer
+
+Henry, 2026-12-14: A, with changes.
+
+- Limit 16 ms stays. Clock: CPU time of the drawing thread.
+- Also keep the wall-time measurement as a separate `speed_slow` test, run
+  alone. It shows what the user feels (waiting for GPU, compositor).
+- Comment at the test: drawing is single-threaded today (no rayon, no
+  `thread::spawn` in the waveform code, checked 2026-12-14). If drawing gets
+  worker threads, the measurement must count their CPU time too, or the test
+  misses slower code. CPU time of the whole process was rejected: `cargo
+  test` runs other tests in the same process.
+- Negative check: a 20 ms busy loop per frame must fail it. A sleep does
+  not use CPU time and is no longer a valid negative check.
+- Test change: TC entry, limit not loosened.

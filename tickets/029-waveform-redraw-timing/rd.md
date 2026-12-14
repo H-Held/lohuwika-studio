@@ -1,6 +1,6 @@
 # 029 - Waveform redraw test fails on a busy machine
 
-- Status: blocked
+- Status: ready
 - Difficulty: easy (test method, once decided)
 - Task: none
 - Requested by: DennisPockrandt (2026-12-14)
@@ -8,9 +8,9 @@
 - Base: dev
 - Branch: ticket/029-waveform-redraw-timing
 - Merge into: dev
-- Needs: decision `decisions/open/2026-12-14-029-redraw-timing.md`
+- Needs: none
 - Related: 008 (C4), 013, 025, 026, 027, 028
-- Decision: decisions/open/2026-12-14-029-redraw-timing.md
+- Decision: decisions/closed/2026-12-14-029-redraw-timing.md
 - Version impact: none
 
 ## Goal
@@ -24,9 +24,16 @@ real faults.
 
 ## Requirements
 
-- R1: As decided (see decision file): the test is stable on a busy
-  machine and still fails when the redraw really gets slower than the
-  limit (negative check: an added 20 ms sleep per frame fails it).
+- R1: C4 test measures CPU time of the drawing thread, limit 16 ms,
+  median of 50. Stable on a busy machine. Fails when a 20 ms busy loop per
+  frame is added (not a sleep: a sleep uses no CPU time).
+- R2: Wall-time measurement kept as its own test in `speed_slow`, limit
+  16 ms, median of 50. Fails with an added 20 ms sleep per frame.
+- R3: Comment at the R1 test: drawing is single-threaded today; worker
+  threads in drawing need their CPU time counted too.
+- R4: Test change recorded: TC entry in `docs/TEST_CHANGES.md`, board, commit
+  trailer. Limit not loosened. Thread-time call per OS (Linux, Windows,
+  macOS).
 
 ## Affected areas
 

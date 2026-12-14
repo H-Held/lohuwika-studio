@@ -8,9 +8,9 @@
 - Base: dev
 - Branch: ticket/019-test-runner-view
 - Merge into: dev
-- Needs: studio#004 (done), studio#008 (done), MSpice INT-09 (`mspice test`, open)
-- Related: studio#014 (check results view), MSpice `mspice test`
-- Decision: decisions/open/2026-12-14-019-mspice-test-interface.md
+- Needs: studio#004 (done), studio#008 (done), MSpice#141 (`mspice test`, spec `docs/api/test.md`, on MSpice `dev`)
+- Related: studio#014 (check results view), MSpice INT-09 (rest of the sidecar)
+- Decision: decisions/closed/2026-12-14-019-mspice-test-interface.md
 - Version impact: Y
 
 ## Goal
@@ -44,3 +44,4 @@ see the waveform at the failing time.
 ## Decisions and assumptions
 
 - 2026-12-11: Order after 004 and 008 (assumed).
+- 2026-12-14: Henry: interface = MSpice#141 (`docs/api/test.md` in MSpice), spec owned by MSpice. At merge: adapt `project_tests.rs` and fake engine to it if it differs from `TEST_RUNNER.md`, and make `TEST_RUNNER.md` link to it.
