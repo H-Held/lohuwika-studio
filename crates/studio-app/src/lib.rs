@@ -442,7 +442,12 @@ impl App {
                 self.waveform.open_dialog(self.chooser.as_mut());
             }
         });
-        let done = results(&results_dir);
+        // The result of a run still going is incomplete: listed when it ends.
+        let going = self.run.running_result();
+        let done: Vec<PathBuf> = results(&results_dir)
+            .into_iter()
+            .filter(|result| Some(result.as_path()) != going)
+            .collect();
         if done.is_empty() {
             ui.weak("none");
         }
