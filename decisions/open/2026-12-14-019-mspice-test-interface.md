@@ -1,0 +1,44 @@
+# 019: which `mspice test` interface does the test runner view use?
+
+- Ticket: studio#019
+- Asked: 2026-12-14, DennisPockrandt
+- Status: open
+
+## Question
+
+019 runs the project tests with `mspice test`. That command does not
+exist yet: MSpice INT-09 (project sidecar file and `mspice test`) is
+open, has no ticket and was missing from 019's Needs. 019 is built on
+branch `ticket/019-test-runner-view` (all its checks pass against the
+fake engine, 341 tests) against an assumed interface, written down in
+`docs/TEST_RUNNER.md` on that branch:
+`mspice test <file> --test <name> --json -o <csv> [--threads n]`, one
+call per test, JSON result with verdict, failing check, value and time.
+All engine-facing code sits in `crates/studio-core/src/project_tests.rs`
+and the fake-engine.
+
+## Options
+
+| Option | Consequences |
+|---|---|
+| A: MSpice INT-09 takes `docs/TEST_RUNNER.md` as its CLI and JSON spec; new MSpice ticket for INT-09; 019 merges after it | Studio branch stays as is; one spec for both repos |
+| B: MSpice defines its own interface in an INT-09 ticket; 019 adapts after | Studio changes in two places (project_tests.rs, fake-engine) |
+| C: merge 019 now against the fake engine, adapt later | Studio dev has a view that fails with every real engine until INT-09 |
+
+## Recommendation
+
+A.
+
+## Also to settle
+
+- R4 (threads): without studio#006, 019 reads `threads = <n>` from
+  `studio-project.toml` and passes `--threads` only when set; 006 R2 says
+  "always pass `--threads`". 006 decides at its merge.
+
+## Blocked
+
+studio#019 (branch kept, lock removed).
+
+## Can continue
+
+Everything else.

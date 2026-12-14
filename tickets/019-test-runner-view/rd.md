@@ -1,16 +1,16 @@
 # 019 - Test runner view: project tests, results, jump to the failing time
 
-- Status: in-progress
+- Status: blocked
 - Difficulty: medium (runner exists from 004; result table and links to the waveform view)
 - Task: S5
 - Requested by: Henry
-- Locked by: DennisPockrandt
+- Locked by: none
 - Base: dev
 - Branch: ticket/019-test-runner-view
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`), studio#008 (waveform view on `dev`)
+- Needs: studio#004 (done), studio#008 (done), MSpice INT-09 (`mspice test`, open)
 - Related: studio#014 (check results view), MSpice `mspice test`
-- Decision: none
+- Decision: decisions/open/2026-12-14-019-mspice-test-interface.md
 - Version impact: Y
 
 ## Goal
