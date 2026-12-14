@@ -1,14 +1,14 @@
 # 019 - Test runner view: project tests, results, jump to the failing time
 
-- Status: blocked
+- Status: in-progress
 - Difficulty: medium (runner exists from 004; result table and links to the waveform view)
 - Task: S5
 - Requested by: Henry
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/019-test-runner-view
 - Merge into: dev
-- Needs: studio#004 (done), studio#008 (done), LoHuWiKa#141 (`lohuwika test`, spec `docs/api/test.md`, on LoHuWiKa `dev`)
+- Needs: studio#004 (done), studio#008 (done), LoHuWiKa#141 (done, spec `docs/api/test.md`)
 - Related: studio#014 (check results view), LoHuWiKa INT-09 (rest of the sidecar)
 - Decision: decisions/closed/2026-12-14-019-lohuwika-test-interface.md
 - Version impact: Y
