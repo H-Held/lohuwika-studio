@@ -11,10 +11,11 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable as _;
-use mspice_studio::{App, FOLDER_LABEL, LIBRARY_BUTTON, SEARCH_LABEL};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
+use mspice_studio::{App, ENGINE_LABEL, FOLDER_LABEL, LIBRARY_BUTTON, SEARCH_LABEL};
 use studio_core::{
-    CliChecker, CliRunner, Diagnostic, Error, FolderDialog, PartChecker, backup_path,
+    CliChecker, CliRunner, Diagnostic, Error, FolderDialog, LIBCHECK_PROGRAM, LIBRARY_MANIFEST,
+    MSPICE_BIN_ENV, PartChecker, Settings, backup_path, find_installed_library, find_libcheck,
 };
 
 const RESISTOR: &str = r#"format_version = "0.1"
@@ -614,4 +615,271 @@ fn import_errors_invalid_new_id() {
         "error STU185: invalid part id 'Bad Id': use a lowercase letter, then lowercase letters, digits or '_'",
     );
     assert!(!lib.join("generic_diode.toml").exists());
+}
+
+// studio#025: the `mspice_path` setting reaches the library panel.
+
+/// Text of the STU181 error, as shown at the editor.
+const NO_LIBCHECK: &str =
+    "error STU181: mspice-libcheck not found; set mspice_path in File > Settings";
+
+/// Finding of `fake-libcheck` for `default = -1`.
+const FAKE_FINDING: &str = "E0033: `default` (-1) is outside the limits";
+
+/// Resistor with `tc1` default `-1`: `fake-libcheck` gives `E0033`.
+fn negative_resistor() -> String {
+    RESISTOR.replace("default = 0", "default = -1")
+}
+
+/// Eval setup: `MSPICE_BIN` and `PATH` hold no `mspice-libcheck` and no
+/// MSpice `library/`. Otherwise the negative checks prove nothing.
+fn assert_clean_environment() {
+    let env = std::env::var_os(MSPICE_BIN_ENV);
+    let path = std::env::var_os("PATH");
+    assert!(
+        find_libcheck(None, env.as_deref(), path.as_deref()).is_err(),
+        "setup: MSPICE_BIN or PATH has a mspice-libcheck"
+    );
+    assert!(
+        find_installed_library(None, env.as_deref(), path.as_deref()).is_none(),
+        "setup: MSPICE_BIN or PATH has a MSpice library/"
+    );
+}
+
+/// `fake-libcheck`: test bin of studio-core. A bin of another package has
+/// no `CARGO_BIN_EXE_*`; `cargo test --workspace` builds it into
+/// `target/<profile>/`. The test binary sits below that folder: in `deps/`
+/// (old layout) or deeper in `build/<package>/<hash>/...` (Rust 1.100 on
+/// CI). So search the folders above the test binary, then
+/// `CARGO_TARGET_DIR` and the workspace `target/`.
+fn fake_libcheck() -> PathBuf {
+    let name = format!("fake-libcheck{}", std::env::consts::EXE_SUFFIX);
+    let exe = std::env::current_exe().unwrap_or_default();
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let targets = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .into_iter()
+        .chain([workspace])
+        .map(|dir| dir.join(profile));
+    let candidates: Vec<PathBuf> = exe
+        .ancestors()
+        .skip(1)
+        .map(Path::to_path_buf)
+        .chain(targets)
+        .map(|dir| dir.join(&name))
+        .collect();
+    let found = candidates.iter().find(|file| file.is_file());
+    assert!(
+        found.is_some(),
+        "setup: {name} not found in {candidates:?}; run `cargo test --workspace`"
+    );
+    found.cloned().unwrap_or_default()
+}
+
+/// [`fake_libcheck`] copied as `mspice-libcheck` into `bin`.
+fn install_fake_libcheck(bin: &Path) {
+    let fake = fake_libcheck();
+    let suffix = std::env::consts::EXE_SUFFIX;
+    let copy = fs::create_dir_all(bin)
+        .and_then(|()| fs::copy(&fake, bin.join(format!("{LIBCHECK_PROGRAM}{suffix}"))));
+    if let Err(error) = copy {
+        unreachable!("cannot copy '{}': {error}", fake.display());
+    }
+}
+
+/// App with `settings_file`, the real `CliChecker` of the app (no fake set).
+fn settings_harness(settings_file: Option<PathBuf>) -> Harness<'static, App> {
+    let dialog = FakeDialog { answer: None };
+    let app = App::new(
+        Box::new(dialog),
+        None,
+        settings_file,
+        Box::new(CliRunner::new(None)),
+    );
+    let mut harness = Harness::builder()
+        .with_size(eframe::egui::vec2(1400.0, 1000.0))
+        .build_ui_state(|ui, app: &mut App| app.show(ui), app);
+    harness.run();
+    harness
+}
+
+fn save_setting(file: &Path, mspice_path: &Path) {
+    let saved = Settings {
+        mspice_path: Some(mspice_path.to_path_buf()),
+    }
+    .save(file);
+    if let Err(error) = saved {
+        unreachable!("cannot save '{}': {error}", file.display());
+    }
+}
+
+/// Library with the resistor at `default = -1`; returns the part file.
+fn negative_library(dir: &Path) -> PathBuf {
+    library(dir);
+    let file = dir.join("passive").join("generic_resistor.toml");
+    write(&file, &negative_resistor());
+    file
+}
+
+/// Types `text` into the engine field of File > Settings and clicks Save.
+fn save_in_settings_dialog(harness: &mut Harness<'_, App>, text: &str) {
+    harness.get_by_label("File").click();
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, "Settings")
+        .click();
+    harness.run();
+    let field = harness.get_by_role_and_label(Role::TextInput, ENGINE_LABEL);
+    field.focus();
+    field.type_text(text);
+    harness.run();
+    harness.get_by_role_and_label(Role::Button, "Save").click();
+    harness.run();
+}
+
+/// Text of the library folder field.
+fn folder_field(harness: &mut Harness<'_, App>) -> String {
+    harness
+        .get_by_role_and_label(Role::Button, LIBRARY_BUTTON)
+        .click();
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::TextInput, FOLDER_LABEL)
+        .accesskit_node()
+        .value()
+        .unwrap_or_default()
+}
+
+/// C1: saved `mspice_path` (folder) finds `mspice-libcheck` at start.
+#[test]
+fn library_checker_uses_saved_mspice_path() {
+    assert_clean_environment();
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("mspice").join("bin");
+    install_fake_libcheck(&bin);
+    let settings = dir.path().join("studio-settings.toml");
+    save_setting(&settings, &bin);
+    let lib = dir.path().join("lib");
+    negative_library(&lib);
+
+    let mut harness = settings_harness(Some(settings));
+    load(&mut harness, &lib);
+    open_part(&mut harness, "generic_resistor");
+    wait_for(&mut harness, FAKE_FINDING, Duration::from_secs(10));
+    harness.get_by_label("mspice-libcheck: 1 findings");
+    assert!(harness.query_by_label(NO_LIBCHECK).is_none());
+}
+
+/// C2: without `mspice_path` and nothing in `MSPICE_BIN`/`PATH`: STU181,
+/// part file unchanged.
+#[test]
+fn library_checker_without_mspice_path_errors() {
+    assert_clean_environment();
+    let dir = tempfile::tempdir().unwrap();
+    let lib = dir.path().join("lib");
+    let file = negative_library(&lib);
+
+    let mut harness = settings_harness(None);
+    load(&mut harness, &lib);
+    open_part(&mut harness, "generic_resistor");
+    wait_for(&mut harness, NO_LIBCHECK, Duration::from_secs(10));
+    assert!(harness.query_by_label(FAKE_FINDING).is_none());
+    assert_eq!(fs::read_to_string(&file).unwrap(), negative_resistor());
+}
+
+/// C3: `mspice_path` saved in File > Settings counts for the next part.
+#[test]
+fn library_checker_follows_settings_save() {
+    assert_clean_environment();
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("mspice").join("bin");
+    install_fake_libcheck(&bin);
+    let settings = dir.path().join("config").join("studio-settings.toml");
+    let lib = dir.path().join("lib");
+    negative_library(&lib);
+
+    let mut harness = settings_harness(Some(settings.clone()));
+    save_in_settings_dialog(&mut harness, &bin.display().to_string());
+    assert_eq!(Settings::load(&settings).mspice_path, Some(bin));
+    assert!(
+        harness.query_by_label(ENGINE_LABEL).is_none(),
+        "dialog closed"
+    );
+    load(&mut harness, &lib);
+    open_part(&mut harness, "generic_resistor");
+    wait_for(&mut harness, FAKE_FINDING, Duration::from_secs(10));
+    assert!(harness.query_by_label(NO_LIBCHECK).is_none());
+}
+
+/// C4: Save fails (`STU014`): the checker stays as before.
+#[test]
+fn library_checker_unchanged_when_settings_save_fails() {
+    assert_clean_environment();
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("mspice").join("bin");
+    install_fake_libcheck(&bin);
+    // A file where the settings folder should be: no write, also as root.
+    let blocker = dir.path().join("blocker");
+    write(&blocker, "not a folder");
+    let settings = blocker.join("studio-settings.toml");
+    let lib = dir.path().join("lib");
+    negative_library(&lib);
+
+    let mut harness = settings_harness(Some(settings.clone()));
+    save_in_settings_dialog(&mut harness, &bin.display().to_string());
+    harness.get_by_label_contains("error STU014: ");
+    assert_eq!(harness.state().settings().mspice_path, None);
+    assert!(!settings.exists());
+    harness
+        .get_by_role_and_label(Role::Button, "Cancel")
+        .click();
+    harness.run();
+    load(&mut harness, &lib);
+    open_part(&mut harness, "generic_resistor");
+    wait_for(&mut harness, NO_LIBCHECK, Duration::from_secs(10));
+    assert!(harness.query_by_label(FAKE_FINDING).is_none());
+}
+
+/// C5: folder field starts at `library/` next to the saved `mspice_path`.
+#[test]
+fn library_folder_starts_next_to_mspice_path() {
+    assert_clean_environment();
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("mspice");
+    let bin = root.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    write(
+        &root.join("library").join(LIBRARY_MANIFEST),
+        "format_version = \"0.1\"\n",
+    );
+    let settings = dir.path().join("studio-settings.toml");
+    save_setting(&settings, &bin);
+
+    let mut harness = settings_harness(Some(settings));
+    assert_eq!(
+        folder_field(&mut harness),
+        root.join("library").display().to_string()
+    );
+}
+
+/// C6: no `library/` near the saved `mspice_path`: folder field empty.
+#[test]
+fn library_folder_empty_without_library_near_mspice_path() {
+    assert_clean_environment();
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("mspice");
+    let bin = root.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    // `library/` without manifest does not count.
+    fs::create_dir_all(root.join("library")).unwrap();
+    let settings = dir.path().join("studio-settings.toml");
+    save_setting(&settings, &bin);
+
+    let mut harness = settings_harness(Some(settings));
+    assert_eq!(folder_field(&mut harness), "");
 }

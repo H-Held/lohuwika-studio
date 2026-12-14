@@ -47,6 +47,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Library panel: `mspice-libcheck` and the start folder `library/` are found
+  next to the `mspice_path` of File > Settings first, then `MSPICE_BIN`, then
+  `PATH`; after Save in the settings the next opened part uses the new path
+  (studio#025). (Z)
 - Run panel: opening or creating another project stops a running run and
   clears the selected case; "Run" waits for a case of the new project. A
   failed open (`STU012`, `STU013`) shows its error in the project view; the

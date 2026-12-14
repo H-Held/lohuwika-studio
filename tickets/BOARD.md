@@ -17,7 +17,7 @@ counts.
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | MSpice#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
-| 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
+| 029 | [Waveform redraw test fails on a busy machine](029-waveform-redraw-timing/rd.md) | blocked | easy | - | dev | decision 2026-12-14-029-redraw-timing |
 
 ## Releases
 
