@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Netlist editor logic (studio#015): case file, undo, save, disk changes,
-//! MSpice line messages, check probe.
+//! LoHuWiKa line messages, check probe.
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
@@ -216,9 +216,9 @@ fn new_case_error_writes_nothing() {
 }
 
 #[test]
-fn line_numbers_from_mspice_messages() {
+fn line_numbers_from_lohuwika_messages() {
     let case = Path::new("/p/cases/rc.cir");
-    // Form of MSpice import diagnostics: `<netlist>:<n>: error ...`.
+    // Form of LoHuWiKa import diagnostics: `<netlist>:<n>: error ...`.
     assert_eq!(
         line_number(
             "/p/cases/rc.cir:6: error: .meas: directive not supported",
@@ -245,7 +245,7 @@ fn line_numbers_from_mspice_messages() {
 #[test]
 fn line_numbers_not_guessed() {
     let case = Path::new("/p/cases/rc.cir");
-    assert_eq!(line_number("mspice: error: cannot read 'x'", case), None);
+    assert_eq!(line_number("lohuwika: error: cannot read 'x'", case), None);
     assert_eq!(
         line_number("error E1002: .meas a: empty window", case),
         None
@@ -353,21 +353,21 @@ fn runner_stderr_cleared_by_next_start() {
 #[test]
 fn check_offered_only_with_usage_line() {
     assert!(offers_check(
-        "Usage:\n  mspice run [options] <netlist>\n  mspice check <netlist>   check\n"
+        "Usage:\n  lohuwika run [options] <netlist>\n  lohuwika check <netlist>   check\n"
     ));
-    // MSpice `dev` 2026-12-14: no check command.
+    // LoHuWiKa `dev` 2026-12-14: no check command.
     assert!(!offers_check(
-        "Usage:\n  mspice run [options] <netlist>   simulate\n  ... .check <name> [min=<v>]\n"
+        "Usage:\n  lohuwika run [options] <netlist>   simulate\n  ... .check <name> [min=<v>]\n"
     ));
     assert!(!offers_check(""));
 }
 
 #[test]
 fn cli_check_probe_and_run_with_fake_engine() {
-    // Without FAKE_ENGINE_CHECK the fake lists no check (like MSpice dev).
+    // Without FAKE_ENGINE_CHECK the fake lists no check (like LoHuWiKa dev).
     let checker = CliCaseChecker::with_engine(PathBuf::from(FAKE));
     assert!(!checker.offered());
-    let missing = CliCaseChecker::with_engine(PathBuf::from("/no/such/mspice"));
+    let missing = CliCaseChecker::with_engine(PathBuf::from("/no/such/lohuwika"));
     assert!(!missing.offered());
     let error = missing.check(Path::new("x.cir")).unwrap_err();
     assert_eq!(error.code(), "STU033");

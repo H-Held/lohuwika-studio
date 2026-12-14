@@ -17,9 +17,9 @@
 |---|---|---|---|---|
 | F1 | `crates/studio-core/src/{project,import,recent,settings,run}.rs` | duplication | `Error::CannotWrite` from an `io::Error` built in 5 places (2 fns, 2 closures, 1 inline) | fixed: one `Error::cannot_write` |
 | F2 | `crates/studio-core/src/{recent,settings}.rs` | duplication | `save`: same "make folder, write TOML table" code; `recent_file`/`settings_file` same path code | fixed: `write_config`, `config_file` in `recent.rs` |
-| F3 | `crates/studio-core/src/run.rs` | duplication | `find_engine` builds `mspice.exe` itself; `library::exe_name` does the same | fixed: uses `exe_name` |
-| F4 | `crates/studio-core/src/library/mod.rs` | naming | `find_installed_library` uses literal `"mspice"`, not `ENGINE_PROGRAM` | fixed |
-| F5 | `crates/studio-core/src/library/check.rs` | duplication | `MSPICE_BIN_ENV` and `ENGINE_ENV`: two public constants, same value `MSPICE_BIN` | fixed: `MSPICE_BIN_ENV = ENGINE_ENV` (both names stay, public API) |
+| F3 | `crates/studio-core/src/run.rs` | duplication | `find_engine` builds `lohuwika.exe` itself; `library::exe_name` does the same | fixed: uses `exe_name` |
+| F4 | `crates/studio-core/src/library/mod.rs` | naming | `find_installed_library` uses literal `"lohuwika"`, not `ENGINE_PROGRAM` | fixed |
+| F5 | `crates/studio-core/src/library/check.rs` | duplication | `LOHUWIKA_BIN_ENV` and `ENGINE_ENV`: two public constants, same value `LOHUWIKA_BIN` | fixed: `LOHUWIKA_BIN_ENV = ENGINE_ENV` (both names stay, public API) |
 | F6 | `crates/studio-core/src/{project,run}.rs` | duplication | seconds since 1970 computed twice (`today_utc`, `now_seconds`) | fixed: one `now_seconds` in `project.rs` |
 | F7 | `crates/studio-core/src/import.rs` | naming | literal `"library.toml"` in name checks; constant `LIBRARY_MANIFEST` exists | fixed (error text unchanged) |
 | F8 | `crates/studio-core/src/library/{live,import}.rs` | duplication | same "plain relative path" check for curve files in two places | fixed: `is_plain_relative` in `library/mod.rs` |
@@ -28,7 +28,7 @@
 | F11 | `crates/studio-app/src/lib.rs` | naming | project tree compares folder with literal `"kicad"` | fixed: `ImportButton::Kicad.folder()` |
 | F12 | `crates/studio-app/tests/gui.rs` | duplication | same "App + harness + first run" code in 4 places | kept: only 2 shared lines per place, `App::new` arguments differ; a helper saves almost nothing |
 | F13 | `crates/studio-app/src/{main,lib}.rs` | duplication | settings file read twice at start (main for the runner, `App::new` for the dialog) | kept: fix needs a new `App::new` signature (public API of the app crate) |
-| F14 | `crates/studio-app/src/lib.rs`, `library.rs` | bug | `mspice_path` setting never reaches the library panel: `set_mspice_path` is never called (018 open point lost in the 004 merge), `find_installed_library(None, ..)`; libcheck only found by `MSPICE_BIN`/`PATH` | new ticket 025 |
+| F14 | `crates/studio-app/src/lib.rs`, `library.rs` | bug | `lohuwika_path` setting never reaches the library panel: `set_lohuwika_path` is never called (018 open point lost in the 004 merge), `find_installed_library(None, ..)`; libcheck only found by `LOHUWIKA_BIN`/`PATH` | new ticket 025 |
 | F15 | `crates/studio-app/src/lib.rs` | bug | open or create another project while one is open: selected case of the old project stays, Run enabled, runs the old case into the new project's `results/`; a running run goes on and its state shows in the new project. Only "Close project" stops and clears | new ticket 026 |
 | F16 | `crates/studio-core/src/error.rs` | unclear structure | enum variants not in code order (STU180-188 between STU004 and STU010) | kept: pure move; open feature branches (005-022) add variants here, merge conflicts |
 | F17 | `crates/studio-app/src/lib.rs` | other (performance) | `cases()`/`results()` read the disk every frame (10/s while running) | kept: caching changes when new files appear (behaviour); no measured problem |
@@ -41,8 +41,8 @@
 | F24 | `crates/studio-app/tests/library.rs` `part_editor_saves_with_backup` | bug (flaky test) | failed once in a full run (`No nodes found` for "Saved" after one `harness.run()`); passed 51 other runs, also under CPU load; code path not changed by 024 | new ticket 027 |
 
 
-New bug tickets: [025](../025-library-mspice-path/rd.md) Library panel
-ignores the mspice_path setting; [026](../026-run-on-project-change/rd.md)
+New bug tickets: [025](../025-library-lohuwika-path/rd.md) Library panel
+ignores the lohuwika_path setting; [026](../026-run-on-project-change/rd.md)
 Run panel keeps the old project's case after opening another project;
 [027](../027-flaky-part-save-test/rd.md) GUI test
 part_editor_saves_with_backup failed once.
@@ -93,7 +93,7 @@ None.
 - Base run used a second worktree with the same `target/`; afterwards
   `package.rs` test binaries kept the removed worktree path
   (`env!("CARGO_MANIFEST_DIR")`) and failed with `NotFound`.
-  `cargo clean --release -p mspice-studio -p studio-core` fixed it. Tool
+  `cargo clean --release -p lohuwika-studio -p studio-core` fixed it. Tool
   effect, not a code problem.
 
 ## Files left for the next cleanup

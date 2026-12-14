@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! GUI tests of the netlist editor (studio#015).
 
@@ -16,7 +16,7 @@ use eframe::egui::accesskit::Role;
 use eframe::egui::{Color32, FontId, Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mspice_studio::{
+use lohuwika_studio::{
     App, CHECK_BUTTON, FIND_LABEL, FIND_NEXT_BUTTON, KEEP_BUTTON, MESSAGES_HEADING, NAME_LABEL,
     NETLIST_LABEL, NEW_CASE_BUTTON, RELOAD_BUTTON, SAVE_CASE_BUTTON, Token, layout_job,
     token_color, tokens,
@@ -233,7 +233,7 @@ fn editor_shows_line_numbers_and_colours() {
     assert_eq!(editor_text(&s.harness), CASE);
     assert_eq!(
         s.harness.state().editor().window_title(),
-        "MSpice Studio - rc.cir"
+        "LoHuWiKa Studio - rc.cir"
     );
 }
 
@@ -330,7 +330,7 @@ fn edit_without_save_shows_star_and_keeps_file() {
     s.harness.get_by_label("Editor: rc.cir *");
     assert_eq!(
         s.harness.state().editor().window_title(),
-        "MSpice Studio - rc.cir *"
+        "LoHuWiKa Studio - rc.cir *"
     );
     assert_eq!(fs::read_to_string(&s.case).unwrap(), CASE, "not saved");
 }

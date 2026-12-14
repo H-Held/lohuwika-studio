@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Netlist editor of the selected case (studio#015). Logic lives in
 //! `studio_core` (`CaseDoc`, `line_messages`, `CaseCheck`); this file draws
 //! and colours. Colours are display only: no SPICE parsing, errors come only
-//! from MSpice.
+//! from LoHuWiKa.
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -26,7 +26,7 @@ use crate::{TITLE, error_label, error_line};
 pub const SAVE_CASE_BUTTON: &str = "Save case";
 /// Button that creates a case from the template.
 pub const NEW_CASE_BUTTON: &str = "New case";
-/// Button of `mspice check`; only shown if MSpice offers it.
+/// Button of `lohuwika check`; only shown if LoHuWiKa offers it.
 pub const CHECK_BUTTON: &str = "Check";
 /// Label of the netlist text field.
 pub const NETLIST_LABEL: &str = "Netlist";
@@ -34,8 +34,8 @@ pub const NETLIST_LABEL: &str = "Netlist";
 pub const FIND_LABEL: &str = "Find";
 /// Button that finds the next place.
 pub const FIND_NEXT_BUTTON: &str = "Find next";
-/// Heading of the MSpice message list.
-pub const MESSAGES_HEADING: &str = "Messages from MSpice";
+/// Heading of the LoHuWiKa message list.
+pub const MESSAGES_HEADING: &str = "Messages from LoHuWiKa";
 /// Choices of the `STU130` dialog.
 pub const RELOAD_BUTTON: &str = "Reload";
 pub const KEEP_BUTTON: &str = "Keep my version";
@@ -219,12 +219,12 @@ impl CaseEditor {
         self.error.as_ref()
     }
 
-    /// MSpice messages of the last run or check.
+    /// LoHuWiKa messages of the last run or check.
     pub fn messages(&self) -> &[LineMessage] {
         &self.messages
     }
 
-    /// True while MSpice has not yet answered whether it offers the check
+    /// True while LoHuWiKa has not yet answered whether it offers the check
     /// (asked on a thread from the first frame with an open case).
     pub const fn check_asking(&self) -> bool {
         self.check.asking()
@@ -235,7 +235,7 @@ impl CaseEditor {
         &self.status
     }
 
-    /// Window title: `MSpice Studio - <case>`, `*` while not saved.
+    /// Window title: `LoHuWiKa Studio - <case>`, `*` while not saved.
     pub fn window_title(&self) -> String {
         self.doc.as_ref().map_or_else(
             || TITLE.to_string(),

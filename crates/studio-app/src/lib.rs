@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Windows and widgets of MSpice Studio. Logic lives in `studio-core`.
+//! Windows and widgets of LoHuWiKa Studio. Logic lives in `studio-core`.
 
 mod checks;
 mod editor;
@@ -41,13 +41,13 @@ pub use waveform::{
     NativeSaveDialog, OPEN_RESULT, OPEN_RESULT_TITLE, PaneMode, SaveDialog, WaveformPanel,
 };
 
-pub const TITLE: &str = "MSpice Studio";
+pub const TITLE: &str = "LoHuWiKa Studio";
 
 /// Label of the project name field.
 pub const NAME_LABEL: &str = "Project name";
 
 /// Label of the engine path field in the settings.
-pub const ENGINE_LABEL: &str = "MSpice program (empty: MSPICE_BIN, then PATH)";
+pub const ENGINE_LABEL: &str = "LoHuWiKa program (empty: LOHUWIKA_BIN, then PATH)";
 
 /// How often the window redraws while a run is going.
 const RUN_REPAINT: Duration = Duration::from_millis(100);
@@ -109,8 +109,8 @@ impl App {
             .as_deref()
             .map(Settings::load)
             .unwrap_or_default();
-        let checker = Arc::new(CliCaseChecker::new(settings.mspice_path.clone()));
-        let library = LibraryPanel::with_mspice_path(settings.mspice_path.clone());
+        let checker = Arc::new(CliCaseChecker::new(settings.lohuwika_path.clone()));
+        let library = LibraryPanel::with_lohuwika_path(settings.lohuwika_path.clone());
         Self {
             workspace: Workspace::new(recent_file),
             dialog,
@@ -207,7 +207,7 @@ impl App {
                     if ui.button("Settings").clicked() {
                         self.settings_edit = Some(
                             self.settings
-                                .mspice_path
+                                .lohuwika_path
                                 .as_ref()
                                 .map(|p| p.display().to_string())
                                 .unwrap_or_default(),
@@ -528,7 +528,7 @@ impl App {
             let text = self.settings_edit.clone().unwrap_or_default();
             let text = text.trim();
             let settings = Settings {
-                mspice_path: (!text.is_empty()).then(|| PathBuf::from(text)),
+                lohuwika_path: (!text.is_empty()).then(|| PathBuf::from(text)),
             };
             let saved = self
                 .settings_file
@@ -536,10 +536,10 @@ impl App {
                 .map_or(Ok(()), |file| settings.save(file));
             match saved {
                 Ok(()) => {
-                    self.run.set_engine_setting(settings.mspice_path.clone());
-                    self.library.set_mspice_path(settings.mspice_path.clone());
+                    self.run.set_engine_setting(settings.lohuwika_path.clone());
+                    self.library.set_lohuwika_path(settings.lohuwika_path.clone());
                     self.editor
-                        .set_checker(Arc::new(CliCaseChecker::new(settings.mspice_path.clone())));
+                        .set_checker(Arc::new(CliCaseChecker::new(settings.lohuwika_path.clone())));
                     self.settings = settings;
                     self.settings_edit = None;
                 }

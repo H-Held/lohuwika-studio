@@ -52,7 +52,7 @@ project", "Open project" and a recent-projects list. Logic lives in
 - Exact texts (GUI and `Display`):
   - `STU010`: `invalid project name '<name>': use 1 to 64 letters, digits, '-', '_' or space`
   - `STU011`: `cannot create project: '<path>' is not empty`
-  - `STU012`: `'<path>' is not an MSpice Studio project (studio-project.toml missing)`
+  - `STU012`: `'<path>' is not an LoHuWiKa Studio project (studio-project.toml missing)`
   - `STU013`: `project format <version> is not supported, supported formats are 1.x`
 - `studio-project.toml` that is not valid TOML or has no `name`: `STU012` with
   reason appended after ` : `.
@@ -71,12 +71,12 @@ project", "Open project" and a recent-projects list. Logic lives in
 
 - Import of files (studio#003), running (studio#004), project settings such as
   cores (studio#006).
-- Sidecar `<project>.mspice.toml` of the engine: Studio does not write it here.
+- Sidecar `<project>.lohuwika.toml` of the engine: Studio does not write it here.
 
 ## Decisions and assumptions
 
 - 2026-12-03: Studio keeps its own `studio-project.toml`; the engine sidecar
-  format belongs to MSpice and is not duplicated (assumed).
+  format belongs to LoHuWiKa and is not duplicated (assumed).
 - 2026-12-03: error codes `STU010` to `STU019` are reserved for this ticket
   (assumed). Later tickets use `STU02x` (003), `STU03x` (004), `STU04x` (005),
   `STU05x` (006), `STU06x` (007).

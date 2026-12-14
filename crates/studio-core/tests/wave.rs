@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Waveform viewer logic (studio#008): result reader, decimation, view, PNG.
 
@@ -20,7 +20,7 @@ fn data(name: &str) -> PathBuf {
 }
 
 #[test]
-fn reads_mspice_result_with_units_and_default_signals() {
+fn reads_lohuwika_result_with_units_and_default_signals() {
     let loaded = read_result(&data("ladder.csv"));
     assert_eq!(loaded.error, None);
     let wave = loaded.waveform.unwrap();
@@ -178,7 +178,7 @@ fn header_only_is_no_data() {
 }
 
 #[test]
-fn mspice_special_numbers_are_read() {
+fn lohuwika_special_numbers_are_read() {
     let wave = parse_result(Path::new("n.csv"), "time,v(a)\n0,nan\n1,-inf\n2,-0\n")
         .waveform
         .unwrap();

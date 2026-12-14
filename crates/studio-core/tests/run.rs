@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
 
-//! studio#004: runs of the `mspice` program. Process handling with the test
-//! helper `fake-engine`; equality with the real `mspice` (`MSPICE_BIN`).
+//! studio#004: runs of the `lohuwika` program. Process handling with the test
+//! helper `fake-engine`; equality with the real `lohuwika` (`LOHUWIKA_BIN`).
 
 use std::ffi::OsString;
 use std::fs;
@@ -98,12 +98,12 @@ fn fake_runs_ok() {
 /// Dependencies on engine crates in a `Cargo.toml` text or Rust source.
 fn engine_deps(text: &str) -> Vec<&'static str> {
     [
-        "mspice-core",
-        "mspice_core",
-        "mspice-spice",
-        "mspice_spice",
-        "mspice-libformat",
-        "mspice_libformat",
+        "lohuwika-core",
+        "lohuwika_core",
+        "lohuwika-spice",
+        "lohuwika_spice",
+        "lohuwika-libformat",
+        "lohuwika_libformat",
     ]
     .into_iter()
     .filter(|name| text.contains(name))
@@ -134,36 +134,36 @@ fn no_engine_logic() {
     let toml = fs::read_to_string(root.join("studio-core/Cargo.toml")).unwrap();
     let changed = toml.replace(
         "[dependencies]\n",
-        "[dependencies]\nmspice-core = { path = \"../../MSpice/crates/mspice-core\" }\n",
+        "[dependencies]\nlohuwika-core = { path = \"../../LoHuWiKa/crates/lohuwika-core\" }\n",
     );
-    assert_eq!(engine_deps(&changed), ["mspice-core"]);
+    assert_eq!(engine_deps(&changed), ["lohuwika-core"]);
 }
 
 #[test]
 fn finds_by_env() {
     let dir = tempfile::tempdir().unwrap();
     let in_path = dir.path().join(if cfg!(windows) {
-        "mspice.exe"
+        "lohuwika.exe"
     } else {
-        "mspice"
+        "lohuwika"
     });
     fs::write(&in_path, "").unwrap();
     let path_var = OsString::from(dir.path());
-    // MSPICE_BIN wins over PATH, the setting over both.
+    // LOHUWIKA_BIN wins over PATH, the setting over both.
     assert_eq!(
-        find_engine(None, Some("/opt/x/mspice".as_ref()), Some(&path_var)),
-        Ok(PathBuf::from("/opt/x/mspice"))
+        find_engine(None, Some("/opt/x/lohuwika".as_ref()), Some(&path_var)),
+        Ok(PathBuf::from("/opt/x/lohuwika"))
     );
     assert_eq!(
         find_engine(
-            Some(Path::new("/set/mspice")),
-            Some("/opt/x/mspice".as_ref()),
+            Some(Path::new("/set/lohuwika")),
+            Some("/opt/x/lohuwika".as_ref()),
             Some(&path_var)
         ),
-        Ok(PathBuf::from("/set/mspice"))
+        Ok(PathBuf::from("/set/lohuwika"))
     );
     assert_eq!(find_engine(None, None, Some(&path_var)), Ok(in_path));
-    // An empty MSPICE_BIN counts as not set.
+    // An empty LOHUWIKA_BIN counts as not set.
     assert!(find_engine(None, Some("".as_ref()), Some(&path_var)).is_ok());
 }
 
@@ -177,7 +177,7 @@ fn engine_missing() {
     assert_eq!(error.code(), "STU030");
     assert_eq!(
         error.to_string(),
-        "cannot find the MSpice engine program 'mspice'. Set its path in Settings or the environment variable MSPICE_BIN"
+        "cannot find the LoHuWiKa engine program 'lohuwika'. Set its path in Settings or the environment variable LOHUWIKA_BIN"
     );
     assert_eq!(f.result_files(), Vec::<PathBuf>::new());
     assert_eq!(runner.poll(), RunEvent::Idle);
@@ -448,14 +448,14 @@ fn settings_roundtrip_and_defaults() {
     let file = dir.path().join("cfg").join("studio-settings.toml");
     assert_eq!(Settings::load(&file), Settings::default());
     let s = Settings {
-        mspice_path: Some(PathBuf::from("/opt/mspice/mspice")),
+        lohuwika_path: Some(PathBuf::from("/opt/lohuwika/lohuwika")),
     };
     s.save(&file).unwrap();
     assert_eq!(Settings::load(&file), s);
-    fs::write(&file, "mspice_path = [").unwrap();
+    fs::write(&file, "lohuwika_path = [").unwrap();
     assert_eq!(Settings::load(&file), Settings::default());
-    fs::write(&file, "mspice_path = \"  \"").unwrap();
-    assert_eq!(Settings::load(&file).mspice_path, None);
+    fs::write(&file, "lohuwika_path = \"  \"").unwrap();
+    assert_eq!(Settings::load(&file).lohuwika_path, None);
 }
 
 /// First byte where `a` and `b` differ, or the shorter length.
@@ -476,13 +476,13 @@ fn compare_detects_one_changed_byte() {
     assert_eq!(first_difference(&a, &a[..4]), Some(4));
 }
 
-/// Example netlist of this repository, run by Studio and by `mspice run -o`.
+/// Example netlist of this repository, run by Studio and by `lohuwika run -o`.
 const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/rc.cir");
 
 #[test]
-#[ignore = "needs the mspice program in MSPICE_BIN"]
+#[ignore = "needs the lohuwika program in LOHUWIKA_BIN"]
 fn needs_engine_equals_cli() {
-    let engine = std::env::var_os("MSPICE_BIN").expect("MSPICE_BIN");
+    let engine = std::env::var_os("LOHUWIKA_BIN").expect("LOHUWIKA_BIN");
     let f = Folder::new();
     let case = f.dir.path().join("cases").join("rc.cir");
     fs::copy(EXAMPLE, &case).unwrap();
@@ -509,6 +509,6 @@ fn needs_engine_equals_cli() {
     assert_eq!(
         first_difference(&studio, &cli),
         None,
-        "Studio result differs from mspice run"
+        "Studio result differs from lohuwika run"
     );
 }

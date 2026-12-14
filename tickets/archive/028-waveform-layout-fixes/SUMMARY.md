@@ -23,7 +23,7 @@
 | 2026-12-14 | `si_value` in `studio-core` `wave/format.rs` | logic out of widgets; unit tests without window. Rounds to 4 digits first (999.96 Hz = `1.000 kHz`); beyond T stays T |
 | 2026-12-14 | Only `1/Δt` changed; `t1`, `t2`, `Δt` and table stay exact CSV text | R3 names `1/Δt` only; 008 R5 wants exact values |
 | 2026-12-14 | R4: filter the reserved result of the running run from the list | runner creates the file at start; after Stop or end it shows as before |
-| 2026-12-14 | Pictures with MSpice build `ms-133` (MSpice `43bfb21`), as ordered | 013 used `abc8eaf`; result of the buck example may differ in digits |
+| 2026-12-14 | Pictures with LoHuWiKa build `ms-133` (LoHuWiKa `43bfb21`), as ordered | 013 used `abc8eaf`; result of the buck example may differ in digits |
 
 ## Checks of eval.md
 
@@ -47,7 +47,7 @@ removed), C5/C6 (`lib.rs` stashed) fail. C3 old text `666.6666666666666 Hz`.
 | `cargo test --workspace --release --locked --no-fail-fast` (Linux, Rust 1.97.0) | 275 passed, 0 failed, 2 ignored |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Docker `rust:1.100`, 1.100.1) | clean, exit 0 |
 | `cargo fmt --all --check` (1.97.0 and 1.100.1) | clean |
-| `MSPICE_BIN=<ms-133 build>/mspice scripts/screenshots.sh` | `screenshot: two runs byte-identical`, `screenshot: docs/img updated` |
+| `LOHUWIKA_BIN=<ms-133 build>/lohuwika scripts/screenshots.sh` | `screenshot: two runs byte-identical`, `screenshot: docs/img updated` |
 | `scripts/screenshots.sh --check` | `screenshot: two runs byte-identical` |
 
 `speed_medium::waveform_redraw_20_signals_1e6_points` passed in the full

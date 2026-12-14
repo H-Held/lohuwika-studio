@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! State, actions, projects, version check and errors of MSpice Studio. No
+//! State, actions, projects, version check and errors of LoHuWiKa Studio. No
 //! GUI code.
 
 mod about;
@@ -40,9 +40,9 @@ pub use kicad_sexpr::{KicadInfo, KicadKind, read_kicad};
 pub use library::{
     CHECK_DELAY, CategoryNode, CheckJob, CheckReport, CliChecker, Conflict, CurvePreview, CurveRef,
     Diagnostic, ImportPlan, ImportReport, LIBCHECK_PROGRAM, LIBRARY_MANIFEST, Library, LiveCheck,
-    MSPICE_BIN_ENV, NEED_POINTS, ParamField, ParamKind, PartChecker, PartDoc, PartInfo, Resolution,
+    LOHUWIKA_BIN_ENV, NEED_POINTS, ParamField, ParamKind, PartChecker, PartDoc, PartInfo, Resolution,
     apply_import, backup_path, category_tree, curve_preview, find_installed_library, find_libcheck,
-    mspice_dirs, parse_libcheck_json, part_matches, place_diagnostics, plan_import, read_curve,
+    lohuwika_dirs, parse_libcheck_json, part_matches, place_diagnostics, plan_import, read_curve,
     scan_library, validate_part_id,
 };
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};

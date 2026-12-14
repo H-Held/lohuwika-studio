@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-# Copyright 2026 The MSpice Authors
+# Copyright 2026 The LoHuWiKa Authors
 #
-# Release archive for Linux x86_64 (studio#016, rules of MSpice#077):
+# Release archive for Linux x86_64 (studio#016, rules of LoHuWiKa#077):
 #   scripts/package.sh
-# writes dist/mspice-studio-<version>-x86_64-unknown-linux-gnu.tar.gz and its line in
+# writes dist/lohuwika-studio-<version>-x86_64-unknown-linux-gnu.tar.gz and its line in
 # dist/SHA256SUMS. Same commit and toolchain give the same bytes (file order, time
 # stamps from the commit time, owner and modes fixed, gzip without name and time).
-# MSPICE_STUDIO_PACKAGE_BINARY=<path>: use this binary instead of building (tests).
+# LOHUWIKA_STUDIO_PACKAGE_BINARY=<path>: use this binary instead of building (tests).
 set -euo pipefail
 
 fail() { echo "package: $*" >&2; exit 1; }
@@ -28,31 +28,31 @@ for tag in $(git tag --points-at HEAD); do
 done
 epoch="$(git log -1 --format=%ct)"
 
-binary="${MSPICE_STUDIO_PACKAGE_BINARY:-}"
+binary="${LOHUWIKA_STUDIO_PACKAGE_BINARY:-}"
 if [ -z "$binary" ]; then
   # Paths remapped (sources, cargo registry): no local paths of the build machine in
   # the binary (release profile keeps line tables for backtraces).
   cargo_home="${CARGO_HOME:-$HOME/.cargo}"
-  RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$cargo_home=cargo --remap-path-prefix=$root=mspice-studio" \
-    cargo build --release --locked -p mspice-studio
-  binary="target/release/mspice-studio"
+  RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$cargo_home=cargo --remap-path-prefix=$root=lohuwika-studio" \
+    cargo build --release --locked -p lohuwika-studio
+  binary="target/release/lohuwika-studio"
 fi
 [ -f "$binary" ] || fail "binary $binary not found"
 
-name="mspice-studio-$version-x86_64-unknown-linux-gnu"
+name="lohuwika-studio-$version-x86_64-unknown-linux-gnu"
 asset="$name.tar.gz"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 stage="$work/$name"
 mkdir -p "$stage"
-cp "$binary" "$stage/mspice-studio"
+cp "$binary" "$stage/lohuwika-studio"
 for f in LICENSE THIRD_PARTY.md README.md CHANGELOG.md; do
   [ -f "$f" ] || fail "$f missing"
   cp "$f" "$stage/"
 done
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +
-chmod 755 "$stage/mspice-studio"
+chmod 755 "$stage/lohuwika-studio"
 
 LC_ALL=C tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner \
   --format=gnu -C "$work" -cf - "$name" | gzip -n -9 >"$work/$asset"

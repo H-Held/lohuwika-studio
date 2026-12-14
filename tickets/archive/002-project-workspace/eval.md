@@ -22,10 +22,10 @@ temporary folders. GUI tests: `egui_kittest` as dev-dependency, version equal to
 | C9 | R4 | negative | `cargo test -p studio-core --release --locked --test project readonly_parent` | exact `STU014` text, no leftover folder |
 | C10 | R5 | positive | `cargo test -p studio-core --release --locked --test recent keeps_ten` | 11 adds give 10 entries, newest first, duplicate moves to top |
 | C11 | R5 | negative | `cargo test -p studio-core --release --locked --test recent missing_and_broken` | missing path flagged `not found`, kept; broken `studio-recent.toml` gives empty list, no panic, no file deleted from disk |
-| C12 | R6 | positive | `cargo test -p mspice-studio --release --locked --test gui start_screen` (kittest) | buttons "New project", "Open project" found; with a fake folder dialog returning a temp path, "New project" shows the project name and five folder entries |
-| C13 | R6 | negative | `cargo test -p mspice-studio --release --locked --test gui start_screen_errors` | name `a/b`: dialog shows exact `STU010` text, no folder made; "Close project" then shows start screen |
+| C12 | R6 | positive | `cargo test -p lohuwika-studio --release --locked --test gui start_screen` (kittest) | buttons "New project", "Open project" found; with a fake folder dialog returning a temp path, "New project" shows the project name and five folder entries |
+| C13 | R6 | negative | `cargo test -p lohuwika-studio --release --locked --test gui start_screen_errors` | name `a/b`: dialog shows exact `STU010` text, no folder made; "Close project" then shows start screen |
 | C14 | R6 | positive | manual: start app, create project, take a screenshot of start screen and project tree; time limit 30 s | screenshot shows buttons, recent list and tree; exit code 0 on close |
-| C15 | R7 | negative | `cargo test -p mspice-studio --release --locked --test gui dialog_cancel` | dialog returns no path: state unchanged, no error shown |
+| C15 | R7 | negative | `cargo test -p lohuwika-studio --release --locked --test gui dialog_cancel` | dialog returns no path: state unchanged, no error shown |
 | C16 | R1-R7 | positive | `cargo fmt --check`; `cargo clippy --workspace --all-targets --locked -- -D warnings`; `cargo deny check` | all exit 0 |
 
 ## Required tests

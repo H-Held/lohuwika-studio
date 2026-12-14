@@ -8,9 +8,9 @@
 - Base: dev
 - Branch: ticket/019-test-runner-view
 - Merge into: dev
-- Needs: studio#004 (done), studio#008 (done), MSpice#141 (`mspice test`, spec `docs/api/test.md`, on MSpice `dev`)
-- Related: studio#014 (check results view), MSpice INT-09 (rest of the sidecar)
-- Decision: decisions/closed/2026-12-14-019-mspice-test-interface.md
+- Needs: studio#004 (done), studio#008 (done), LoHuWiKa#141 (`lohuwika test`, spec `docs/api/test.md`, on LoHuWiKa `dev`)
+- Related: studio#014 (check results view), LoHuWiKa INT-09 (rest of the sidecar)
+- Decision: decisions/closed/2026-12-14-019-lohuwika-test-interface.md
 - Version impact: Y
 
 ## Goal
@@ -23,7 +23,7 @@ see the waveform at the failing time.
 - R1: Panel "Tests": lists `[[tests]]` of the project; buttons run all, run
   selected, stop.
 - R2: Results table: name, status, duration, failing check and value; same
-  verdicts as `mspice test` (compared in a test).
+  verdicts as `lohuwika test` (compared in a test).
 - R3: Click on a failing row opens the waveform view at the failing time with
   the probed signals.
 - R4: Runs use the CPU limit of the project (studio#006 when present, else all cores).
@@ -31,7 +31,7 @@ see the waveform at the failing time.
 ## Edge cases and errors
 
 - Project without tests: panel text `No [[tests]] in this project`.
-- `mspice test` crashes: row status `error` with the exit code and the last stderr line; other tests continue.
+- `lohuwika test` crashes: row status `error` with the exit code and the last stderr line; other tests continue.
 
 ## Affected areas
 
@@ -44,4 +44,4 @@ see the waveform at the failing time.
 ## Decisions and assumptions
 
 - 2026-12-11: Order after 004 and 008 (assumed).
-- 2026-12-14: Henry: interface = MSpice#141 (`docs/api/test.md` in MSpice), spec owned by MSpice. At merge: adapt `project_tests.rs` and fake engine to it if it differs from `TEST_RUNNER.md`, and make `TEST_RUNNER.md` link to it.
+- 2026-12-14: Henry: interface = LoHuWiKa#141 (`docs/api/test.md` in LoHuWiKa), spec owned by LoHuWiKa. At merge: adapt `project_tests.rs` and fake engine to it if it differs from `TEST_RUNNER.md`, and make `TEST_RUNNER.md` link to it.

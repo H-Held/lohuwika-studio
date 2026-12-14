@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Test helper only (studio#004): stands in for
-//! `mspice run -o <result> [--report json <report>] <case>` to test process
+//! `lohuwika run -o <result> [--report json <report>] <case>` to test process
 //! handling. The first line of the case file says what to do:
 //!
 //! - `ok`: write a small CSV, exit 0. No report.
@@ -14,11 +14,11 @@
 //!   `<text>` to stderr, exit `<code>`.
 //! - `tick <file>`: append a line to `<file>` every 20 ms, forever.
 //!
-//! Also (studio#015): `--help` prints a usage text; it lists `mspice check`
+//! Also (studio#015): `--help` prints a usage text; it lists `lohuwika check`
 //! only if the environment variable `FAKE_ENGINE_CHECK` is set.
 //! `check <case>`: with `fail <code> <text>` as above (no CSV), else exit 0.
 //!
-//! Equality and result content are checked with the real `mspice`.
+//! Equality and result content are checked with the real `lohuwika`.
 
 use std::fs;
 use std::io::Write as _;
@@ -98,9 +98,9 @@ fn main() -> ExitCode {
 }
 
 fn help() -> ExitCode {
-    println!("Usage:\n  mspice run [options] <netlist>   simulate a SPICE netlist");
+    println!("Usage:\n  lohuwika run [options] <netlist>   simulate a SPICE netlist");
     if std::env::var_os("FAKE_ENGINE_CHECK").is_some() {
-        println!("  mspice check <netlist>           check a netlist without simulation");
+        println!("  lohuwika check <netlist>           check a netlist without simulation");
     }
     ExitCode::SUCCESS
 }

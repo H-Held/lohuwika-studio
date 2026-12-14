@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/012-live-edit
 - Merge into: dev
-- Needs: MSpice#074 (`mspice session` on MSpice `dev`); studio#008 (waveform view on `dev`)
+- Needs: LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (waveform view on `dev`)
 - Related: studio#005
 - Decision: none
 - Version impact: Y
@@ -20,7 +20,7 @@ circuit runs and see the curve react.
 
 ## Requirements
 
-- R1: "Live" run mode starts `mspice session` (MSpice#074) and advances in
+- R1: "Live" run mode starts `lohuwika session` (LoHuWiKa#074) and advances in
   steps of a user-set time window (default 10 ms simulated per frame batch).
 - R2: Slider per chosen element parameter (min, max, log/linear); release or
   drag sends `set_param`. Curve shows the change from the reply time on.
@@ -31,7 +31,7 @@ circuit runs and see the curve react.
 
 - Session reports an error: `STU110: live session error: <E-code and text>`, live run paused, values kept.
 - Session process ends unexpectedly: `STU111: live session ended (exit <code>)`, no process left.
-- MSpice without `session` (old version): compat check text of studio#007.
+- LoHuWiKa without `session` (old version): compat check text of studio#007.
 
 ## Affected areas
 

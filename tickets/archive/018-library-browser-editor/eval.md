@@ -2,7 +2,7 @@
 
 ## Setup
 
-Commands from `docs/TESTING.md`; MSpice `library/` checkout and `mspice-libcheck` in `MSPICE_BIN` for libcheck checks.
+Commands from `docs/TESTING.md`; LoHuWiKa `library/` checkout and `lohuwika-libcheck` in `LOHUWIKA_BIN` for libcheck checks.
 
 ## Checks
 
@@ -12,7 +12,7 @@ Commands from `docs/TESTING.md`; MSpice `library/` checkout and `mspice-libcheck
 | C2 | R1 | negative | library path set to a missing folder | status `STU180` `library folder not found: ...`, panel empty, no crash |
 | C3 | R2 | positive | open a resistor part | one field per schema field, units shown |
 | C4 | R3 | positive | set resistance to `-1` | libcheck error code shown at the field within 1 s |
-| C5 | R3 | negative | libcheck missing | `STU181` `mspice-libcheck not found; set mspice_path in File > Settings` |
+| C5 | R3 | negative | libcheck missing | `STU181` `lohuwika-libcheck not found; set lohuwika_path in File > Settings` |
 | C6 | R4 | positive | part with a table field | plot with axes and units |
 | C7 | R5 | positive | save after a change | TOML equals the expected file; `.bak` holds the old version |
 | C8 | R5 | negative | save to a read-only file | `STU182` `cannot save '...': ...`, changes kept |

@@ -8,8 +8,8 @@
 - Base: dev
 - Branch: ticket/005-progress-display
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`); MSpice#019 (`mspice run --progress=json`: progress, detected recurring patterns, cache status)
-- Related: studio#006, MSpice#031 (period cache: real cache values; until then `enabled:false`)
+- Needs: studio#004 (runner on `dev`); LoHuWiKa#019 (`lohuwika run --progress=json`: progress, detected recurring patterns, cache status)
+- Related: studio#006, LoHuWiKa#031 (period cache: real cache values; until then `enabled:false`)
 - Decision: none
 - Version impact: Y
 
@@ -22,10 +22,10 @@ cache is used. No guessing from Studio: all numbers come from the engine.
 ## Requirements
 
 - R1: `studio-core`: `ProgressParser` reads the line stream of
-  `mspice run --progress=json`: one JSON object per line. Fields are defined by
-  MSpice#019; this ticket uses that definition and must not invent a second
+  `lohuwika run --progress=json`: one JSON object per line. Fields are defined by
+  LoHuWiKa#019; this ticket uses that definition and must not invent a second
   one. Expected content (assumed, replace with the real names when
-  MSpice#019 is merged): fraction `0.0..=1.0`, simulated time, patterns
+  LoHuWiKa#019 is merged): fraction `0.0..=1.0`, simulated time, patterns
   found, cache hits, cache misses.
 - R2: `CliRunner` (studio#004) adds `--progress=json` and feeds events to the
   parser. Non-JSON lines are kept as log text, they do not stop the run.
@@ -42,9 +42,9 @@ cache is used. No guessing from Studio: all numbers come from the engine.
 
 ## Edge cases and errors
 
-- `STU040`: `this MSpice engine does not support progress output. Update MSpice to a version that supports --progress=json`
+- `STU040`: `this LoHuWiKa engine does not support progress output. Update LoHuWiKa to a version that supports --progress=json`
   (detected from exit code 2 and the stderr text for an unknown option; exact
-  rule from MSpice#019).
+  rule from LoHuWiKa#019).
 - Line longer than 64 KiB: dropped with a log note, no crash.
 - Broken JSON line: log text, run continues.
 - Pattern or cache fields missing in an event: shown as "-", bar still works.
@@ -57,11 +57,11 @@ cache is used. No guessing from Studio: all numbers come from the engine.
 
 ## Out of scope
 
-- Changes of the engine. MSpice#019 delivers the output.
+- Changes of the engine. LoHuWiKa#019 delivers the output.
 - Pattern details view, plots (S2).
 
 ## Decisions and assumptions
 
-- 2026-12-03: ticket is `blocked` until MSpice#019 is on MSpice `dev`.
+- 2026-12-03: ticket is `blocked` until LoHuWiKa#019 is on LoHuWiKa `dev`.
   Field names above are assumed and must be replaced by the real ones before
   work starts.

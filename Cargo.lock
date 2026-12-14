@@ -1625,7 +1625,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mspice-studio"
+name = "lohuwika-studio"
 version = "0.0.0"
 dependencies = [
  "eframe",

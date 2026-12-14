@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
 
-//! studio#014: check reports of `mspice run --report json` (MSpice#055).
-//! `tests/data/reports/*.json` are real reports of MSpice `dev` (2026-12-14)
+//! studio#014: check reports of `lohuwika run --report json` (LoHuWiKa#055).
+//! `tests/data/reports/*.json` are real reports of LoHuWiKa `dev` (2026-12-14)
 //! for the netlists next to them.
 
 use std::fs;
@@ -327,11 +327,11 @@ fn finished_without_report_is_stu120() {
     assert_eq!(read_report(&report).unwrap_err().code(), "STU120");
 }
 
-/// Real `mspice` (MSpice#055): report of a failing check, exit 3 = Finished.
+/// Real `lohuwika` (LoHuWiKa#055): report of a failing check, exit 3 = Finished.
 #[test]
-#[ignore = "needs the mspice program in MSPICE_BIN"]
+#[ignore = "needs the lohuwika program in LOHUWIKA_BIN"]
 fn needs_engine_report() {
-    let engine = std::env::var_os("MSPICE_BIN").expect("MSPICE_BIN");
+    let engine = std::env::var_os("LOHUWIKA_BIN").expect("LOHUWIKA_BIN");
     let dir = tempfile::tempdir().unwrap();
     let case = dir.path().join("fail.cir");
     fs::copy(data("fail.cir"), &case).unwrap();

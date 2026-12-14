@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -164,7 +164,7 @@ fn open_missing_file() {
         Project::open(dir.path()),
         "STU012",
         &format!(
-            "'{}' is not an MSpice Studio project (studio-project.toml missing)",
+            "'{}' is not an LoHuWiKa Studio project (studio-project.toml missing)",
             dir.path().display()
         ),
     );
@@ -174,7 +174,7 @@ fn open_missing_file() {
 #[test]
 fn open_broken_project_file() {
     let base = format!(
-        "'{}' is not an MSpice Studio project (studio-project.toml missing)",
+        "'{}' is not an LoHuWiKa Studio project (studio-project.toml missing)",
         "{dir}"
     );
     for (text, reason) in [

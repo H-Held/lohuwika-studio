@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 use studio_core::about_lines;
 
@@ -7,7 +7,7 @@ use studio_core::about_lines;
 fn shows_studio_version_and_engine_status() {
     assert_eq!(
         about_lines(),
-        ["MSpice Studio 0.0.0", "MSpice engine: not connected"]
+        ["LoHuWiKa Studio 0.0.0", "LoHuWiKa engine: not connected"]
     );
 }
 

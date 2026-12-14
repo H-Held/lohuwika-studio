@@ -1,7 +1,7 @@
 # Netlist editor
 
 studio#015. Edit the netlist of a case in Studio. Errors come only from
-MSpice; Studio has no SPICE parser.
+LoHuWiKa; Studio has no SPICE parser.
 
 ## Use
 
@@ -21,15 +21,15 @@ MSpice; Studio has no SPICE parser.
   another project, closing the window. On a save error the case stays open
   (window: close cancelled).
 
-## Messages from MSpice
+## Messages from LoHuWiKa
 
-After a run (and a check), the editor reads the standard error of `mspice`:
+After a run (and a check), the editor reads the standard error of `lohuwika`:
 
-- `<netlist>:<n>: error ...` (location, as `mspice run` writes import errors)
+- `<netlist>:<n>: error ...` (location, as `lohuwika run` writes import errors)
 - `... line <n> ...`, e.g. `error E1002: .meas x: bad (line 7)`
 
 Line `<n>` gets a red number and background; the number shows the message as
-tooltip. The list "Messages from MSpice" shows the messages; a click on one
+tooltip. The list "Messages from LoHuWiKa" shows the messages; a click on one
 with a line selects that line. Failed run: every stderr line is listed. Ended
 run: only lines with a line number (warnings). A line beyond the end of the
 file, or a location in another file (an `.include`), is listed without link
@@ -37,8 +37,8 @@ and marks nothing.
 
 ## Check
 
-"Check" runs `mspice check <case>` (no simulation), only if `mspice --help`
-lists a usage line `mspice check ...`. MSpice `dev` (2026-12-14) has no such
+"Check" runs `lohuwika check <case>` (no simulation), only if `lohuwika --help`
+lists a usage line `lohuwika check ...`. LoHuWiKa `dev` (2026-12-14) has no such
 command: the button stays hidden. Asked once per engine setting, on a
 thread.
 

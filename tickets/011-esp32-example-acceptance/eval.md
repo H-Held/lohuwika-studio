@@ -2,7 +2,7 @@
 
 ## Setup
 
-Linux with MSpice, emu (incl. QEMU) and Studio `dev` builds; `MSPICE_BIN`, emu path set. Fakes from studio#009 for C6–C9.
+Linux with LoHuWiKa, emu (incl. QEMU) and Studio `dev` builds; `LOHUWIKA_BIN`, emu path set. Fakes from studio#009 for C6–C9.
 
 ## Checks
 

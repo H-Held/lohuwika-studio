@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! GUI tests of the waveform viewer (studio#008). Uses the helpers of `gui.rs`.
 
@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Modifiers, PointerButton, Pos2, Vec2};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mspice_studio::{
+use lohuwika_studio::{
     App, CURSOR_LABELS, EXPORT_PNG, FIT_ALL, OPEN_RESULT, SaveDialog, WaveformPanel,
 };
 use studio_core::{NO_DATA, Waveform, format_value};

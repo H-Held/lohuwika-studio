@@ -1,13 +1,13 @@
 # Check results
 
-Studio#014. PASS/FAIL of `.meas`/`.check` (MSpice#054) next to the curves,
+Studio#014. PASS/FAIL of `.meas`/`.check` (LoHuWiKa#054) next to the curves,
 the same result CI sees.
 
 ## Run
 
-- Run starts `mspice run -o <result>.csv --report json <result>.json <case>`
-  (MSpice#055, `docs/api/report.md` in MSpice). Needs an MSpice with
-  `--report` (MSpice `dev` since 2026-12-09); an older one fails with a
+- Run starts `lohuwika run -o <result>.csv --report json <result>.json <case>`
+  (LoHuWiKa#055, `docs/api/report.md` in LoHuWiKa). Needs an LoHuWiKa with
+  `--report` (LoHuWiKa `dev` since 2026-12-09); an older one fails with a
   usage error.
 - Exit 0: `Finished`. Exit 3 (a `.check` failed): also `Finished`, with
   failed checks. Exit 1 and other codes: `Failed` as before (studio#004);
@@ -36,7 +36,7 @@ are links.
   the netlist line (SPICE suffixes `3m`, `2u`, `10ms`; `{param}` gives none).
 - Report 1.0 has no time field. `trig`/`targ`, `max`, `min` and the others
   have no time in Studio: click does nothing (hover text says so).
-  Computing them would copy MSpice measurement logic.
+  Computing them would copy LoHuWiKa measurement logic.
 
 ## Errors
 

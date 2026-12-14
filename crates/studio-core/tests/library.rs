@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Library browser and part editor (studio#018), without GUI.
 
@@ -26,7 +26,7 @@ name = "Resistor"
 version = "0.1.0"
 category = "passive/resistor"
 description = "Linear resistor"
-author = "The MSpice Authors"
+author = "The LoHuWiKa Authors"
 license = "CC-BY-4.0"
 quality = "draft"
 
@@ -301,14 +301,14 @@ fn find_libcheck_next_to_setting_env_or_in_path() {
     let dir = tempfile::tempdir().unwrap();
     let bin = dir.path().join("bin");
     let other = dir.path().join("other");
-    write(&bin.join(exe("mspice-libcheck")), "");
-    write(&other.join(exe("mspice-libcheck")), "");
-    let expected = bin.join(exe("mspice-libcheck"));
-    // Setting: the mspice program or its folder.
-    let program = bin.join(exe("mspice"));
+    write(&bin.join(exe("lohuwika-libcheck")), "");
+    write(&other.join(exe("lohuwika-libcheck")), "");
+    let expected = bin.join(exe("lohuwika-libcheck"));
+    // Setting: the lohuwika program or its folder.
+    let program = bin.join(exe("lohuwika"));
     assert_eq!(find_libcheck(Some(&program), None, None).unwrap(), expected);
     assert_eq!(find_libcheck(Some(&bin), None, None).unwrap(), expected);
-    // The setting wins over MSPICE_BIN and PATH.
+    // The setting wins over LOHUWIKA_BIN and PATH.
     assert_eq!(
         find_libcheck(Some(&bin), Some(other.as_os_str()), None).unwrap(),
         expected
@@ -333,27 +333,27 @@ fn find_libcheck_errors_when_missing() {
     assert_eq!(error.code(), "STU181");
     assert_eq!(
         error.to_string(),
-        "mspice-libcheck not found; set mspice_path in File > Settings"
+        "lohuwika-libcheck not found; set lohuwika_path in File > Settings"
     );
 }
 
 #[test]
 fn installed_library_of_checkout_and_archive() {
     let dir = tempfile::tempdir().unwrap();
-    // Source checkout: target/release/mspice, library/ two levels up.
-    let checkout = dir.path().join("MSpice");
+    // Source checkout: target/release/lohuwika, library/ two levels up.
+    let checkout = dir.path().join("LoHuWiKa");
     write(&checkout.join("library/library.toml"), MANIFEST);
     let release = checkout.join("target/release");
-    write(&release.join(exe("mspice")), "");
+    write(&release.join(exe("lohuwika")), "");
     let path_var = std::env::join_paths([release.clone()]).unwrap();
     assert_eq!(
         find_installed_library(None, None, Some(&path_var)),
         Some(checkout.join("library"))
     );
     // Release archive: library/ next to the program.
-    let archive = dir.path().join("mspice-0.1.0");
+    let archive = dir.path().join("lohuwika-0.1.0");
     write(&archive.join("library/library.toml"), MANIFEST);
-    let program = archive.join(exe("mspice"));
+    let program = archive.join(exe("lohuwika"));
     assert_eq!(
         find_installed_library(Some(&program), None, Some(&path_var)),
         Some(archive.join("library"))
@@ -364,18 +364,18 @@ fn installed_library_of_checkout_and_archive() {
 fn installed_library_none_without_programs() {
     let dir = tempfile::tempdir().unwrap();
     write(&dir.path().join("library/library.toml"), MANIFEST);
-    // A PATH folder without mspice programs does not count.
+    // A PATH folder without lohuwika programs does not count.
     let path_var = std::env::join_paths([dir.path()]).unwrap();
     assert_eq!(find_installed_library(None, None, Some(&path_var)), None);
     assert_eq!(find_installed_library(None, None, None), None);
 }
 
-/// Report of the real `mspice-libcheck` 0.1.0 for a resistor with
+/// Report of the real `lohuwika-libcheck` 0.1.0 for a resistor with
 /// `default = -1`.
 const REAL_REPORT: &str = r#"{
-  "schema": "mspice-libcheck-diagnostics/1",
+  "schema": "lohuwika-libcheck-diagnostics/1",
   "diagnostics": [
-    {"code": "E0033", "severity": "error", "message": "`default` (-1) of parameter `resistance` is outside [1e-06, inf]", "file": "/x/r.toml", "line": 34, "column": 11, "length": 2, "hint": "change the default or the limits", "explain": "mspice-libcheck explain E0033"}
+    {"code": "E0033", "severity": "error", "message": "`default` (-1) of parameter `resistance` is outside [1e-06, inf]", "file": "/x/r.toml", "line": 34, "column": 11, "length": 2, "hint": "change the default or the limits", "explain": "lohuwika-libcheck explain E0033"}
   ],
   "summary": {"files": 1, "errors": 1, "warnings": 0}
 }
@@ -399,7 +399,7 @@ fn libcheck_report_is_read() {
         list[0].text(),
         "E0033: `default` (-1) of parameter `resistance` is outside [1e-06, inf]"
     );
-    let empty = r#"{"schema": "mspice-libcheck-diagnostics/1", "diagnostics": []}"#;
+    let empty = r#"{"schema": "lohuwika-libcheck-diagnostics/1", "diagnostics": []}"#;
     assert!(parse_libcheck_json(empty).unwrap().is_empty());
 }
 
@@ -409,18 +409,18 @@ fn libcheck_report_errors() {
     assert_eq!(error.code(), "STU183");
     assert_eq!(
         error.to_string(),
-        "mspice-libcheck failed: unknown report schema 'other/2', expected 'mspice-libcheck-diagnostics/1'"
+        "lohuwika-libcheck failed: unknown report schema 'other/2', expected 'lohuwika-libcheck-diagnostics/1'"
     );
-    let error = parse_libcheck_json(r#"{"schema": "mspice-libcheck-diagnostics/1"}"#).unwrap_err();
+    let error = parse_libcheck_json(r#"{"schema": "lohuwika-libcheck-diagnostics/1"}"#).unwrap_err();
     assert_eq!(
         error.to_string(),
-        "mspice-libcheck failed: unreadable report: no diagnostics list"
+        "lohuwika-libcheck failed: unreadable report: no diagnostics list"
     );
     let error = parse_libcheck_json("nope").unwrap_err();
     assert!(
         error
             .to_string()
-            .starts_with("mspice-libcheck failed: unreadable report: "),
+            .starts_with("lohuwika-libcheck failed: unreadable report: "),
         "{error}"
     );
 }
@@ -457,7 +457,7 @@ fn cli_checker_errors_on_failure_and_missing_program() {
     assert_eq!(error.code(), "STU183");
     assert_eq!(
         error.to_string(),
-        "mspice-libcheck failed: exit code 3: boom"
+        "lohuwika-libcheck failed: exit code 3: boom"
     );
 
     write(&file, "# fake: garbage\n");
@@ -466,7 +466,7 @@ fn cli_checker_errors_on_failure_and_missing_program() {
         .unwrap_err();
     assert_eq!(error.code(), "STU183");
 
-    let missing = dir.path().join(exe("mspice-libcheck"));
+    let missing = dir.path().join(exe("lohuwika-libcheck"));
     let error = CliChecker::with_program(missing).check(&file).unwrap_err();
     assert_eq!(error, Error::LibcheckNotFound);
 }
@@ -716,7 +716,7 @@ fn live_check_with_libcheck_process_within_one_second() {
 fn live_check_errors_reach_result() {
     let mut doc = PartDoc::parse(Path::new("r.toml"), RESISTOR).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let missing = dir.path().join(exe("mspice-libcheck"));
+    let missing = dir.path().join(exe("lohuwika-libcheck"));
     let mut live = LiveCheck::new(Arc::new(CliChecker::with_program(missing)));
     doc.set_value(0, "1");
     live.check_now(Instant::now());
@@ -929,13 +929,13 @@ fn import_errors_missing_folders() {
     assert_eq!(plan_import(&missing, &target).unwrap_err().code(), "STU180");
 }
 
-/// Against the real MSpice library and `mspice-libcheck`. Run by hand:
-/// `MSPICE_REPO=<MSpice checkout> MSPICE_BIN=<checkout>/target/release/mspice
+/// Against the real LoHuWiKa library and `lohuwika-libcheck`. Run by hand:
+/// `LOHUWIKA_REPO=<LoHuWiKa checkout> LOHUWIKA_BIN=<checkout>/target/release/lohuwika
 /// cargo test --release -p studio-core --test library -- --ignored`.
 #[test]
-#[ignore = "needs an MSpice checkout with built mspice-libcheck (MSPICE_REPO, MSPICE_BIN)"]
+#[ignore = "needs an LoHuWiKa checkout with built lohuwika-libcheck (LOHUWIKA_REPO, LOHUWIKA_BIN)"]
 fn real_libcheck_marks_negative_resistance() {
-    let repo = PathBuf::from(std::env::var_os("MSPICE_REPO").expect("MSPICE_REPO"));
+    let repo = PathBuf::from(std::env::var_os("LOHUWIKA_REPO").expect("LOHUWIKA_REPO"));
     let library = scan_library(&repo.join("library")).unwrap();
     assert!(library.unreadable.is_empty(), "{:?}", library.unreadable);
     let resistor = library

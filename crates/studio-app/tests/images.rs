@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! studio#013: pictures in `docs/img` and their use in `README.md`. Sizes,
 //! file size limit, links with alt text. No GPU: reads the PNG header only.

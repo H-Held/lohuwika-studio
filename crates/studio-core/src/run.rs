@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Simulation runs (studio#004). Studio starts the `mspice` program as its own
-//! process (`mspice run -o <result> --report json <report> <case>`); it holds
+//! Simulation runs (studio#004). Studio starts the `lohuwika` program as its own
+//! process (`lohuwika run -o <result> --report json <report> <case>`); it holds
 //! no engine logic.
 
 use std::ffi::{OsStr, OsString};
@@ -18,15 +18,15 @@ use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
 
 /// Name of the engine program searched in `PATH`.
-pub const ENGINE_PROGRAM: &str = "mspice";
+pub const ENGINE_PROGRAM: &str = "lohuwika";
 
 /// Environment variable with the path of the engine program.
-pub const ENGINE_ENV: &str = "MSPICE_BIN";
+pub const ENGINE_ENV: &str = "LOHUWIKA_BIN";
 
-/// Extension of result files: `mspice run -o` writes CSV.
+/// Extension of result files: `lohuwika run -o` writes CSV.
 pub const RESULT_EXTENSION: &str = "csv";
 
-/// Exit code of `mspice run` when a `.check` failed: the run itself is fine
+/// Exit code of `lohuwika run` when a `.check` failed: the run itself is fine
 /// (studio#014 R4).
 pub const EXIT_CHECKS_FAILED: i32 = 3;
 
@@ -72,7 +72,7 @@ pub trait Runner {
     fn stop(&mut self);
     /// State now. After the end, the end state stays until the next `start`.
     fn poll(&mut self) -> RunEvent;
-    /// New `mspice_path` setting, used from the next `start`.
+    /// New `lohuwika_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
     /// Whole standard error of the last ended run; empty before (studio#015).
     fn stderr(&self) -> String {
@@ -85,7 +85,7 @@ pub trait Runner {
     }
 }
 
-/// Engine program: `setting`, else `env` (`MSPICE_BIN`), else `mspice` in the
+/// Engine program: `setting`, else `env` (`LOHUWIKA_BIN`), else `lohuwika` in the
 /// folders of `path_var` (`PATH`).
 pub fn find_engine(
     setting: Option<&Path>,
@@ -162,7 +162,7 @@ struct Active {
     stopping: bool,
 }
 
-/// [`Runner`] that starts the `mspice` program.
+/// [`Runner`] that starts the `lohuwika` program.
 pub struct CliRunner {
     setting: Option<PathBuf>,
     env: Option<OsString>,
@@ -174,7 +174,7 @@ pub struct CliRunner {
 }
 
 impl CliRunner {
-    /// `setting`: the `mspice_path` setting, if set. `MSPICE_BIN` and `PATH`
+    /// `setting`: the `lohuwika_path` setting, if set. `LOHUWIKA_BIN` and `PATH`
     /// are read now.
     pub fn new(setting: Option<PathBuf>) -> Self {
         Self::with_lookup(
@@ -184,7 +184,7 @@ impl CliRunner {
         )
     }
 
-    /// As [`Self::new`] with given values of `MSPICE_BIN` and `PATH`.
+    /// As [`Self::new`] with given values of `LOHUWIKA_BIN` and `PATH`.
     pub const fn with_lookup(
         setting: Option<PathBuf>,
         env: Option<OsString>,
@@ -392,7 +392,7 @@ impl RunControl {
         self.runner.stop();
     }
 
-    /// New `mspice_path` setting for the next run.
+    /// New `lohuwika_path` setting for the next run.
     pub fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
         self.runner.set_engine_setting(setting);
     }

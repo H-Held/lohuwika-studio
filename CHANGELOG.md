@@ -13,15 +13,15 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 - Projects: start screen with "New project", "Open project" and recent
   projects; fixed project folders and `studio-project.toml` (format 1.0);
   errors `STU010` to `STU014`. (Y)
-- Run a case with the `mspice` program and stop it: case list, Run, Stop,
-  state line, result list; setting `mspice_path`; errors `STU030` to
+- Run a case with the `lohuwika` program and stop it: case list, Run, Stop,
+  state line, result list; setting `lohuwika_path`; errors `STU030` to
   `STU034` (studio#004). (Y)
 - Release archives `scripts/package.sh` and `scripts/package.ps1` with
-  `dist/SHA256SUMS`, byte-identical per commit; README names the MSpice
+  `dist/SHA256SUMS`, byte-identical per commit; README names the LoHuWiKa
   download (studio#016). (Z)
 - Library browser and part editor (studio#018): panel with category tree and
   search, form per part parameter with unit, range and help, live
-  `mspice-libcheck` findings at the fields, curve preview, save with `.bak`,
+  `lohuwika-libcheck` findings at the fields, curve preview, save with `.bak`,
   import with keep/replace/rename; errors `STU180` to `STU188`. See
   [docs/LIBRARY.md](docs/LIBRARY.md). (Y)
 - Import buttons (studio#003): "Import KiCad files", "Import library",
@@ -31,8 +31,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `STU020` to `STU024`. (Y)
 - Netlist editor (studio#015): line numbers, SPICE colours, undo/redo,
   find, save (`*` while unsaved), Run saves first, "New case" template;
-  MSpice messages with `<netlist>:<n>:` or `line <n>` mark the line, click
-  jumps there; "Check" only if MSpice offers `mspice check`; errors
+  LoHuWiKa messages with `<netlist>:<n>:` or `line <n>` mark the line, click
+  jumps there; "Check" only if LoHuWiKa offers `lohuwika check`; errors
   `STU130` to `STU132`. See [docs/EDITOR.md](docs/EDITOR.md). (Y)
 
 - Waveform viewer (studio#008): result CSV in an oscilloscope view after a
@@ -44,17 +44,17 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   "Checks" pane with value, unit, limits, PASS green / FAIL red; status bar
   `<passed>/<total> checks passed`; click on a `find at=` measurement sets
   cursor 1; exit code 3 is `Finished` with failed checks, not `Failed`;
-  errors `STU120`, `STU121`. Needs MSpice with `--report` (MSpice#055). See
+  errors `STU120`, `STU121`. Needs LoHuWiKa with `--report` (LoHuWiKa#055). See
   [docs/CHECKS.md](docs/CHECKS.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
-  `scripts/screenshots.sh` (buck example of MSpice#059); software renderer
+  `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer
   `SoftwareRenderer` draws the GUI on the CPU, same bytes per run. (Z)
 
 ### Fixed
 
-- Library panel: `mspice-libcheck` and the start folder `library/` are found
-  next to the `mspice_path` of File > Settings first, then `MSPICE_BIN`, then
+- Library panel: `lohuwika-libcheck` and the start folder `library/` are found
+  next to the `lohuwika_path` of File > Settings first, then `LOHUWIKA_BIN`, then
   `PATH`; after Save in the settings the next opened part uses the new path
   (studio#025). (Z)
 - Run panel: opening or creating another project stops a running run and

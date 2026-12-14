@@ -1,6 +1,6 @@
 [package]
-name = "mspice-studio"
-description = "Desktop application of MSpice Studio"
+name = "lohuwika-studio"
+description = "Desktop application of LoHuWiKa Studio"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

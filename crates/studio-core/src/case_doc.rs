@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Netlist of a case open in the editor (studio#015): text, undo and redo,
 //! save, changes on disk, find. Plain text only: no SPICE parsing here.

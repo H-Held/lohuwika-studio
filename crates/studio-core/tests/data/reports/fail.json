@@ -32,7 +32,7 @@
       "value": 0.0021972035929898517
     }
   ],
-  "mspice": "0.1.0-dev",
+  "lohuwika": "0.1.0-dev",
   "netlist": "fail.cir",
   "report_version": "1.0",
   "status": "failed"

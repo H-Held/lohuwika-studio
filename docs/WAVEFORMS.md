@@ -1,6 +1,6 @@
 # Waveform viewer
 
-Studio#008. Oscilloscope view of a result CSV of `mspice run`.
+Studio#008. Oscilloscope view of a result CSV of `lohuwika run`.
 
 ## Open
 
@@ -13,7 +13,7 @@ Studio#008. Oscilloscope view of a result CSV of `mspice run`.
 
 ## Format
 
-As written by MSpice (`crates/mspice-cli/src/csv.rs`): header
+As written by LoHuWiKa (`crates/lohuwika-cli/src/csv.rs`): header
 `time,v(<node>)...,i(<name>)...`, one row per sample, numbers as C `%.10g`
 (`nan`, `inf`, `-0` allowed). First column = time axis. Units from the name:
 `time` s, `v(...)` V, `i(...)` A. Time must not decrease. An operating point

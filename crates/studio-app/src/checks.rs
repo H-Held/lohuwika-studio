@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! "Checks" pane (studio#014): measurements and PASS/FAIL of the check report
 //! next to the curves, summary in a status bar. Reading the report and the
@@ -37,7 +37,7 @@ pub fn verdict_color(verdict: Verdict, visuals: &egui::Visuals) -> egui::Color32
     }
 }
 
-/// Value with 6 significant digits, as the table of `mspice run`.
+/// Value with 6 significant digits, as the table of `lohuwika run`.
 pub fn short_value(value: Option<f64>) -> String {
     value.map_or_else(
         || UNDEFINED.to_string(),

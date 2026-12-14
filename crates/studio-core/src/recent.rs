@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -94,16 +94,16 @@ impl Recent {
     }
 }
 
-/// `<OS per-user config folder>/mspice-studio/studio-recent.toml`, or `None`
+/// `<OS per-user config folder>/lohuwika-studio/studio-recent.toml`, or `None`
 /// if the folder is unknown.
 pub fn recent_file() -> Option<PathBuf> {
     config_file(RECENT_FILE)
 }
 
-/// `<OS per-user config folder>/mspice-studio/<name>`, or `None` if the
+/// `<OS per-user config folder>/lohuwika-studio/<name>`, or `None` if the
 /// folder is unknown.
 pub(crate) fn config_file(name: &str) -> Option<PathBuf> {
-    config_dir().map(|dir| dir.join("mspice-studio").join(name))
+    config_dir().map(|dir| dir.join("lohuwika-studio").join(name))
 }
 
 /// Writes `table` to `file`, making the parent folder if needed.

@@ -1,4 +1,4 @@
-# 007 - Version compatibility check with MSpice and mspice-emu
+# 007 - Version compatibility check with LoHuWiKa and lohuwika-emu
 
 - Status: blocked
 - Difficulty: hard (two external programs, version rules from VERSIONING.md, many error cases)
@@ -8,14 +8,14 @@
 - Base: dev
 - Branch: ticket/007-compat-check
 - Merge into: dev
-- Needs: MSpice#020 (`mspice --version --json`, `check_compat`, on MSpice `dev`); emu#003 (`--version --json`, itself blocked on MSpice#004); studio#004 (program location logic of the runner)
+- Needs: LoHuWiKa#020 (`lohuwika --version --json`, `check_compat`, on LoHuWiKa `dev`); emu#003 (`--version --json`, itself blocked on LoHuWiKa#004); studio#004 (program location logic of the runner)
 - Related: studio#005, studio#006
 - Decision: none
 - Version impact: Y
 
 ## Goal
 
-At start and whenever Studio connects to MSpice or mspice-emu, it compares the
+At start and whenever Studio connects to LoHuWiKa or lohuwika-emu, it compares the
 versions with what this Studio supports. If they do not fit, the user gets a
 clear, human-readable message: what is wrong, which versions, what to do. No
 silent failure, no raw code only.
@@ -23,30 +23,30 @@ silent failure, no raw code only.
 ## Requirements
 
 - R1: `studio-core`: one `Compat` table: supported engine API MAJOR, supported
-  emu protocol MAJOR. Rules follow MSpice `docs/VERSIONING.md`: same MAJOR is
+  emu protocol MAJOR. Rules follow LoHuWiKa `docs/VERSIONING.md`: same MAJOR is
   accepted, newer MINOR accepted, other MAJOR rejected. Versions are read as
   `MAJOR.MINOR` with the existing parser (`STU001`).
 - R2: `probe_engine()` and `probe_emu()` start the program with its version
   option as separate process, time limit 5 s, and read versions from the
-  output defined by MSpice#020 and emu#003. Studio invents no version
+  output defined by LoHuWiKa#020 and emu#003. Studio invents no version
   value.
 - R3: Check runs at app start (engine; emu only if configured or found) and
   again before each run and each emu connection. States per program:
   `Compatible`, `Incompatible`, `NotFound`, `Unknown`.
-- R4: Incompatible: dialog and status-bar badge with this GUI text: `MSpice
-  engine <found> is not compatible with this MSpice Studio. Studio supports
-  engine API <supported>.x. Please install a matching MSpice or update MSpice
-  Studio.` Same for emu with "mspice-emu" and "protocol". Run and connect
+- R4: Incompatible: dialog and status-bar badge with this GUI text: `LoHuWiKa
+  engine <found> is not compatible with this LoHuWiKa Studio. Studio supports
+  engine API <supported>.x. Please install a matching LoHuWiKa or update LoHuWiKa
+  Studio.` Same for emu with "lohuwika-emu" and "protocol". Run and connect
   buttons are disabled while `Incompatible`. "Details" shows found and
   supported versions.
-- R5: `NotFound`: `MSpice engine not found. Set its path in Settings.` For emu:
-  `mspice-emu not found. Firmware simulation is not available; circuit
+- R5: `NotFound`: `LoHuWiKa engine not found. Set its path in Settings.` For emu:
+  `lohuwika-emu not found. Firmware simulation is not available; circuit
   simulation still works.` Studio works without emu.
 - R6: `Unknown` (program runs but output cannot be read, or time limit): message
   names the program, the exit code or `timed out after 5 s`, and the raw first
   output line. Run stays disabled for the engine.
-- R7: About box shows the real versions: `MSpice engine: <version> (API
-  <api>)` or `MSpice engine: not connected` when `NotFound`. Same for emu line.
+- R7: About box shows the real versions: `LoHuWiKa engine: <version> (API
+  <api>)` or `LoHuWiKa engine: not connected` when `NotFound`. Same for emu line.
   This replaces the fixed line of studio#001.
 - R8: Messages are plain English sentences. The code is appended in brackets.
 
@@ -55,8 +55,8 @@ silent failure, no raw code only.
 - `STU060` incompatible engine, `STU061` incompatible emu, `STU062` not found,
   `STU063` unknown output. Full user text as in R4 to R6, then ` (STU06x)`.
 - Output with extra fields: ignored. Missing API field: `Unknown`.
-- Engine MAJOR newer than supported: text advises "update MSpice Studio";
-  older: "update MSpice".
+- Engine MAJOR newer than supported: text advises "update LoHuWiKa Studio";
+  older: "update LoHuWiKa".
 - Probe output with sign, spaces, leading zeros: `Unknown` with `STU001`
   reason.
 - Both programs missing: Studio starts, about box shows two "not connected"
@@ -73,13 +73,13 @@ silent failure, no raw code only.
 
 ## Out of scope
 
-- Version output in MSpice or emu (their tickets).
+- Version output in LoHuWiKa or emu (their tickets).
 - Auto update, download of engine.
 - Library format versions of single files (the engine checks them).
 
 ## Decisions and assumptions
 
-- 2026-12-03: `tests/about.rs` expects exactly "MSpice engine: not connected".
+- 2026-12-03: `tests/about.rs` expects exactly "LoHuWiKa engine: not connected".
   That stays true for state `NotFound`. Add a `TEST_CHANGES.md` row before
   changing the test; the old expectation stays as the `NotFound` case, so
   nothing is weakened.

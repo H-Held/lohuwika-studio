@@ -7,7 +7,7 @@
     }
   ],
   "measurements": [],
-  "mspice": "0.1.0-dev",
+  "lohuwika": "0.1.0-dev",
   "netlist": "error.cir",
   "report_version": "1.0",
   "status": "error"

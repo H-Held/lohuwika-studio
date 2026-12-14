@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! studio#016: release archive scripts (rules of MSpice#077). The script of the
+//! studio#016: release archive scripts (rules of LoHuWiKa#077). The script of the
 //! running system (`package.sh` on Linux, `package.ps1` on Windows) packs a
 //! small git repository with the real scripts and the test binary
-//! (`MSPICE_STUDIO_PACKAGE_BINARY`, no cargo build inside the test).
+//! (`LOHUWIKA_STUDIO_PACKAGE_BINARY`, no cargo build inside the test).
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
@@ -16,12 +16,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-const BINARY: &str = env!("CARGO_BIN_EXE_mspice-studio");
+const BINARY: &str = env!("CARGO_BIN_EXE_lohuwika-studio");
 
 #[cfg(windows)]
-const ASSET: &str = "mspice-studio-7.8.9-x86_64-pc-windows-msvc.zip";
+const ASSET: &str = "lohuwika-studio-7.8.9-x86_64-pc-windows-msvc.zip";
 #[cfg(not(windows))]
-const ASSET: &str = "mspice-studio-7.8.9-x86_64-unknown-linux-gnu.tar.gz";
+const ASSET: &str = "lohuwika-studio-7.8.9-x86_64-unknown-linux-gnu.tar.gz";
 
 const FILES: [&str; 4] = ["LICENSE", "THIRD_PARTY.md", "README.md", "CHANGELOG.md"];
 
@@ -31,7 +31,7 @@ struct Repo(PathBuf);
 impl Repo {
     fn new(tag: &str) -> Self {
         let p = std::env::temp_dir().join(format!(
-            "mspice-studio-package-{}-{tag}",
+            "lohuwika-studio-package-{}-{tag}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&p);
@@ -94,7 +94,7 @@ impl Repo {
             c
         };
         c.current_dir(&self.0)
-            .env("MSPICE_STUDIO_PACKAGE_BINARY", BINARY)
+            .env("LOHUWIKA_STUDIO_PACKAGE_BINARY", BINARY)
             .output()
             .unwrap()
     }
@@ -198,9 +198,9 @@ fn c1_c3_archive_contents_and_checksum() {
     unpack(&archive, &dir);
     let top = ASSET.trim_end_matches(".zip").trim_end_matches(".tar.gz");
     let exe = if cfg!(windows) {
-        "mspice-studio.exe"
+        "lohuwika-studio.exe"
     } else {
-        "mspice-studio"
+        "lohuwika-studio"
     };
     let mut expected: Vec<String> = FILES
         .iter()
@@ -255,7 +255,7 @@ fn c5_same_commit_gives_same_bytes_and_one_sum_line() {
     ok(&r.package());
     let first = fs::read(r.dist(ASSET)).unwrap();
     // Line of another archive stays; own line is replaced, not doubled.
-    let other = "0000  mspice-7.8.9-other.zip\n";
+    let other = "0000  lohuwika-7.8.9-other.zip\n";
     let sums = fs::read_to_string(r.dist("SHA256SUMS")).unwrap();
     fs::write(r.dist("SHA256SUMS"), format!("{sums}{other}")).unwrap();
     ok(&r.package());
@@ -320,11 +320,11 @@ fn macos_is_refused_and_writes_nothing() {
     assert!(!r.0.join("dist").exists());
 }
 
-/// Download page of MSpice that the README must link to.
-const MSPICE_DOWNLOAD: &str = "https://github.com/H-Held/MSpice/releases";
+/// Download page of LoHuWiKa that the README must link to.
+const LOHUWIKA_DOWNLOAD: &str = "https://github.com/H-Held/lohuwika/releases";
 
 /// Problems of the README: relative links to missing files, and a missing
-/// link to the MSpice download or to the engine settings.
+/// link to the LoHuWiKa download or to the engine settings.
 fn readme_problems(text: &str, base: &Path) -> Vec<String> {
     let mut problems = Vec::new();
     for part in text.split("](").skip(1) {
@@ -338,10 +338,10 @@ fn readme_problems(text: &str, base: &Path) -> Vec<String> {
             problems.push(format!("missing {target}"));
         }
     }
-    if !text.contains(&format!("]({MSPICE_DOWNLOAD})")) {
-        problems.push(format!("no link to {MSPICE_DOWNLOAD}"));
+    if !text.contains(&format!("]({LOHUWIKA_DOWNLOAD})")) {
+        problems.push(format!("no link to {LOHUWIKA_DOWNLOAD}"));
     }
-    for need in ["MSPICE_BIN", "mspice_path", "PATH"] {
+    for need in ["LOHUWIKA_BIN", "lohuwika_path", "PATH"] {
         if !text.contains(need) {
             problems.push(format!("does not name {need}"));
         }
@@ -350,7 +350,7 @@ fn readme_problems(text: &str, base: &Path) -> Vec<String> {
 }
 
 #[test]
-fn c7_readme_links_mspice_download_and_settings() {
+fn c7_readme_links_lohuwika_download_and_settings() {
     let root = Path::new(ROOT);
     let text = fs::read_to_string(root.join("README.md")).unwrap();
     assert_eq!(readme_problems(&text, root), Vec::<String>::new());
@@ -362,13 +362,13 @@ fn c8_broken_readme_link_is_found() {
     let text = fs::read_to_string(root.join("README.md")).unwrap();
     let broken = format!(
         "{}\n[x](missing/file.md)\n",
-        text.replace(MSPICE_DOWNLOAD, "https://example.invalid/x")
+        text.replace(LOHUWIKA_DOWNLOAD, "https://example.invalid/x")
     );
     assert_eq!(
         readme_problems(&broken, root),
         [
             "missing missing/file.md".to_string(),
-            format!("no link to {MSPICE_DOWNLOAD}")
+            format!("no link to {LOHUWIKA_DOWNLOAD}")
         ]
     );
 }

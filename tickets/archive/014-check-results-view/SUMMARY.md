@@ -1,6 +1,6 @@
 # 014 - Summary
 
-- Result: done. Run adds `--report json <result>.json` (MSpice#055).
+- Result: done. Run adds `--report json <result>.json` (LoHuWiKa#055).
   "Checks" pane (right): `name | value | unit | min | max | result`, PASS
   green, FAIL red, report errors; status bar `<passed>/<total> checks
   passed`; click on a `find ... at=` row sets cursor 1; exit 3 = `Finished`
@@ -21,7 +21,7 @@
 
 | When | What | Why |
 |---|---|---|
-| 2026-12-14 | **Deviation C3:** time only for `find ... at=<t>`, read from the case's `.meas` line; `trig/targ`, `max`, ... have no time, click does nothing | report 1.0 has no time field; targ time needs crossing search = MSpice measurement logic (AGENTS: never duplicate engine logic). Fix: MSpice ticket for a time field, then Studio reads it |
+| 2026-12-14 | **Deviation C3:** time only for `find ... at=<t>`, read from the case's `.meas` line; `trig/targ`, `max`, ... have no time, click does nothing | report 1.0 has no time field; targ time needs crossing search = LoHuWiKa measurement logic (AGENTS: never duplicate engine logic). Fix: LoHuWiKa ticket for a time field, then Studio reads it |
 | 2026-12-14 | Report path from new default method `Runner::report`, `RunEvent::Finished` unchanged | no break of other runners and tests (same pattern as 015 `stderr`); fake runners without report show no pane |
 | 2026-12-14 | Report `<stem>.json` next to the CSV; removed on `Stopped`, `Failed`, drop | same life as the result; list stays `*.csv` |
 | 2026-12-14 | Only exit 3 joins `Finished`; 1, 2, 4 stay `Failed` | R4 changes 004 R5 only for 3 |
@@ -29,13 +29,13 @@
 | 2026-12-14 | STU120 reasons: OS text, `invalid JSON: ...`, `field '<f>' missing or wrong type`, `unknown result '<r>'` | rd.md gives `<reason>` only |
 | 2026-12-14 | Pane drawn before the waveform panel: right side, full height; status bar bottom | "next to the curves"; shown only with a report, so 008/015 layouts unchanged |
 | 2026-12-14 | Result from list / "Open result": its `<stem>.json` if present, else no pane (no STU120) | old results have no report; STU120 only when the run named one |
-| 2026-12-14 | Value with 6 significant digits, limits full | same as `mspice run` table |
+| 2026-12-14 | Value with 6 significant digits, limits full | same as `lohuwika run` table |
 | 2026-12-14 | `0/0 checks passed` hidden when the report has no measurements | no noise on runs without `.meas` |
-| 2026-12-14 | `spice_number`: suffix as decimal exponent, `mil` = none | same value as MSpice reads (`3m` = `3e-3` exactly) |
+| 2026-12-14 | `spice_number`: suffix as decimal exponent, `mil` = none | same value as LoHuWiKa reads (`3m` = `3e-3` exactly) |
 
 ## Rejected approaches
 
-- Crossing search for `trig/targ` in Studio: copies MSpice logic.
+- Crossing search for `trig/targ` in Studio: copies LoHuWiKa logic.
 - Extra field in `RunEvent::Finished`: breaks matches in other tickets' code.
 
 ## Checks of eval.md
@@ -57,7 +57,7 @@
 | Command | Result (summary line) |
 |---|---|
 | `cargo test --workspace --release --locked` (Linux, Rust 1.97.0) | 292 passed, 0 failed, 3 ignored |
-| `MSPICE_BIN=<MSpice dev release> cargo test --release --locked -p studio-core --test run_report --test run -- --ignored` | `needs_engine_report` 1 passed, `needs_engine_equals_cli` 1 passed |
+| `LOHUWIKA_BIN=<LoHuWiKa dev release> cargo test --release --locked -p studio-core --test run_report --test run -- --ignored` | `needs_engine_report` 1 passed, `needs_engine_equals_cli` 1 passed |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Docker `rust:1.100`, 1.100.1) | clean, exit 0 |
 | `cargo fmt --all --check` | clean |
 | `cargo deny --locked check` | `advisories ok, bans ok, licenses ok, sources ok` |
@@ -68,10 +68,10 @@ New: 18 tests `studio-core/tests/run_report.rs` (1 ignored, real engine),
 Mutation check: no cursor set -> 2 GUI tests fail; exit 3 as `Failed` ->
 `exit_3_is_finished` fails.
 
-Test data: `crates/studio-core/tests/data/reports/` = real `mspice run
---report json` output of MSpice `dev` (2026-12-14 release build) for
+Test data: `crates/studio-core/tests/data/reports/` = real `lohuwika run
+--report json` output of LoHuWiKa `dev` (2026-12-14 release build) for
 `pass.cir`, `fail.cir`, `error.cir`; `rc.csv` = CSV of `pass.cir`. Own
-netlists, not MSpice#055 test data (eval Setup): same format, small.
+netlists, not LoHuWiKa#055 test data (eval Setup): same format, small.
 
 ## Test changes
 
@@ -79,10 +79,10 @@ None. Old tests unchanged.
 
 ## Open points
 
-- C3 trig/targ: needs a time field in the MSpice report (MINOR, e.g. report
-  1.1). Suggest MSpice ticket; then Studio reads it instead of `at=`.
-- MSpice without `--report` (before MSpice#055): every run fails with a usage
-  error. Needs says MSpice#055; no probe added.
+- C3 trig/targ: needs a time field in the LoHuWiKa report (MINOR, e.g. report
+  1.1). Suggest LoHuWiKa ticket; then Studio reads it instead of `at=`.
+- LoHuWiKa without `--report` (before LoHuWiKa#055): every run fails with a usage
+  error. Needs says LoHuWiKa#055; no probe added.
 - Screenshot by eye not done: pane colours, status bar.
 - Merge with 026/028: `lib.rs` `show()` hooks near the waveform calls; `run.rs` `poll`.
 - Archive move, board, lock: by the caller at merge.

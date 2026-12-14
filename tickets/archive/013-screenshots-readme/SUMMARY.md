@@ -8,10 +8,10 @@
   `egui_kittest` harness (light theme, built-in fonts, pixels per point 1,
   fixed project `projects/Buck converter`, fixed result name), then
   `SoftwareRenderer` (`src/screenshot.rs`) draws the egui triangles on the
-  CPU. Run = replay runner that copies the real `mspice run` result.
-- Waveform data: buck example of MSpice#059 (`examples/buck-12v-to-5v`,
-  merged on MSpice `dev`), netlist copied to
-  `crates/studio-app/examples/buck-12v-to-5v.cir`, run with MSpice `dev`
+  CPU. Run = replay runner that copies the real `lohuwika run` result.
+- Waveform data: buck example of LoHuWiKa#059 (`examples/buck-12v-to-5v`,
+  merged on LoHuWiKa `dev`), netlist copied to
+  `crates/studio-app/examples/buck-12v-to-5v.cir`, run with LoHuWiKa `dev`
   `abc8eaf` (2026-12-14) release build. Shown: `v(out)`, `i(l1)`, cursors
   1 ms and 5 ms.
 - New dependencies: none. `egui_kittest` features unchanged.
@@ -24,9 +24,9 @@
 |---|---|---|
 | 2026-12-14 | Own CPU renderer, not the `wgpu` feature of `egui_kittest` | Feature unification: with `wgpu` every GUI test gets a wgpu `LazyRenderer`; the PNG export tests (008) then answer screenshots with the GPU and panic without adapter (CI runners). CPU: no GPU, no new package; plain f32 math, so the same binary should give the same bytes on other machines too (checked only here: two runs identical) |
 | 2026-12-14 | Renderer follows the egui wgpu shader: premultiplied colours, blend in gamma space, bilinear texture with clamped edges, one owner per shared triangle edge | looks like the app; no double blend on quad diagonals (unit test) |
-| 2026-12-14 | `SoftwareRenderer` in the `mspice-studio` lib, public | logic testable without window (5 unit tests); usable later for an app `--screenshot` option |
+| 2026-12-14 | `SoftwareRenderer` in the `lohuwika-studio` lib, public | logic testable without window (5 unit tests); usable later for an app `--screenshot` option |
 | 2026-12-14 | Generator = cargo example, not a test | exit code and message `screenshot: run the buck example first (<path> missing)` for the script (C6); examples may use dev-dependencies |
-| 2026-12-14 | Replay runner instead of running `mspice` in the generator | real result name has the start time; fixed name keeps pictures identical |
+| 2026-12-14 | Replay runner instead of running `lohuwika` in the generator | real result name has the start time; fixed name keeps pictures identical |
 | 2026-12-14 | Project shown with relative path `projects/Buck converter` | no local user path in a picture, same bytes on every machine |
 | 2026-12-14 | README: waveform and editor at the top; `about.png` only in `docs/img` | about dialog says little; R1 asks for the file, R3 for pictures |
 | 2026-12-14 | Social preview: dark background, name, one line, waveform picture scaled by area average | R4 "product name and one screenshot"; bilinear down-scaling looked noisy |
@@ -62,11 +62,11 @@
 | same test alone, branch and `origin/dev` `5d7c511`, back to back (load about 30) | both `1 passed`: timing flake under load, not caused by this ticket (no waveform code changed) |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Rust 1.97.0) | clean |
 | same in Docker `rust:1.100` (1.100.1) | first: `chunks_exact_to_as_chunks` in `screenshot.rs`; fixed (`as_chunks::<3>()`), then clean, exit 0 |
-| after the fix: `cargo test --release --locked -p mspice-studio` | all binaries ok (94 passed, 0 failed), incl. `gui` 41 passed |
+| after the fix: `cargo test --release --locked -p lohuwika-studio` | all binaries ok (94 passed, 0 failed), incl. `gui` 41 passed |
 | after the fix: `scripts/screenshots.sh --check` | byte-identical, and identical to the committed `docs/img` |
 | `cargo fmt --all --check` | clean |
 | `cargo deny --locked check` (0.22.2) | `advisories ok, bans ok, licenses ok, sources ok` |
-| `MSPICE_BIN=<MSpice dev abc8eaf>/target/release/mspice scripts/screenshots.sh` | `screenshot: two runs byte-identical`, `screenshot: docs/img updated` |
+| `LOHUWIKA_BIN=<LoHuWiKa dev abc8eaf>/target/release/lohuwika scripts/screenshots.sh` | `screenshot: two runs byte-identical`, `screenshot: docs/img updated` |
 
 ## Test changes
 
@@ -75,9 +75,9 @@ None. New: `crates/studio-app/tests/images.rs` (7 tests), 5 unit tests in
 
 ## Open points
 
-- R4 copies for MSpice#073 `site/img/`: not done here (MSpice repository not
-  changed). MSpice `dev` already has `site/img/social-mspice-studio.png`
-  (from MSpice#073). Owner of MSpice#073 or Henry decides whether
+- R4 copies for LoHuWiKa#073 `site/img/`: not done here (LoHuWiKa repository not
+  changed). LoHuWiKa `dev` already has `site/img/social-lohuwika-studio.png`
+  (from LoHuWiKa#073). Owner of LoHuWiKa#073 or Henry decides whether
   `docs/img/social-preview.png` replaces it; emu and eda pictures are not
   part of this repository.
 - Upload of the social preview in the GitHub settings: Henry (out of scope).
@@ -86,6 +86,6 @@ None. New: `crates/studio-app/tests/images.rs` (7 tests), 5 unit tests in
   not scrollable); last time axis label cut at the right edge (`6.0 m`);
   `1/Δt` and `Δt` printed with all digits (`666.6666666666666 Hz`); during a
   run the reserved empty result file is already in the result list.
-- Pictures depend on MSpice output and GUI: run the script again after GUI
-  changes. CI step for the script: later ticket if wanted (needs `mspice`).
+- Pictures depend on LoHuWiKa output and GUI: run the script again after GUI
+  changes. CI step for the script: later ticket if wanted (needs `lohuwika`).
 - Archive move, board, `LOCK.md`: by the caller at merge.

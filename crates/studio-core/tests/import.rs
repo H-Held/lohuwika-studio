@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Import buttons (studio#003). All inputs are written by hand here.
 
@@ -74,7 +74,7 @@ fn classify_accepts_by_extension_case_insensitive() {
         ("a.sp", ImportButton::Case, "cases"),
         ("a.net", ImportButton::Case, "cases"),
         ("a.Spice", ImportButton::Case, "cases"),
-        ("amp.mspice.toml", ImportButton::Case, "cases"),
+        ("amp.lohuwika.toml", ImportButton::Case, "cases"),
     ];
     for (name, button, folder) in cases {
         let kind = classify(Path::new(name), button).unwrap();
@@ -90,8 +90,8 @@ fn classify_accepts_by_extension_case_insensitive() {
         FileKind::SpiceLibrary
     );
     assert_eq!(
-        classify(Path::new("amp.mspice.toml"), ImportButton::Case).unwrap(),
-        FileKind::MspiceCase
+        classify(Path::new("amp.lohuwika.toml"), ImportButton::Case).unwrap(),
+        FileKind::LoHuWiKaCase
     );
 }
 
@@ -145,7 +145,7 @@ fn classify_rejects_folder_without_library_toml() {
     assert_eq!(
         error.to_string(),
         format!(
-            "cannot import '{}': not a valid MSpice library file (folder has no library.toml)",
+            "cannot import '{}': not a valid LoHuWiKa library file (folder has no library.toml)",
             dir.path().display()
         )
     );
@@ -219,13 +219,13 @@ fn copy_identical_all_kicad_kinds_and_cases() {
         let target = project.dir().join("kicad").join(name);
         assert_eq!(fs::read_to_string(target).unwrap(), *text);
     }
-    write(&source.join("amp.mspice.toml"), "name = \"amp\"\n");
+    write(&source.join("amp.lohuwika.toml"), "name = \"amp\"\n");
     let results = import_files(
         project.dir(),
         ImportButton::Case,
-        &[source.join("amp.mspice.toml")],
+        &[source.join("amp.lohuwika.toml")],
     );
-    assert_eq!(results[0].line(), "amp.mspice.toml: imported");
+    assert_eq!(results[0].line(), "amp.lohuwika.toml: imported");
 }
 
 #[test]
@@ -275,7 +275,7 @@ fn name_clash_keeps_existing_and_numbers_new() {
 #[test]
 fn name_clash_keeps_compound_extension() {
     let (_dir, project, source) = setup();
-    let file = source.join("amp.mspice.toml");
+    let file = source.join("amp.lohuwika.toml");
     write(&file, "name = \"amp\"\n");
     import_files(
         project.dir(),
@@ -285,7 +285,7 @@ fn name_clash_keeps_compound_extension() {
     let results = import_files(project.dir(), ImportButton::Case, &[file]);
     assert_eq!(
         results[0].line(),
-        "amp.mspice.toml: renamed to amp (2).mspice.toml"
+        "amp.lohuwika.toml: renamed to amp (2).lohuwika.toml"
     );
 }
 
@@ -351,7 +351,7 @@ fn library_folder_that_contains_the_project_is_rejected() {
     assert_eq!(
         error.to_string(),
         format!(
-            "cannot import '{}': not a valid MSpice library file (folder contains the project)",
+            "cannot import '{}': not a valid LoHuWiKa library file (folder contains the project)",
             dir.path().display()
         )
     );
@@ -385,9 +385,9 @@ fn bad_file_does_not_stop_the_others() {
 fn rejects_empty_and_invalid_cases() {
     let (_dir, project, source) = setup();
     write(&source.join("empty.cir"), "");
-    write(&source.join("bad.mspice.toml"), "name = \n");
-    write(&source.join("empty.mspice.toml"), "");
-    let paths = ["empty.cir", "bad.mspice.toml", "empty.mspice.toml"].map(|name| source.join(name));
+    write(&source.join("bad.lohuwika.toml"), "name = \n");
+    write(&source.join("empty.lohuwika.toml"), "");
+    let paths = ["empty.cir", "bad.lohuwika.toml", "empty.lohuwika.toml"].map(|name| source.join(name));
     let results = import_files(project.dir(), ImportButton::Case, &paths);
     let texts: Vec<String> = results
         .iter()
@@ -402,7 +402,7 @@ fn rejects_empty_and_invalid_cases() {
     );
     assert!(
         texts[1].starts_with(&format!(
-            "cannot import '{}': not a valid MSpice case file (",
+            "cannot import '{}': not a valid LoHuWiKa case file (",
             paths[1].display()
         )),
         "{}",
@@ -411,7 +411,7 @@ fn rejects_empty_and_invalid_cases() {
     assert_eq!(
         texts[2],
         format!(
-            "cannot import '{}': not a valid MSpice case file (file is empty)",
+            "cannot import '{}': not a valid LoHuWiKa case file (file is empty)",
             paths[2].display()
         )
     );

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-# Copyright 2026 The MSpice Authors
+# Copyright 2026 The LoHuWiKa Authors
 #
-# Release archive for Windows x86_64 (studio#016, rules of MSpice#077):
+# Release archive for Windows x86_64 (studio#016, rules of LoHuWiKa#077):
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1
-# writes dist\mspice-studio-<version>-x86_64-pc-windows-msvc.zip and its line in
+# writes dist\lohuwika-studio-<version>-x86_64-pc-windows-msvc.zip and its line in
 # dist\SHA256SUMS. Same commit and toolchain give the same bytes (entries sorted,
 # time stamps from the commit time).
-# $env:MSPICE_STUDIO_PACKAGE_BINARY = <path>: use this binary instead of building (tests).
+# $env:LOHUWIKA_STUDIO_PACKAGE_BINARY = <path>: use this binary instead of building (tests).
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -34,25 +34,25 @@ foreach ($tag in @(git tag --points-at HEAD)) {
 $epoch = [long](git log -1 --format=%ct)
 $time = [DateTimeOffset]::FromUnixTimeSeconds($epoch)
 
-$binary = $env:MSPICE_STUDIO_PACKAGE_BINARY
+$binary = $env:LOHUWIKA_STUDIO_PACKAGE_BINARY
 if (-not $binary) {
     $old = $env:RUSTFLAGS
     # Paths remapped (sources, cargo registry): no local paths of the build machine in
     # the binary (release profile keeps line tables for backtraces).
     $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
-    $env:RUSTFLAGS = "$old --remap-path-prefix=$cargoHome=cargo --remap-path-prefix=$root=mspice-studio".Trim()
-    cargo build --release --locked -p mspice-studio
+    $env:RUSTFLAGS = "$old --remap-path-prefix=$cargoHome=cargo --remap-path-prefix=$root=lohuwika-studio".Trim()
+    cargo build --release --locked -p lohuwika-studio
     $build = $LASTEXITCODE
     $env:RUSTFLAGS = $old
     if ($build -ne 0) { Fail 'cargo build failed' }
-    $binary = 'target\release\mspice-studio.exe'
+    $binary = 'target\release\lohuwika-studio.exe'
 }
 if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) { Fail "binary $binary not found" }
 
-$name = "mspice-studio-$version-x86_64-pc-windows-msvc"
+$name = "lohuwika-studio-$version-x86_64-pc-windows-msvc"
 $asset = "$name.zip"
 # Entry name (forward slashes) -> source file.
-$files = @{ "$name/mspice-studio.exe" = (Resolve-Path -LiteralPath $binary).Path }
+$files = @{ "$name/lohuwika-studio.exe" = (Resolve-Path -LiteralPath $binary).Path }
 foreach ($f in 'LICENSE', 'THIRD_PARTY.md', 'README.md', 'CHANGELOG.md') {
     if (Test-Path -LiteralPath $f -PathType Leaf) { $files["$name/$f"] = Join-Path $root $f }
     else { Fail "$f missing" }
@@ -60,7 +60,7 @@ foreach ($f in 'LICENSE', 'THIRD_PARTY.md', 'README.md', 'CHANGELOG.md') {
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$work = Join-Path ([IO.Path]::GetTempPath()) ("mspice-studio-package-" + [Guid]::NewGuid())
+$work = Join-Path ([IO.Path]::GetTempPath()) ("lohuwika-studio-package-" + [Guid]::NewGuid())
 New-Item -ItemType Directory $work | Out-Null
 try {
     $zipPath = Join-Path $work $asset

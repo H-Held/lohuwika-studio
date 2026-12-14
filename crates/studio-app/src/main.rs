@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Desktop application of MSpice Studio.
+//! Desktop application of LoHuWiKa Studio.
 
 use std::process::ExitCode;
 
-use mspice_studio::{App, NativeDialog, TITLE, error_line, print_error};
+use lohuwika_studio::{App, NativeDialog, TITLE, error_line, print_error};
 use studio_core::{CliRunner, Error, Settings, recent_file, settings_file};
 
 fn start_error(error: &dyn std::fmt::Display) -> String {
@@ -24,7 +24,7 @@ fn main() -> ExitCode {
         .as_deref()
         .map(Settings::load)
         .unwrap_or_default()
-        .mspice_path;
+        .lohuwika_path;
     let app = App::new(
         Box::new(NativeDialog),
         recent_file(),

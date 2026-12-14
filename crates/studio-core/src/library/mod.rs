@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Part libraries (studio#018): browse, edit, check with `mspice-libcheck`,
+//! Part libraries (studio#018): browse, edit, check with `lohuwika-libcheck`,
 //! import. Studio only reads and writes the TOML files; all format rules stay
-//! in `mspice-libcheck`.
+//! in `lohuwika-libcheck`.
 
 mod check;
 mod curve;
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use crate::{ENGINE_PROGRAM, Error};
 
 pub use check::{
-    CliChecker, Diagnostic, LIBCHECK_PROGRAM, MSPICE_BIN_ENV, PartChecker, find_libcheck,
+    CliChecker, Diagnostic, LIBCHECK_PROGRAM, LOHUWIKA_BIN_ENV, PartChecker, find_libcheck,
     parse_libcheck_json,
 };
 pub use curve::{CurvePreview, CurveRef, NEED_POINTS, curve_preview, read_curve};
@@ -27,7 +27,7 @@ pub use import::{Conflict, ImportPlan, ImportReport, Resolution, apply_import, p
 pub use live::{CHECK_DELAY, CheckJob, CheckReport, LiveCheck, place_diagnostics};
 pub use part::{ParamField, ParamKind, PartDoc, backup_path, validate_part_id};
 
-/// Manifest of a library folder (MSpice `library/library.toml`).
+/// Manifest of a library folder (LoHuWiKa `library/library.toml`).
 pub const LIBRARY_MANIFEST: &str = "library.toml";
 
 /// One part of a library, as listed in the browser.
@@ -152,7 +152,7 @@ fn manifest_patterns(dir: &Path) -> Option<Vec<String>> {
 }
 
 /// Files matching `patterns` (`*` and `?` only in the file name, as in the
-/// MSpice library). A pattern with a wildcard in a folder name matches every
+/// LoHuWiKa library). A pattern with a wildcard in a folder name matches every
 /// file below the fixed part whose name matches.
 fn files_of_patterns(dir: &Path, patterns: &[String]) -> Vec<PathBuf> {
     let mut out = Vec::new();
@@ -287,24 +287,24 @@ pub fn category_tree(parts: &[PartInfo], shown: &[usize]) -> Vec<CategoryNode> {
     convert(String::new(), root).children
 }
 
-/// Folders to search for the MSpice programs, in order: `mspice_path` (the
-/// `mspice` program or its folder), `MSPICE_BIN` (same), the folders of
+/// Folders to search for the LoHuWiKa programs, in order: `lohuwika_path` (the
+/// `lohuwika` program or its folder), `LOHUWIKA_BIN` (same), the folders of
 /// `PATH`.
-pub fn mspice_dirs(
-    mspice_path: Option<&Path>,
+pub fn lohuwika_dirs(
+    lohuwika_path: Option<&Path>,
     env: Option<&OsStr>,
     path_var: Option<&OsStr>,
 ) -> Vec<PathBuf> {
-    let mut out = explicit_dirs(mspice_path, env);
+    let mut out = explicit_dirs(lohuwika_path, env);
     out.extend(path_var.map(std::env::split_paths).into_iter().flatten());
     out
 }
 
-/// Folders given by the setting and `MSPICE_BIN`: a folder as is, a program
+/// Folders given by the setting and `LOHUWIKA_BIN`: a folder as is, a program
 /// file by its parent.
-fn explicit_dirs(mspice_path: Option<&Path>, env: Option<&OsStr>) -> Vec<PathBuf> {
+fn explicit_dirs(lohuwika_path: Option<&Path>, env: Option<&OsStr>) -> Vec<PathBuf> {
     [
-        mspice_path.map(Path::to_path_buf),
+        lohuwika_path.map(Path::to_path_buf),
         env.filter(|value| !value.is_empty()).map(PathBuf::from),
     ]
     .into_iter()
@@ -319,11 +319,11 @@ fn explicit_dirs(mspice_path: Option<&Path>, env: Option<&OsStr>) -> Vec<PathBuf
     .collect()
 }
 
-/// `library/` folder of the MSpice installation: next to the programs (release
+/// `library/` folder of the LoHuWiKa installation: next to the programs (release
 /// archive) or two levels up (`target/release` of a source checkout). `PATH`
-/// folders count only if they hold `mspice` or `mspice-libcheck`.
+/// folders count only if they hold `lohuwika` or `lohuwika-libcheck`.
 pub fn find_installed_library(
-    mspice_path: Option<&Path>,
+    lohuwika_path: Option<&Path>,
     env: Option<&OsStr>,
     path_var: Option<&OsStr>,
 ) -> Option<PathBuf> {
@@ -332,7 +332,7 @@ pub fn find_installed_library(
             .iter()
             .any(|name| dir.join(exe_name(name)).is_file())
     };
-    explicit_dirs(mspice_path, env)
+    explicit_dirs(lohuwika_path, env)
         .into_iter()
         .chain(
             path_var

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Licence boundary of studio#003 (R4): no package of the build may come only
 //! under GPL, LGPL or AGPL. `cargo deny` checks the full policy; this test

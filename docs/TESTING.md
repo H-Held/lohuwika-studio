@@ -21,14 +21,14 @@ No workspace on the branch: no code tests exist. Run the checks in `eval.md`.
 - Measure first: release build, median of 3 runs. Note the times in
   `PROGRESS.md`. A wrong class is test manipulation.
 
-## Tests with the real MSpice
+## Tests with the real LoHuWiKa
 
 `crates/studio-core/tests/library.rs` has one `#[ignore]` test against the
-real `mspice-libcheck` and `library/` (studio#018). Run by hand after an
-MSpice update:
+real `lohuwika-libcheck` and `library/` (studio#018). Run by hand after an
+LoHuWiKa update:
 
 ```sh
-MSPICE_REPO=<MSpice checkout> MSPICE_BIN=<MSpice checkout>/target/release/mspice \
+LOHUWIKA_REPO=<LoHuWiKa checkout> LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test library -- --ignored
 ```
 
@@ -40,16 +40,16 @@ harness, drawn by `SoftwareRenderer` (`crates/studio-app/src/screenshot.rs`):
 CPU only, no GPU, light theme, built-in fonts, fixed project and result names.
 
 ```sh
-MSPICE_BIN=<MSpice checkout>/target/release/mspice scripts/screenshots.sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika scripts/screenshots.sh
 ```
 
-- Runs `mspice run crates/studio-app/examples/buck-12v-to-5v.cir` (copy of
-  MSpice `examples/buck-12v-to-5v/circuit.cir`, MSpice#059) into
-  `target/screenshots/buck.csv`. Without `MSPICE_BIN` it uses an existing
+- Runs `lohuwika run crates/studio-app/examples/buck-12v-to-5v.cir` (copy of
+  LoHuWiKa `examples/buck-12v-to-5v/circuit.cir`, LoHuWiKa#059) into
+  `target/screenshots/buck.csv`. Without `LOHUWIKA_BIN` it uses an existing
   result; none: `screenshot: run the buck example first (<path> missing)`.
 - Renders twice; the files must be byte-identical (`--check`: only this).
   Then copies to `docs/img`.
 - `crates/studio-app/tests/images.rs` checks sizes, at most 500 KB per PNG,
   README links and alt texts (no GPU, fast).
-- Pictures change with the MSpice result and the GUI: run again after GUI
+- Pictures change with the LoHuWiKa result and the GUI: run again after GUI
   changes and commit the new pictures.

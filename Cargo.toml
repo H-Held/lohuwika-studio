@@ -7,7 +7,7 @@ version = "0.0.0"
 edition = "2024"
 rust-version = "1.95"
 license-file = "LICENSE"
-repository = "https://github.com/H-Held/mspice-studio"
+repository = "https://github.com/H-Held/lohuwika-studio"
 publish = false
 
 [workspace.lints.rust]

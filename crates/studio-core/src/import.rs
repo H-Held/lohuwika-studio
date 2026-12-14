@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Import buttons (studio#003): copy KiCad files, libraries and simulation
 //! cases into the project folders.
@@ -108,8 +108,8 @@ pub enum FileKind {
     SpiceLibrary,
     /// `.cir`, `.sp`, `.net`, `.spice` through the case button.
     SpiceCase,
-    /// `*.mspice.toml` through the case button.
-    MspiceCase,
+    /// `*.lohuwika.toml` through the case button.
+    LoHuWiKaCase,
 }
 
 impl FileKind {
@@ -118,7 +118,7 @@ impl FileKind {
         match self {
             Self::Kicad(_) => "kicad",
             Self::LibraryFolder | Self::SpiceLibrary => "libraries",
-            Self::SpiceCase | Self::MspiceCase => "cases",
+            Self::SpiceCase | Self::LoHuWiKaCase => "cases",
         }
     }
 }
@@ -127,10 +127,10 @@ impl fmt::Display for FileKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Kicad(kind) => kind.fmt(f),
-            Self::LibraryFolder => f.write_str("MSpice library"),
+            Self::LibraryFolder => f.write_str("LoHuWiKa library"),
             Self::SpiceLibrary => f.write_str("SPICE library"),
             Self::SpiceCase => f.write_str("SPICE netlist"),
-            Self::MspiceCase => f.write_str("MSpice case"),
+            Self::LoHuWiKaCase => f.write_str("LoHuWiKa case"),
         }
     }
 }
@@ -173,8 +173,8 @@ pub fn classify(path: &Path, button: ImportButton) -> Result<FileKind, Error> {
             }
         }
         ImportButton::Case => {
-            if name.ends_with(".mspice.toml") {
-                Some(FileKind::MspiceCase)
+            if name.ends_with(".lohuwika.toml") {
+                Some(FileKind::LoHuWiKaCase)
             } else if matches!(extension.as_str(), "cir" | "sp" | "net" | "spice") {
                 Some(FileKind::SpiceCase)
             } else {
@@ -283,13 +283,13 @@ fn check(kind: FileKind, path: &Path, bytes: &[u8]) -> Result<(), Error> {
     match kind {
         FileKind::Kicad(kicad) => read_kicad(kicad, bytes).map(drop).map_err(invalid),
         _ if bytes.is_empty() => Err(invalid("file is empty".to_string())),
-        FileKind::MspiceCase => {
+        FileKind::LoHuWiKaCase => {
             let text = std::str::from_utf8(bytes).map_err(|_| invalid("not text".to_string()))?;
             text.parse::<toml::Table>()
                 .map(drop)
                 .map_err(|error| invalid(error.message().trim_end().to_string()))
         }
-        // SPICE syntax is checked by MSpice when the case runs.
+        // SPICE syntax is checked by LoHuWiKa when the case runs.
         FileKind::SpiceLibrary | FileKind::SpiceCase | FileKind::LibraryFolder => Ok(()),
     }
 }
@@ -329,15 +329,15 @@ fn read_limited(path: &Path) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
-/// `name` split into stem and extension. `x.mspice.toml` keeps
-/// `.mspice.toml` as extension; `.hidden` has no extension.
+/// `name` split into stem and extension. `x.lohuwika.toml` keeps
+/// `.lohuwika.toml` as extension; `.hidden` has no extension.
 fn split_name(name: &str) -> (&str, &str) {
     let lower = name.to_lowercase();
     if lower.len() == name.len()
-        && lower.ends_with(".mspice.toml")
-        && name.len() > ".mspice.toml".len()
+        && lower.ends_with(".lohuwika.toml")
+        && name.len() > ".lohuwika.toml".len()
     {
-        return name.split_at(name.len() - ".mspice.toml".len());
+        return name.split_at(name.len() - ".lohuwika.toml".len());
     }
     match name.rfind('.') {
         Some(index) if index > 0 => name.split_at(index),
@@ -503,9 +503,9 @@ mod tests {
     #[test]
     fn split_names() {
         assert_eq!(split_name("a.kicad_sch"), ("a", ".kicad_sch"));
-        assert_eq!(split_name("amp.mspice.toml"), ("amp", ".mspice.toml"));
-        assert_eq!(split_name("AMP.MSPICE.TOML"), ("AMP", ".MSPICE.TOML"));
-        assert_eq!(split_name(".mspice.toml"), (".mspice", ".toml"));
+        assert_eq!(split_name("amp.lohuwika.toml"), ("amp", ".lohuwika.toml"));
+        assert_eq!(split_name("AMP.LOHUWIKA.TOML"), ("AMP", ".LOHUWIKA.TOML"));
+        assert_eq!(split_name(".lohuwika.toml"), (".lohuwika", ".toml"));
         assert_eq!(split_name("lib"), ("lib", ""));
         assert_eq!(split_name(".hidden"), (".hidden", ""));
     }

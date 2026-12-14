@@ -9,7 +9,7 @@
 - Branch: ticket/008-waveform-viewer
 - Merge into: dev
 - Needs: studio#004 (runner and result files on `dev`)
-- Related: studio#010 (pin rows in the same view), studio#014, MSpice#055
+- Related: studio#010 (pin rows in the same view), studio#014, LoHuWiKa#055
 - Decision: none
 - Version impact: Y
 
@@ -20,7 +20,7 @@ oscilloscope view with zoom, cursors and signal selection.
 
 ## Requirements
 
-- R1: After a run (or via "Open result"), the result CSV of `mspice run` is
+- R1: After a run (or via "Open result"), the result CSV of `lohuwika run` is
   read and shown; signal list with checkboxes, first 4 node voltages on by default.
 - R2: Plot with time axis and units, one or more stacked panes, zoom by wheel
   and box, pan by drag, "fit all".

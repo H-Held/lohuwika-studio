@@ -9,7 +9,7 @@
 - Branch: ticket/013-screenshots
 - Merge into: dev
 - Needs: studio#008 (waveform view on `dev`); studio#015 (editor on `dev`)
-- Related: studio#011 (adds `esp32-demo.png` with release 0.2.0), MSpice#073 (website uses the images), MSpice#059
+- Related: studio#011 (adds `esp32-demo.png` with release 0.2.0), LoHuWiKa#073 (website uses the images), LoHuWiKa#059
 - Decision: none
 - Version impact: Z
 
@@ -21,15 +21,15 @@ GitHub pages of all repositories and the website show what the product does.
 
 - R1: Screenshot script (kittest snapshot or `--screenshot <file>` option of
   the app in test builds) produces `docs/img/`: `waveform.png` (buck
-  example of MSpice#059, or an own netlist if 059 is not merged),
+  example of LoHuWiKa#059, or an own netlist if 059 is not merged),
   `editor.png`, `about.png`. Size 1600 × 1000. `esp32-demo.png` comes later
   with studio#011 (release 0.2.0).
 - R2: Script runs in CI-like way: same inputs give same pictures (fixed
   window size, fixed theme, fixed fonts).
 - R3: Studio `README.md`: pictures at the top with alt text.
 - R4: Social preview image `docs/img/social-preview.png`, 1280 × 640, product
-  name and one screenshot. Copies for MSpice, emu, eda go into MSpice#073
-  `site/img/` (same ticket owner copies them there by PR on MSpice `dev`, or
+  name and one screenshot. Copies for LoHuWiKa, emu, eda go into LoHuWiKa#073
+  `site/img/` (same ticket owner copies them there by PR on LoHuWiKa `dev`, or
   hands them to Henry).
 - R5: PNG files ≤ 500 KB each.
 

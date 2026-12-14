@@ -35,7 +35,7 @@ cannot be found in R1, record "not reproduced" with the run count and close.
 - R2: Product bug: fixed, with a test that fails before the fix. Test timing:
   test waits for "Saved" with a time limit (as `wait_for`), recorded as test
   change if an expectation or limit changes.
-- R3: 200 runs of `cargo test --release --locked -p mspice-studio --test library` pass.
+- R3: 200 runs of `cargo test --release --locked -p lohuwika-studio --test library` pass.
 
 ## Edge cases and errors
 

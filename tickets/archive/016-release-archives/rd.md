@@ -1,7 +1,7 @@
 # 016 - Release archives of Studio with checksums
 
 - Status: done
-- Difficulty: easy (same pattern as MSpice#077)
+- Difficulty: easy (same pattern as LoHuWiKa#077)
 - Task: none
 - Requested by: Henry
 - Locked by: none
@@ -9,7 +9,7 @@
 - Branch: ticket/016-release-archives
 - Merge into: dev
 - Needs: none
-- Related: MSpice#077 (same scripts and rules; copy its pattern if merged first), MSpice#073
+- Related: LoHuWiKa#077 (same scripts and rules; copy its pattern if merged first), LoHuWiKa#073
 - Decision: none
 - Version impact: Z
 
@@ -20,11 +20,11 @@
 ## Requirements
 
 - R1: `scripts/package.sh` / `scripts/package.ps1`: archive
-  `dist/mspice-studio-<version>-<target>.tar.gz|zip` with the app binary,
+  `dist/lohuwika-studio-<version>-<target>.tar.gz|zip` with the app binary,
   `LICENSE`, `THIRD_PARTY.md`, `README.md`, `CHANGELOG.md`.
-- R2: `dist/SHA256SUMS` as MSpice#077 R2.
-- R3: Byte-identical archives from the same commit (as MSpice#077 R3).
-- R4: README: Studio needs MSpice (link to its download); where to set its path.
+- R2: `dist/SHA256SUMS` as LoHuWiKa#077 R2.
+- R3: Byte-identical archives from the same commit (as LoHuWiKa#077 R3).
+- R4: README: Studio needs LoHuWiKa (link to its download); where to set its path.
 
 ## Edge cases and errors
 
@@ -40,4 +40,4 @@
 
 ## Decisions and assumptions
 
-- 2026-12-09: Same script names and rules as MSpice#077 (assumed).
+- 2026-12-09: Same script names and rules as LoHuWiKa#077 (assumed).

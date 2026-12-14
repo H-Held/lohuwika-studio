@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Test helper only (studio#018): stands in for
-//! `mspice-libcheck check --format=json <file>` to test process handling and
+//! `lohuwika-libcheck check --format=json <file>` to test process handling and
 //! the report. Lines of the checked file say what to do:
 //!
 //! - `default = -<number>`: error `E0033` at that line.
@@ -10,7 +10,7 @@
 //! - `# fake: garbage`: print text that is no JSON, exit 0.
 //! - `# fake: exit <code> <text>`: write `<text>` to stderr, exit `<code>`.
 //!
-//! The real rules are checked by the real `mspice-libcheck`.
+//! The real rules are checked by the real `lohuwika-libcheck`.
 
 use std::fs;
 use std::io::Write as _;
@@ -51,7 +51,7 @@ fn main() -> ExitCode {
     }
     let errors = items.iter().filter(|i| i.contains("\"error\"")).count();
     println!(
-        "{{\n  \"schema\": \"mspice-libcheck-diagnostics/1\",\n  \"diagnostics\": [{}],\n  \"summary\": {{\"files\": 1, \"errors\": {errors}, \"warnings\": {}}}\n}}",
+        "{{\n  \"schema\": \"lohuwika-libcheck-diagnostics/1\",\n  \"diagnostics\": [{}],\n  \"summary\": {{\"files\": 1, \"errors\": {errors}, \"warnings\": {}}}\n}}",
         items.join(",\n"),
         items.len() - errors
     );
@@ -64,7 +64,7 @@ fn main() -> ExitCode {
 
 fn item(code: &str, severity: &str, message: &str, line: usize) -> String {
     format!(
-        "{{\"code\": \"{code}\", \"severity\": \"{severity}\", \"message\": \"{message}\", \"file\": \"x\", \"line\": {line}, \"column\": 1, \"length\": 1, \"hint\": \"\", \"explain\": \"mspice-libcheck explain {code}\"}}"
+        "{{\"code\": \"{code}\", \"severity\": \"{severity}\", \"message\": \"{message}\", \"file\": \"x\", \"line\": {line}, \"column\": 1, \"length\": 1, \"hint\": \"\", \"explain\": \"lohuwika-libcheck explain {code}\"}}"
     )
 }
 

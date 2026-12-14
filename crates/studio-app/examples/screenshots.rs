@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Pictures for `docs/img` (studio#013): the real app in an `egui_kittest`
 //! harness, drawn by the software renderer (`SoftwareRenderer`, no GPU).
@@ -8,7 +8,7 @@
 //!
 //! `screenshots <result.csv> <out dir> [<width>x<height>]`
 //!
-//! `<result.csv>`: `mspice run` result of `buck-12v-to-5v.cir` (next to this
+//! `<result.csv>`: `lohuwika run` result of `buck-12v-to-5v.cir` (next to this
 //! file). Run by `scripts/screenshots.sh`.
 
 use std::fs;
@@ -19,10 +19,10 @@ use std::sync::{Arc, Mutex};
 use eframe::egui::{self, TexturesDelta, Vec2, accesskit::Role};
 use egui_kittest::kittest::Queryable as _;
 use egui_kittest::{Harness, TestRenderer};
-use mspice_studio::{App, CURSOR_LABELS, NAME_LABEL, SoftwareRenderer, image_bytes, print_error};
+use lohuwika_studio::{App, CURSOR_LABELS, NAME_LABEL, SoftwareRenderer, image_bytes, print_error};
 use studio_core::{Error, FolderDialog, RunEvent, RunHandle, RunRequest, Runner, write_png};
 
-/// Netlist of the case: MSpice `examples/buck-12v-to-5v/circuit.cir` (MSpice#059).
+/// Netlist of the case: LoHuWiKa `examples/buck-12v-to-5v/circuit.cir` (LoHuWiKa#059).
 const NETLIST: &str = include_str!("buck-12v-to-5v.cir");
 const CASE_FILE: &str = "buck-12v-to-5v.cir";
 /// Fixed result name: a real run would put the start time here.
@@ -280,7 +280,7 @@ fn social_preview(shot: &Picture) -> Result<Picture, String> {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);
                 ui.label(
-                    egui::RichText::new("MSpice Studio")
+                    egui::RichText::new("LoHuWiKa Studio")
                         .size(56.0)
                         .strong()
                         .color(egui::Color32::WHITE),
