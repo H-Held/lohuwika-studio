@@ -1,6 +1,6 @@
 # 026 - Run panel keeps the old project's case after opening another project
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (state reset in the app, GUI tests with the fake runner)
 - Task: none
 - Requested by: Henry (found by cleanup studio#024)
