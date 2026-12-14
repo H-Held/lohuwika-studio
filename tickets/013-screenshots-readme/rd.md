@@ -1,6 +1,6 @@
 # 013 - Screenshots, README pictures and social preview images
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (scripted screenshots, README edits)
 - Task: none
 - Requested by: Henry
