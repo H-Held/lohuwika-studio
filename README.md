@@ -4,6 +4,12 @@ Graphical front end for the [MSpice](https://github.com/H-Held/MSpice)
 circuit simulator: run simulations, inspect waveforms in an oscilloscope view,
 edit and validate library parts, run project tests.
 
+![MSpice Studio with a finished run of a 12 V to 5 V buck converter: project and result list, netlist editor, waveform viewer with output voltage, inductor current and two cursors](docs/img/waveform.png)
+
+![Netlist editor of MSpice Studio: buck converter netlist with line numbers and SPICE colours for comments, directives, elements and values](docs/img/editor.png)
+
+Pictures: `scripts/screenshots.sh`, see [docs/TESTING.md](docs/TESTING.md#pictures-in-docsimg).
+
 > Status: early. Projects, and runs of a case with the `mspice` program
 > (Run, Stop, result list), see [crates/](crates/README.md). Waveform
 > viewer: [docs/WAVEFORMS.md](docs/WAVEFORMS.md). See [docs/PLAN.md](docs/PLAN.md).
