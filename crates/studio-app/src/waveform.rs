@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use studio_core::{
     Error, FileChooser, NO_DATA, RESULT_EXTENSION, TimeView, Waveform, format_value, nice_ticks,
-    read_result, si_label, with_unit, write_png,
+    read_result, si_label, si_value, with_unit, write_png,
 };
 
 use crate::error_label;
@@ -120,6 +120,8 @@ pub struct WaveformPanel {
     /// Result of the last finished run that was opened.
     run_result: Option<PathBuf>,
     plot_rect: Option<Rect>,
+    /// Time axis labels of the last frame: text and rectangle.
+    time_labels: Vec<(String, Rect)>,
     /// Export waiting for its screenshot: target file and view rectangle.
     pending: Option<(PathBuf, Rect)>,
     shot: Shot,
@@ -142,6 +144,7 @@ impl Default for WaveformPanel {
             save: Box::new(NativeSaveDialog),
             run_result: None,
             plot_rect: None,
+            time_labels: Vec::new(),
             pending: None,
             shot: Shot::default(),
             export_error: None,
@@ -259,6 +262,11 @@ impl WaveformPanel {
         self.plot_rect
     }
 
+    /// Time axis labels of the last frame: text and rectangle on screen.
+    pub fn time_axis_labels(&self) -> &[(String, Rect)] {
+        &self.time_labels
+    }
+
     /// Area of the traces inside the view: the view without axis labels.
     pub fn data_rect(&self) -> Option<Rect> {
         self.plot_rect.map(data_area)
@@ -308,7 +316,7 @@ impl WaveformPanel {
                 "1/Δt = {}",
                 delta
                     .filter(|d| *d != 0.0)
-                    .map_or_else(|| NO_VALUE.to_string(), |d| with_unit(1.0 / d, freq_unit))
+                    .map_or_else(|| NO_VALUE.to_string(), |d| si_value(1.0 / d, freq_unit))
             ),
         ]
     }
@@ -377,24 +385,39 @@ impl WaveformPanel {
             ui.label(NO_DATA);
             return;
         }
+        // Signals left, cursors right of the plot: in one column the cursor
+        // table was cut off at 1000 px window height (studio#028).
         egui::Panel::left("waveform_signals")
             .resizable(true)
-            .default_size(240.0)
+            .default_size(160.0)
             .show(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| self.side(ui));
+                egui::ScrollArea::vertical()
+                    .id_salt("waveform_signals")
+                    .show(ui, |ui| self.signals(ui));
+            });
+        egui::Panel::right("waveform_cursors")
+            .resizable(true)
+            .default_size(260.0)
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("waveform_cursors")
+                    .show(ui, |ui| self.cursors(ui));
             });
         egui::CentralPanel::default().show(ui, |ui| self.plot(ui));
     }
 
-    /// Signal list, cursor fields and readout.
-    fn side(&mut self, ui: &mut egui::Ui) {
+    /// Signal checkboxes.
+    fn signals(&mut self, ui: &mut egui::Ui) {
         let Some(wave) = &self.wave else {
             return;
         };
         for (signal, on) in wave.signals.iter().zip(self.shown.iter_mut()) {
             ui.checkbox(on, &signal.name);
         }
-        ui.separator();
+    }
+
+    /// Cursor fields, Δt, 1/Δt and the readout table.
+    fn cursors(&mut self, ui: &mut egui::Ui) {
         for (c, label) in CURSOR_LABELS.iter().enumerate() {
             let Some(view) = self.view.as_mut() else {
                 return;
@@ -439,6 +462,7 @@ impl WaveformPanel {
         let (rect, response) =
             ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
         self.plot_rect = Some(rect);
+        self.time_labels.clear();
         let data = data_area(rect);
         if let (Some(wave), Some(view)) = (&self.wave, self.view.as_mut()) {
             interact(ui, &response, data, wave, view, &mut self.box_start);
@@ -458,7 +482,7 @@ impl WaveformPanel {
             );
             return;
         }
-        draw_panes(ui, &painter, data, wave, view, &panes);
+        self.time_labels = draw_panes(ui, &painter, data, wave, view, &panes);
         // Cursors over all panes.
         for (c, color) in CURSOR_COLORS.iter().enumerate() {
             if let Some(t) = view.cursor(c) {
@@ -780,7 +804,7 @@ fn draw_panes(
     wave: &Waveform,
     view: &TimeView,
     panes: &[Vec<usize>],
-) {
+) -> Vec<(String, Rect)> {
     let visuals = ui.visuals();
     let text_color = visuals.text_color();
     let grid = visuals.weak_text_color().gamma_multiply(0.3);
@@ -884,14 +908,20 @@ fn draw_panes(
             }
         }
     }
+    let bounds = painter.clip_rect();
+    let mut labels = Vec::new();
     for t in &time_ticks {
-        let x = view.x_at(*t, left, width) as f32;
-        painter.text(
-            Pos2::new(x, data.bottom() + 3.0),
-            egui::Align2::CENTER_TOP,
-            si_label(*t, time_step, time_max, wave.time_unit),
-            font.clone(),
-            text_color,
-        );
+        let text = si_label(*t, time_step, time_max, wave.time_unit);
+        let galley = painter.layout_no_wrap(text.clone(), font.clone(), text_color);
+        let half = galley.size().x / 2.0;
+        // Centred under the tick, shifted inside the view at both ends
+        // (studio#028: last label was cut at the right edge).
+        let x = (view.x_at(*t, left, width) as f32)
+            .min(bounds.right() - half)
+            .max(bounds.left() + half);
+        let pos = Pos2::new(x - half, data.bottom() + 3.0);
+        labels.push((text, Rect::from_min_size(pos, galley.size())));
+        painter.galley(pos, galley, text_color);
     }
+    labels
 }

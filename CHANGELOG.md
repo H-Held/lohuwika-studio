@@ -51,6 +51,15 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   next to the `mspice_path` of File > Settings first, then `MSPICE_BIN`, then
   `PATH`; after Save in the settings the next opened part uses the new path
   (studio#025). (Z)
+- Run panel: opening or creating another project stops a running run and
+  clears the selected case; "Run" waits for a case of the new project. A
+  failed open (`STU012`, `STU013`) shows its error in the project view; the
+  open project, its case and run stay (studio#026). (Z)
+- Waveform panel: cursor fields and value table in their own column right of
+  the plot (table was cut off at 1000 px window height); last time axis label
+  shifted inside the view; `1/Δt` with 4 significant digits and SI prefix
+  (`666.7 Hz`, `1.500 kHz`); the result of a running run is listed only when
+  the run has ended (studio#028). (Z)
 - Part editor: a Save click was lost when a check result arrived just before
   it (status line moved the button). Save and Close now sit at the top of the
   editor; library GUI tests wait for the save result (studio#027). (Z)

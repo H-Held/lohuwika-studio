@@ -323,6 +323,8 @@ pub struct RunControl {
     runner: Box<dyn Runner>,
     state: RunEvent,
     case: Option<PathBuf>,
+    /// Result file the runner reserved for the current or last run.
+    result: Option<PathBuf>,
     error: Option<Error>,
 }
 
@@ -332,6 +334,7 @@ impl RunControl {
             runner,
             state: RunEvent::Idle,
             case: None,
+            result: None,
             error: None,
         }
     }
@@ -349,6 +352,7 @@ impl RunControl {
         }) {
             Ok(handle) => {
                 self.case = Some(handle.case);
+                self.result = Some(handle.result);
                 self.state = RunEvent::Running;
                 self.error = None;
             }
@@ -382,6 +386,13 @@ impl RunControl {
     /// Case of the current or last run.
     pub fn case(&self) -> Option<&Path> {
         self.case.as_deref()
+    }
+
+    /// Result file of the run going now; `None` when no run is going. The
+    /// file exists from the start but is complete only at the end
+    /// (studio#028).
+    pub fn running_result(&self) -> Option<&Path> {
+        self.result.as_deref().filter(|_| self.is_running())
     }
 
     /// Whole standard error of the last ended run.
