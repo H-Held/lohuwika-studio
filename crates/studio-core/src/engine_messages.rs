@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Line numbers in MSpice messages (studio#015). Errors come only from
-//! MSpice; Studio reads only the line number of each standard error line,
+//! Line numbers in LoHuWiKa messages (studio#015). Errors come only from
+//! LoHuWiKa; Studio reads only the line number of each standard error line,
 //! never the netlist itself.
 //!
-//! Two forms, both written by `mspice run`:
+//! Two forms, both written by `lohuwika run`:
 //! - `<netlist>:<n>: error ...` (location of an import diagnostic)
 //! - `... line <n> ...`, for example `error E1002: .meas x: bad (line 7)`
 
 use std::path::Path;
 
-/// One line of MSpice's standard error.
+/// One line of LoHuWiKa's standard error.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LineMessage {
-    /// The line as MSpice wrote it, without the line end.
+    /// The line as LoHuWiKa wrote it, without the line end.
     pub text: String,
     /// 1-based netlist line the message names, if any.
     pub line: Option<usize>,
@@ -30,7 +30,7 @@ fn leading_number(text: &str) -> Option<(usize, &str)> {
 }
 
 /// `<n>` of a leading `<case>:<n>:`. The case is matched by its full path as
-/// Studio passes it to MSpice, or by its file name.
+/// Studio passes it to LoHuWiKa, or by its file name.
 fn location_line(message: &str, case: &Path) -> Option<usize> {
     let full = case.display().to_string();
     let name = case
@@ -72,7 +72,7 @@ pub fn line_number(message: &str, case: &Path) -> Option<usize> {
     })
 }
 
-/// Messages of MSpice's standard error `stderr` for `case`. `all`: every
+/// Messages of LoHuWiKa's standard error `stderr` for `case`. `all`: every
 /// non-empty line (failed run); else only lines that name a line (warnings
 /// of a finished run).
 pub fn line_messages(stderr: &str, case: &Path, all: bool) -> Vec<LineMessage> {

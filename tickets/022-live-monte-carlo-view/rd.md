@@ -8,8 +8,8 @@
 - Base: dev
 - Branch: ticket/022-live-monte-carlo-view
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`), MSpice#112 (live stream on MSpice `dev`)
-- Related: MSpice#113 (live while placing), studio#021 (report view)
+- Needs: studio#004 (runner on `dev`), LoHuWiKa#112 (live stream on LoHuWiKa `dev`)
+- Related: LoHuWiKa#113 (live while placing), studio#021 (report view)
 - Decision: none
 - Version impact: Y
 
@@ -21,7 +21,7 @@ layout check results while placing, inside Studio.
 ## Requirements
 
 - R1: Panel "Live": start a Monte Carlo run (`--mc <n> --live tcp:...`) or
-  attach to a running `mspice live` stream (MSpice#113).
+  attach to a running `lohuwika live` stream (LoHuWiKa#113).
 - R2: Per measurement a histogram (20 bins), min/max/mean/σ, yield as a
   number and bar, list of the 10 worst runs; click on a run opens its
   waveform (studio#008 when present).

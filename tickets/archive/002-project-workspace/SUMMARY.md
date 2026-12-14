@@ -17,7 +17,7 @@
 | 2026-12-07 | `STU012` with reason = base text + ` : <reason>`, also for a broken file | rd text taken literally |
 | 2026-12-07 | Name: Unicode letters and digits (`char::is_alphanumeric`); reserved names case-insensitive | rd says "letters, digits" |
 | 2026-12-07 | Existing path that is a file: `STU011` | it is not an empty folder |
-| 2026-12-07 | Recent file `<config>/mspice-studio/studio-recent.toml`, key `projects`; config folder from `APPDATA` / `~/Library/Application Support` / `XDG_CONFIG_HOME` or `~/.config` | no `dirs` crate (would add `option-ext`, MPL-2.0) |
+| 2026-12-07 | Recent file `<config>/lohuwika-studio/studio-recent.toml`, key `projects`; config folder from `APPDATA` / `~/Library/Application Support` / `XDG_CONFIG_HOME` or `~/.config` | no `dirs` crate (would add `option-ext`, MPL-2.0) |
 | 2026-12-07 | "New project": folder dialog first, then a modal for the name | cancel in the dialog changes nothing (C15) |
 | 2026-12-07 | Flow logic in `studio_core::Workspace`, trait `FolderDialog` in `studio-core`; `studio-app` has a `lib.rs` | R7, GUI tests need `App` |
 | 2026-12-07 | `rfd` 0.18.0 with default features (XDG portal on Linux, no GTK) | MIT, no LGPL |

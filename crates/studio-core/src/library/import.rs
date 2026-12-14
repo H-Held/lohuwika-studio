@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Import parts from another folder into a library. Same id in both: the user
 //! chooses keep, replace or rename. Nothing is overwritten without a backup.

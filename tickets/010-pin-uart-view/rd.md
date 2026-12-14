@@ -9,7 +9,7 @@
 - Branch: ticket/010-pin-uart-view
 - Merge into: dev
 - Needs: studio#008 (waveform view on `dev`); studio#009 (events file per run)
-- Related: MSpice#057 R7 (events format)
+- Related: LoHuWiKa#057 R7 (events format)
 - Decision: none
 - Version impact: Y
 
@@ -20,7 +20,7 @@ analog curves, UART text with time stamps.
 
 ## Requirements
 
-- R1: Events file (MSpice#057 R7) read after the run; one digital row per pin
+- R1: Events file (LoHuWiKa#057 R7) read after the run; one digital row per pin
   (high/low with edges) in the waveform view, sharing its time axis and cursors.
 - R2: UART console pane: received and sent bytes as text, each line with time
   of its first byte; non-printable bytes as `\xNN`. Toggle hex view.
@@ -38,7 +38,7 @@ analog curves, UART text with time stamps.
 
 ## Out of scope
 
-- Sending UART input from the console during a run (needs live session, MSpice#074).
+- Sending UART input from the console during a run (needs live session, LoHuWiKa#074).
 
 ## Decisions and assumptions
 

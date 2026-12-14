@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! A part file open in the editor. Edits change only the values in the TOML
 //! document; layout, comments and field order stay as in the file.
@@ -64,7 +64,7 @@ pub fn backup_path(file: &Path) -> PathBuf {
 }
 
 /// Part ids and parameter names: a lowercase letter, then lowercase letters,
-/// digits or `_` (MSpice `lower_name`).
+/// digits or `_` (LoHuWiKa `lower_name`).
 pub fn validate_part_id(id: &str) -> Result<(), Error> {
     let mut chars = id.chars();
     let ok = chars.next().is_some_and(|c| c.is_ascii_lowercase())

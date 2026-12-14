@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! GUI tests of the test runner view (studio#019). The engine is an
 //! in-process fake: process handling is tested in `studio-core`
@@ -18,7 +18,7 @@ use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mspice_studio::{
+use lohuwika_studio::{
     App, FOCUS_SPAN, NAME_LABEL, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON,
     TESTS_HEADING, duration_text,
 };
@@ -154,7 +154,7 @@ fn crash(code: i32) -> TestEnd {
     TestEnd {
         exit_code: Some(code),
         stdout: String::new(),
-        stderr: "mspice: test start\nthread 'main' panicked at solver.rs:7\n".to_string(),
+        stderr: "lohuwika: test start\nthread 'main' panicked at solver.rs:7\n".to_string(),
         stopped: false,
         elapsed: Duration::from_millis(20),
     }
@@ -168,7 +168,7 @@ struct Setup {
 }
 
 /// Project "Tst" with `tests` (`(name, expect probes)`) in
-/// `tst.mspice.toml` (none: no file) and `threads`; Tests panel opened.
+/// `tst.lohuwika.toml` (none: no file) and `threads`; Tests panel opened.
 fn setup(tests: Option<&[&str]>, threads: Option<&str>) -> Setup {
     let parent = tempfile::tempdir().unwrap();
     let calls = Arc::new(Mutex::new(Calls::default()));
@@ -203,7 +203,7 @@ fn setup(tests: Option<&[&str]>, threads: Option<&str>) -> Setup {
                 "\n[[tests]]\nname = \"{name}\"\nexpect = [{{ probe = \"v(out)\", at = \"0.5 ms\", max = \"2 V\" }}, {{ probe = \"v(in)\", over = \"0..1 ms\", min = \"4 V\" }}]\n"
             ));
         }
-        fs::write(project.join("tst.mspice.toml"), text).unwrap();
+        fs::write(project.join("tst.lohuwika.toml"), text).unwrap();
     }
     if let Some(line) = threads {
         let file = project.join("studio-project.toml");
@@ -320,7 +320,7 @@ fn no_tests_text() {
 #[test]
 fn bad_tests_file_stu190() {
     let mut s = setup(None, None);
-    let file = s.project.join("tst.mspice.toml");
+    let file = s.project.join("tst.lohuwika.toml");
     fs::write(&file, "[[tests]]\nmax = 1\n").unwrap();
     click(&mut s.harness, TESTS_BUTTON);
     click(&mut s.harness, TESTS_BUTTON);
@@ -392,7 +392,7 @@ fn click_failing_row_opens_waveform() {
     );
     let field = s
         .harness
-        .get_by_role_and_label(Role::TextInput, mspice_studio::CURSOR_LABELS[0]);
+        .get_by_role_and_label(Role::TextInput, lohuwika_studio::CURSOR_LABELS[0]);
     assert_eq!(field.value().as_deref(), Some("0.0005"));
 }
 

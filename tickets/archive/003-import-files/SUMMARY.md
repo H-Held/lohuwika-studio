@@ -22,10 +22,10 @@
 | 2026-12-11 | `FileChooser` as own trait, `App::with_file_chooser`; `App::new` unchanged with native chooser | R8; keeps all existing tests and the `App::new` API |
 | 2026-12-11 | `library.toml` chosen, or a folder with one: the whole folder is copied to `libraries/<folder>` (clash: `<folder> (2)`) | R1 "a folder that contains one"; a library is its folder with curves and parts. 018's part import (keep/replace/rename into a library) stays separate: different job |
 | 2026-12-11 | Library folder: total limit 256 MiB (`STU022` with the folder path); folder containing the project rejected (`STU021` `folder contains the project`); depth limit 32 | Copying into itself never ends; links followed (R7), so a depth limit stops link loops |
-| 2026-12-11 | Content checks: KiCad by own reader; `*.mspice.toml` must be non-empty TOML; SPICE files only non-empty | Ticket: no SPICE parsing (MSpice does it); SPICE files may be Latin-1, so no UTF-8 check |
+| 2026-12-11 | Content checks: KiCad by own reader; `*.lohuwika.toml` must be non-empty TOML; SPICE files only non-empty | Ticket: no SPICE parsing (LoHuWiKa does it); SPICE files may be Latin-1, so no UTF-8 check |
 | 2026-12-11 | Extra reasons: `unterminated string at line <n>`, `.kicad_pro` `invalid JSON: ...` / `expected a JSON object`; unbalanced: line of the innermost open list, or of the extra `)` | Needed for complete checks; same `STU021` form |
 | 2026-12-11 | Reader treats `\` escapes in strings and a UTF-8 BOM; title only from `(title_block (title ...))` of the top list | Minimal per R3; sheets not read |
-| 2026-12-11 | `*.mspice.toml` keeps `.mspice.toml` as extension on clash (`amp (2).mspice.toml`) | Name must still end in `.mspice.toml` to be a case |
+| 2026-12-11 | `*.lohuwika.toml` keeps `.lohuwika.toml` as extension on clash (`amp (2).lohuwika.toml`) | Name must still end in `.lohuwika.toml` to be a case |
 | 2026-12-11 | Results accumulate per open project (max 100), cleared on project change | C16 wants three imports in one view |
 | 2026-12-11 | Writes use `create_new`; on write error only our new file/folder is removed | Never overwrite (R2), no half files |
 | 2026-12-11 | Licence test: package flagged when every `OR` choice contains GPL (also `AND GPL`, old `/` form) | Current tree has `r-efi` and `self_cell` dual-licensed with GPL options; deny.toml allows them via the other licence. `cargo deny` stays the full check |
@@ -47,7 +47,7 @@
 | C1-C4, C13, C14: `cargo test -p studio-core --release --locked --test import` | 21 passed |
 | C5, C6: `... --test kicad_sexpr` | 6 passed |
 | C8: `... --test licence` | 3 passed (real tree clean, injected GPL/LGPL/AGPL found) |
-| C9-C12, C15, C17: `cargo test -p mspice-studio --release --locked --test gui` | 15 passed |
+| C9-C12, C15, C17: `cargo test -p lohuwika-studio --release --locked --test gui` | 15 passed |
 | C7: `cargo deny --locked check` | advisories ok, bans ok, licenses ok, sources ok |
 | C16 (manual): local kittest render with wgpu (not committed), hand-made `.kicad_sch`, `library.toml` folder, `.cir` | 3 lines `imported`, tree `libraries/mylib`, `kicad/fan.kicad_sch` with note and disabled Run, `cases/amp.cir`; 1.6 s |
 

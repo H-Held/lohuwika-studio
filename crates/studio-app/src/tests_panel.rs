@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! "Tests" panel (studio#019): the `[[tests]]` of the project, Run all, Run
 //! selected, Stop, results table; a click on a failing row opens the
@@ -56,7 +56,7 @@ impl TestsPanel {
         self.selected.clear();
     }
 
-    pub fn set_mspice_path(&mut self, path: Option<std::path::PathBuf>) {
+    pub fn set_lohuwika_path(&mut self, path: Option<std::path::PathBuf>) {
         self.session.set_engine_setting(path);
     }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Own minimal KiCad reader (studio#003). Inputs are written by hand for this
 //! ticket; no KiCad test file is copied.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! GUI tests of the library panel and part editor (studio#018).
 
@@ -12,10 +12,10 @@ use std::time::{Duration, Instant};
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mspice_studio::{App, ENGINE_LABEL, FOLDER_LABEL, LIBRARY_BUTTON, SEARCH_LABEL};
+use lohuwika_studio::{App, ENGINE_LABEL, FOLDER_LABEL, LIBRARY_BUTTON, SEARCH_LABEL};
 use studio_core::{
     CliChecker, CliRunner, Diagnostic, Error, FolderDialog, LIBCHECK_PROGRAM, LIBRARY_MANIFEST,
-    MSPICE_BIN_ENV, PartChecker, Settings, backup_path, find_installed_library, find_libcheck,
+    LOHUWIKA_BIN_ENV, PartChecker, Settings, backup_path, find_installed_library, find_libcheck,
 };
 
 const RESISTOR: &str = r#"format_version = "0.1"
@@ -122,7 +122,7 @@ impl FolderDialog for FakeDialog {
     }
 }
 
-/// Gives `E0033` for every line `default = -...`, like `mspice-libcheck`.
+/// Gives `E0033` for every line `default = -...`, like `lohuwika-libcheck`.
 struct FakeChecker;
 
 impl PartChecker for FakeChecker {
@@ -324,7 +324,7 @@ fn part_editor_form_has_one_field_per_parameter() {
     );
     wait_for(
         &mut harness,
-        "mspice-libcheck: no findings",
+        "lohuwika-libcheck: no findings",
         Duration::from_secs(5),
     );
 }
@@ -338,7 +338,7 @@ fn part_editor_shows_finding_at_field_within_one_second() {
     open_part(&mut harness, "generic_resistor");
     wait_for(
         &mut harness,
-        "mspice-libcheck: no findings",
+        "lohuwika-libcheck: no findings",
         Duration::from_secs(5),
     );
 
@@ -354,7 +354,7 @@ fn part_editor_shows_finding_at_field_within_one_second() {
         "{:?}",
         start.elapsed()
     );
-    harness.get_by_label("mspice-libcheck: 1 findings");
+    harness.get_by_label("lohuwika-libcheck: 1 findings");
     assert!(harness.query_by_label("Other findings").is_none());
 }
 
@@ -368,7 +368,7 @@ fn part_editor_errors_without_libcheck() {
     open_part(&mut harness, "generic_resistor");
     wait_for(
         &mut harness,
-        "error STU181: mspice-libcheck not found; set mspice_path in File > Settings",
+        "error STU181: lohuwika-libcheck not found; set lohuwika_path in File > Settings",
         Duration::from_secs(5),
     );
     // The form stays usable.
@@ -437,7 +437,7 @@ fn part_editor_save_click_while_check_finishes() {
     type_into(&mut harness, "resistance", "4.7 kOhm");
     assert!(
         harness
-            .query_by_label("mspice-libcheck: no findings")
+            .query_by_label("lohuwika-libcheck: no findings")
             .is_none()
     );
     let save = harness.get_by_role_and_label(Role::Button, "Save");
@@ -446,7 +446,7 @@ fn part_editor_save_click_while_check_finishes() {
     harness.run();
     wait_for(
         &mut harness,
-        "mspice-libcheck: no findings",
+        "lohuwika-libcheck: no findings",
         Duration::from_secs(10),
     );
     assert!(!harness.state().library().part().unwrap().is_modified());
@@ -617,11 +617,11 @@ fn import_errors_invalid_new_id() {
     assert!(!lib.join("generic_diode.toml").exists());
 }
 
-// studio#025: the `mspice_path` setting reaches the library panel.
+// studio#025: the `lohuwika_path` setting reaches the library panel.
 
 /// Text of the STU181 error, as shown at the editor.
 const NO_LIBCHECK: &str =
-    "error STU181: mspice-libcheck not found; set mspice_path in File > Settings";
+    "error STU181: lohuwika-libcheck not found; set lohuwika_path in File > Settings";
 
 /// Finding of `fake-libcheck` for `default = -1`.
 const FAKE_FINDING: &str = "E0033: `default` (-1) is outside the limits";
@@ -631,18 +631,18 @@ fn negative_resistor() -> String {
     RESISTOR.replace("default = 0", "default = -1")
 }
 
-/// Eval setup: `MSPICE_BIN` and `PATH` hold no `mspice-libcheck` and no
-/// MSpice `library/`. Otherwise the negative checks prove nothing.
+/// Eval setup: `LOHUWIKA_BIN` and `PATH` hold no `lohuwika-libcheck` and no
+/// LoHuWiKa `library/`. Otherwise the negative checks prove nothing.
 fn assert_clean_environment() {
-    let env = std::env::var_os(MSPICE_BIN_ENV);
+    let env = std::env::var_os(LOHUWIKA_BIN_ENV);
     let path = std::env::var_os("PATH");
     assert!(
         find_libcheck(None, env.as_deref(), path.as_deref()).is_err(),
-        "setup: MSPICE_BIN or PATH has a mspice-libcheck"
+        "setup: LOHUWIKA_BIN or PATH has a lohuwika-libcheck"
     );
     assert!(
         find_installed_library(None, env.as_deref(), path.as_deref()).is_none(),
-        "setup: MSPICE_BIN or PATH has a MSpice library/"
+        "setup: LOHUWIKA_BIN or PATH has a LoHuWiKa library/"
     );
 }
 
@@ -681,7 +681,7 @@ fn fake_libcheck() -> PathBuf {
     found.cloned().unwrap_or_default()
 }
 
-/// [`fake_libcheck`] copied as `mspice-libcheck` into `bin`.
+/// [`fake_libcheck`] copied as `lohuwika-libcheck` into `bin`.
 fn install_fake_libcheck(bin: &Path) {
     let fake = fake_libcheck();
     let suffix = std::env::consts::EXE_SUFFIX;
@@ -708,9 +708,9 @@ fn settings_harness(settings_file: Option<PathBuf>) -> Harness<'static, App> {
     harness
 }
 
-fn save_setting(file: &Path, mspice_path: &Path) {
+fn save_setting(file: &Path, lohuwika_path: &Path) {
     let saved = Settings {
-        mspice_path: Some(mspice_path.to_path_buf()),
+        lohuwika_path: Some(lohuwika_path.to_path_buf()),
     }
     .save(file);
     if let Err(error) = saved {
@@ -755,12 +755,12 @@ fn folder_field(harness: &mut Harness<'_, App>) -> String {
         .unwrap_or_default()
 }
 
-/// C1: saved `mspice_path` (folder) finds `mspice-libcheck` at start.
+/// C1: saved `lohuwika_path` (folder) finds `lohuwika-libcheck` at start.
 #[test]
-fn library_checker_uses_saved_mspice_path() {
+fn library_checker_uses_saved_lohuwika_path() {
     assert_clean_environment();
     let dir = tempfile::tempdir().unwrap();
-    let bin = dir.path().join("mspice").join("bin");
+    let bin = dir.path().join("lohuwika").join("bin");
     install_fake_libcheck(&bin);
     let settings = dir.path().join("studio-settings.toml");
     save_setting(&settings, &bin);
@@ -771,14 +771,14 @@ fn library_checker_uses_saved_mspice_path() {
     load(&mut harness, &lib);
     open_part(&mut harness, "generic_resistor");
     wait_for(&mut harness, FAKE_FINDING, Duration::from_secs(10));
-    harness.get_by_label("mspice-libcheck: 1 findings");
+    harness.get_by_label("lohuwika-libcheck: 1 findings");
     assert!(harness.query_by_label(NO_LIBCHECK).is_none());
 }
 
-/// C2: without `mspice_path` and nothing in `MSPICE_BIN`/`PATH`: STU181,
+/// C2: without `lohuwika_path` and nothing in `LOHUWIKA_BIN`/`PATH`: STU181,
 /// part file unchanged.
 #[test]
-fn library_checker_without_mspice_path_errors() {
+fn library_checker_without_lohuwika_path_errors() {
     assert_clean_environment();
     let dir = tempfile::tempdir().unwrap();
     let lib = dir.path().join("lib");
@@ -792,12 +792,12 @@ fn library_checker_without_mspice_path_errors() {
     assert_eq!(fs::read_to_string(&file).unwrap(), negative_resistor());
 }
 
-/// C3: `mspice_path` saved in File > Settings counts for the next part.
+/// C3: `lohuwika_path` saved in File > Settings counts for the next part.
 #[test]
 fn library_checker_follows_settings_save() {
     assert_clean_environment();
     let dir = tempfile::tempdir().unwrap();
-    let bin = dir.path().join("mspice").join("bin");
+    let bin = dir.path().join("lohuwika").join("bin");
     install_fake_libcheck(&bin);
     let settings = dir.path().join("config").join("studio-settings.toml");
     let lib = dir.path().join("lib");
@@ -805,7 +805,7 @@ fn library_checker_follows_settings_save() {
 
     let mut harness = settings_harness(Some(settings.clone()));
     save_in_settings_dialog(&mut harness, &bin.display().to_string());
-    assert_eq!(Settings::load(&settings).mspice_path, Some(bin));
+    assert_eq!(Settings::load(&settings).lohuwika_path, Some(bin));
     assert!(
         harness.query_by_label(ENGINE_LABEL).is_none(),
         "dialog closed"
@@ -821,7 +821,7 @@ fn library_checker_follows_settings_save() {
 fn library_checker_unchanged_when_settings_save_fails() {
     assert_clean_environment();
     let dir = tempfile::tempdir().unwrap();
-    let bin = dir.path().join("mspice").join("bin");
+    let bin = dir.path().join("lohuwika").join("bin");
     install_fake_libcheck(&bin);
     // A file where the settings folder should be: no write, also as root.
     let blocker = dir.path().join("blocker");
@@ -833,7 +833,7 @@ fn library_checker_unchanged_when_settings_save_fails() {
     let mut harness = settings_harness(Some(settings.clone()));
     save_in_settings_dialog(&mut harness, &bin.display().to_string());
     harness.get_by_label_contains("error STU014: ");
-    assert_eq!(harness.state().settings().mspice_path, None);
+    assert_eq!(harness.state().settings().lohuwika_path, None);
     assert!(!settings.exists());
     harness
         .get_by_role_and_label(Role::Button, "Cancel")
@@ -845,12 +845,12 @@ fn library_checker_unchanged_when_settings_save_fails() {
     assert!(harness.query_by_label(FAKE_FINDING).is_none());
 }
 
-/// C5: folder field starts at `library/` next to the saved `mspice_path`.
+/// C5: folder field starts at `library/` next to the saved `lohuwika_path`.
 #[test]
-fn library_folder_starts_next_to_mspice_path() {
+fn library_folder_starts_next_to_lohuwika_path() {
     assert_clean_environment();
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().join("mspice");
+    let root = dir.path().join("lohuwika");
     let bin = root.join("bin");
     fs::create_dir_all(&bin).unwrap();
     write(
@@ -867,12 +867,12 @@ fn library_folder_starts_next_to_mspice_path() {
     );
 }
 
-/// C6: no `library/` near the saved `mspice_path`: folder field empty.
+/// C6: no `library/` near the saved `lohuwika_path`: folder field empty.
 #[test]
-fn library_folder_empty_without_library_near_mspice_path() {
+fn library_folder_empty_without_library_near_lohuwika_path() {
     assert_clean_environment();
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().join("mspice");
+    let root = dir.path().join("lohuwika");
     let bin = root.join("bin");
     fs::create_dir_all(&bin).unwrap();
     // `library/` without manifest does not count.

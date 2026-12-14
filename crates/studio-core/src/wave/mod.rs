@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Waveform viewer logic (studio#008): result CSV reader, min/max decimation,
 //! time view with zoom and cursors, number formats, PNG writer. No GUI code.

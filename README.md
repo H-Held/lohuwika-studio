@@ -1,16 +1,18 @@
-# MSpice Studio
+# LoHuWiKa Studio
 
-Graphical front end for the [MSpice](https://github.com/H-Held/MSpice)
+Graphical front end for the [LoHuWiKa](https://github.com/H-Held/lohuwika)
 circuit simulator: run simulations, inspect waveforms in an oscilloscope view,
 edit and validate library parts, run project tests.
 
-![MSpice Studio with a finished run of a 12 V to 5 V buck converter: project and result list, netlist editor, waveform viewer with output voltage, inductor current and two cursors](docs/img/waveform.png)
+Früher mspice-studio; alte Namen funktionieren weiter. <!-- alter-name-fallback -->
 
-![Netlist editor of MSpice Studio: buck converter netlist with line numbers and SPICE colours for comments, directives, elements and values](docs/img/editor.png)
+![LoHuWiKa Studio with a finished run of a 12 V to 5 V buck converter: project and result list, netlist editor, waveform viewer with output voltage, inductor current and two cursors](docs/img/waveform.png)
+
+![Netlist editor of LoHuWiKa Studio: buck converter netlist with line numbers and SPICE colours for comments, directives, elements and values](docs/img/editor.png)
 
 Pictures: `scripts/screenshots.sh`, see [docs/TESTING.md](docs/TESTING.md#pictures-in-docsimg).
 
-> Status: early. Projects, and runs of a case with the `mspice` program
+> Status: early. Projects, and runs of a case with the `lohuwika` program
 > (Run, Stop, result list), see [crates/](crates/README.md). Waveform
 > viewer: [docs/WAVEFORMS.md](docs/WAVEFORMS.md). Check results (PASS/FAIL):
 > [docs/CHECKS.md](docs/CHECKS.md). See [docs/PLAN.md](docs/PLAN.md).
@@ -25,24 +27,24 @@ Limit 256 MiB per file or library folder.
 |---|---|---|
 | Import KiCad files | `.kicad_sch`, `.kicad_pcb`, `.kicad_pro` | `kicad/` |
 | Import library | `library.toml` (copies its whole folder), `.lib`, `.sub`, `.mod`, `.cir` | `libraries/` |
-| Import simulation case | `.cir`, `.sp`, `.net`, `.spice`, `*.mspice.toml` | `cases/` |
+| Import simulation case | `.cir`, `.sp`, `.net`, `.spice`, `*.lohuwika.toml` | `cases/` |
 
 KiCad files are stored only. Running needs a netlist case.
 
-## Download and MSpice
+## Download and LoHuWiKa
 
-Studio needs the MSpice simulator: download it from the
-[MSpice releases](https://github.com/H-Held/MSpice/releases). Studio finds the
-`mspice` program in this order: the setting `mspice_path` (File > Settings),
-the environment variable `MSPICE_BIN`, then `PATH`.
+Studio needs the LoHuWiKa simulator: download it from the
+[LoHuWiKa releases](https://github.com/H-Held/lohuwika/releases). Studio finds the
+`lohuwika` program in this order: the setting `lohuwika_path` (File > Settings),
+the environment variable `LOHUWIKA_BIN`, then `PATH`.
 
-Studio archives (`mspice-studio-<version>-<target>.tar.gz` or `.zip`) and
+Studio archives (`lohuwika-studio-<version>-<target>.tar.gz` or `.zip`) and
 their `SHA256SUMS` come from `scripts/package.sh` (Linux) and
 `scripts/package.ps1` (Windows); see the scripts for details.
 
 ## Licence
 
-Apache License 2.0 with the Commons Clause condition, like MSpice: use and
+Apache License 2.0 with the Commons Clause condition, like LoHuWiKa: use and
 modify it freely, also in companies, but do not sell it. Provided without
 warranty; the authors accept no liability. See [LICENSE](LICENSE).
 

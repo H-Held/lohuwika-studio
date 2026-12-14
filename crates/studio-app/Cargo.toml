@@ -1,6 +1,6 @@
 [package]
-name = "mspice-studio"
-description = "Desktop application of MSpice Studio"
+name = "lohuwika-studio"
+description = "Desktop application of LoHuWiKa Studio"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,6 +14,7 @@ rfd = "0.18.0"
 studio-core = { path = "../studio-core", version = "0.0.0" }
 
 [dev-dependencies]
+cpu-time = "1.0.0"
 egui_kittest = "=0.37.0"
 tempfile = "3.27.0"
 

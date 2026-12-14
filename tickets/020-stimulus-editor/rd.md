@@ -8,8 +8,8 @@
 - Base: dev
 - Branch: ticket/020-stimulus-editor
 - Merge into: dev
-- Needs: MSpice#012 (stimulus modes and sidecar format on MSpice `dev`)
-- Related: MSpice#062/063 (sweeps and Monte Carlo setup), MSpice#104 (interference sources as stimuli)
+- Needs: LoHuWiKa#012 (stimulus modes and sidecar format on LoHuWiKa `dev`)
+- Related: LoHuWiKa#062/063 (sweeps and Monte Carlo setup), LoHuWiKa#104 (interference sources as stimuli)
 - Decision: none
 - Version impact: Y
 
@@ -23,7 +23,7 @@ GUI instead of editing files by hand.
 - R1: Panel "Stimuli": list of off-board devices on connectors from the
   project sidecar; add, remove, edit.
 - R2: Modes: constant, steps, ramp, curve (table), sine, profile, random
-  (seeded), and the interference sources of MSpice#104 when present; each
+  (seeded), and the interference sources of LoHuWiKa#104 when present; each
   with a preview plot.
 - R3: Sweep and Monte Carlo setup for `.step`/tolerance runs.
 - R4: Round trip: edit, save, reload gives an identical file; unknown keys
@@ -32,7 +32,7 @@ GUI instead of editing files by hand.
 ## Edge cases and errors
 
 - Sidecar with a syntax error: `STU200` `cannot read '<file>': <line>:<col>: <reason>`, editor read-only.
-- Invalid value (for example negative duration): field error from the MSpice validator, save disabled.
+- Invalid value (for example negative duration): field error from the LoHuWiKa validator, save disabled.
 
 ## Affected areas
 

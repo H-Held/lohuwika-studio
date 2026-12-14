@@ -41,7 +41,7 @@ runner's drop after the failed assert).
 |---|---|
 | `cargo test --workspace --release --locked --no-fail-fast` (Linux, Rust 1.97.0) | 269 passed, 1 failed, 2 ignored; failed = `waveform::speed_medium::waveform_redraw_20_signals_1e6_points` (median 30.1 ms, limit 16 ms) at load average about 30-40 from other builds |
 | same test alone, load average 11 | `1 passed`, median 7.2 ms: timing flake under load, no waveform code changed here |
-| `cargo test --release --locked -p mspice-studio --test gui project` | 13 passed, 0 failed |
+| `cargo test --release --locked -p lohuwika-studio --test gui project` | 13 passed, 0 failed |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Docker `rust:1.100`) | clean, exit 0 |
 | `cargo fmt --all --check` (1.97.0 and 1.100.1) | clean |
 

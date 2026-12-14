@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Result CSV of `mspice run`: header `time,v(<node>)...,i(<name>)...`, one row
-//! per sample, numbers as C `%.10g` (MSpice `crates/mspice-cli/src/csv.rs`).
+//! Result CSV of `lohuwika run`: header `time,v(<node>)...,i(<name>)...`, one row
+//! per sample, numbers as C `%.10g` (LoHuWiKa `crates/lohuwika-cli/src/csv.rs`).
 
 use std::ops::Range;
 use std::path::Path;
@@ -52,7 +52,7 @@ pub fn unit_of(name: &str) -> &'static str {
 }
 
 impl Waveform {
-    /// Columns are cut to the shortest one. Time must not decrease (MSpice
+    /// Columns are cut to the shortest one. Time must not decrease (LoHuWiKa
     /// writes increasing time).
     pub fn new(time_name: &str, time: Vec<f64>, signals: Vec<(String, Vec<f64>)>) -> Self {
         let len = signals

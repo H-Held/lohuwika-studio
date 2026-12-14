@@ -1,7 +1,7 @@
 # 015 - Netlist editor with error display
 
 - Status: done
-- Difficulty: medium (text editor widget, errors from MSpice, file handling)
+- Difficulty: medium (text editor widget, errors from LoHuWiKa, file handling)
 - Task: S1 (part)
 - Requested by: Henry
 - Locked by: none
@@ -9,7 +9,7 @@
 - Branch: ticket/015-netlist-editor
 - Merge into: dev
 - Needs: studio#004 (runner on `dev`)
-- Related: studio#003 (KiCad import later), MSpice#076
+- Related: studio#003 (KiCad import later), LoHuWiKa#076
 - Decision: none
 - Version impact: Y
 
@@ -23,11 +23,11 @@ examples. Errors point to the line.
 - R1: Editor pane for the case netlist: line numbers, SPICE syntax colours
   (comments, directives, element letters, values), undo/redo, find.
 - R2: Save writes the file; Run saves first. Unsaved state shown in title (`*`).
-- R3: Errors come only from MSpice (no own parser, product rule "no
+- R3: Errors come only from LoHuWiKa (no own parser, product rule "no
   duplicate logic"): after Run, stderr lines with `line <n>` mark that line
   red with the message as tooltip; click on the error jumps there.
-- R4: "Check" button runs MSpice without simulation if MSpice offers it
-  (`mspice check` or equivalent); otherwise hidden.
+- R4: "Check" button runs LoHuWiKa without simulation if LoHuWiKa offers it
+  (`lohuwika check` or equivalent); otherwise hidden.
 - R5: New case: template with `.tran` and one comment line.
 
 ## Edge cases and errors
@@ -46,4 +46,4 @@ examples. Errors point to the line.
 
 ## Decisions and assumptions
 
-- 2026-12-09: Only line numbers are read from MSpice messages (`line <n>`), no own syntax check (assumed). Error codes STU130–STU139.
+- 2026-12-09: Only line numbers are read from LoHuWiKa messages (`line <n>`), no own syntax check (assumed). Error codes STU130–STU139.

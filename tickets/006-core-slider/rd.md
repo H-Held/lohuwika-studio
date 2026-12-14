@@ -1,14 +1,14 @@
 # 006 - CPU core slider, per project
 
 - Status: blocked
-- Difficulty: medium (small GUI, project setting, passes one option; engine part is MSpice#008)
+- Difficulty: medium (small GUI, project setting, passes one option; engine part is LoHuWiKa#008)
 - Task: S1 (part, S1 stays open)
 - Requested by: Henry
 - Locked by: none
 - Base: dev
 - Branch: ticket/006-core-slider
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`); MSpice#008 (`mspice run --threads <N|auto>`, `Settings::threads`)
+- Needs: studio#004 (runner on `dev`); LoHuWiKa#008 (`lohuwika run --threads <N|auto>`, `Settings::threads`)
 - Related: studio#002 (project file), studio#005
 - Decision: none
 - Version impact: Y
@@ -34,12 +34,12 @@ saved per project and used for every run of that project.
   value <n> is higher than the <m> cores here, using <m>." The file is not
   changed until the user moves the slider.
 - R5: Studio does no thread work itself. The engine decides how many threads
-  it really uses (MSpice#008).
+  it really uses (LoHuWiKa#008).
 - R6: Engine without `--threads` (exit code 2, text `unknown option`): `STU050`.
 
 ## Edge cases and errors
 
-- `STU050`: `this MSpice engine does not support --threads. Update MSpice to a version with core control`
+- `STU050`: `this LoHuWiKa engine does not support --threads. Update LoHuWiKa to a version with core control`
 - Invalid value in the file (`0`, `-1`, `"abc"`, `1.5`): `STU051`
   `invalid threads value '<v>' in studio-project.toml: use "auto" or a whole number from 1`.
   Project opens with Auto, file is not changed.
@@ -55,14 +55,14 @@ saved per project and used for every run of that project.
 
 ## Out of scope
 
-- Threading in the engine (MSpice#008). Global default across projects.
+- Threading in the engine (LoHuWiKa#008). Global default across projects.
 - Showing how many threads were really used (needs stats output; later ticket).
 
 ## Decisions and assumptions
 
 - 2026-12-03: stored per project, not per run (Henry allowed either; chosen:
   per project) (assumed).
-- 2026-12-03: MSpice#008 also reads `threads` from the sidecar
-  `<netlist stem>.mspice.toml` `[simulation]`. Studio keeps only its own
+- 2026-12-03: LoHuWiKa#008 also reads `threads` from the sidecar
+  `<netlist stem>.lohuwika.toml` `[simulation]`. Studio keeps only its own
   `studio-project.toml` and always passes `--threads`, which wins over the
   sidecar. One source of truth in Studio, no sidecar writing.

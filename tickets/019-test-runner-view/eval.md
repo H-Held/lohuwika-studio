@@ -2,7 +2,7 @@
 
 ## Setup
 
-Commands from `docs/TESTING.md`; `MSPICE_BIN` set for engine checks.
+Commands from `docs/TESTING.md`; `LOHUWIKA_BIN` set for engine checks.
 
 ## Checks
 
@@ -10,7 +10,7 @@ Commands from `docs/TESTING.md`; `MSPICE_BIN` set for engine checks.
 |---|---|---|---|---|
 | C1 | R1 | positive | project with 3 tests, run all | 3 rows, final statuses shown |
 | C2 | R1 | negative | project without tests | text `No [[tests]] in this project` |
-| C3 | R2 | positive | compare with `mspice test --json` | same verdict per test |
+| C3 | R2 | positive | compare with `lohuwika test --json` | same verdict per test |
 | C4 | R2 | negative | fake engine crashes on test 2 | row 2 `error` with exit code and stderr line; tests 1 and 3 finish |
 | C5 | R3 | positive | click failing row | waveform view at failing time ±1 sample |
 | C6 | R1 | negative | stop during run | runner stops within 3 s, no orphan process |

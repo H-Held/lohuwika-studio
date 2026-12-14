@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Library panel, part editor and import dialog (studio#018). Logic lives in
 //! `studio_core::library`; this file only draws.
@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 use eframe::egui;
 use studio_core::{
     CategoryNode, CheckJob, CliChecker, CurvePreview, CurveRef, Diagnostic, Error, FolderDialog,
-    ImportPlan, Library, LiveCheck, MSPICE_BIN_ENV, NEED_POINTS, ParamField, ParamKind,
-    PartChecker, PartDoc, PartInfo, Resolution, apply_import, category_tree, curve_preview,
-    find_installed_library, part_matches, plan_import, scan_library,
+    ImportPlan, Library, LiveCheck, NEED_POINTS, ParamField, ParamKind, PartChecker, PartDoc,
+    PartInfo, Resolution, apply_import, category_tree, curve_preview, find_installed_library,
+    part_matches, plan_import, scan_library,
 };
 
 use crate::error_label;
@@ -79,24 +79,24 @@ impl Default for LibraryPanel {
 }
 
 impl LibraryPanel {
-    /// The folder starts at the `library/` of the MSpice installation, if
-    /// found next to `MSPICE_BIN` or in `PATH`.
+    /// The folder starts at the `library/` of the LoHuWiKa installation, if
+    /// found next to `LOHUWIKA_BIN` or in `PATH`.
     pub fn new(checker: Arc<dyn PartChecker>) -> Self {
         Self::with_checker_and_path(checker, None)
     }
 
-    /// `mspice_path` setting (studio#004, studio#025): `mspice-libcheck` and
+    /// `lohuwika_path` setting (studio#004, studio#025): `lohuwika-libcheck` and
     /// the start folder `library/` are looked for next to it first, then
-    /// next to `MSPICE_BIN`, then in `PATH`.
-    pub fn with_mspice_path(mspice_path: Option<PathBuf>) -> Self {
-        let checker = Arc::new(CliChecker::new(mspice_path.clone()));
-        Self::with_checker_and_path(checker, mspice_path.as_deref())
+    /// next to `LOHUWIKA_BIN`, then in `PATH`.
+    pub fn with_lohuwika_path(lohuwika_path: Option<PathBuf>) -> Self {
+        let checker = Arc::new(CliChecker::new(lohuwika_path.clone()));
+        Self::with_checker_and_path(checker, lohuwika_path.as_deref())
     }
 
-    fn with_checker_and_path(checker: Arc<dyn PartChecker>, mspice_path: Option<&Path>) -> Self {
+    fn with_checker_and_path(checker: Arc<dyn PartChecker>, lohuwika_path: Option<&Path>) -> Self {
         let installed = find_installed_library(
-            mspice_path,
-            std::env::var_os(MSPICE_BIN_ENV).as_deref(),
+            lohuwika_path,
+            studio_core::engine_env().as_deref(),
             std::env::var_os("PATH").as_deref(),
         );
         Self {
@@ -119,10 +119,10 @@ impl LibraryPanel {
         self.checker = checker;
     }
 
-    /// `mspice_path` setting (studio#004): where `mspice-libcheck` is looked
+    /// `lohuwika_path` setting (studio#004): where `lohuwika-libcheck` is looked
     /// for first.
-    pub fn set_mspice_path(&mut self, mspice_path: Option<PathBuf>) {
-        self.checker = Arc::new(CliChecker::new(mspice_path));
+    pub fn set_lohuwika_path(&mut self, lohuwika_path: Option<PathBuf>) {
+        self.checker = Arc::new(CliChecker::new(lohuwika_path));
     }
 
     pub const fn is_open(&self) -> bool {
@@ -615,9 +615,9 @@ impl PartEditor {
             Some(Ok(report)) => {
                 let count = report.fields.iter().map(Vec::len).sum::<usize>() + report.other.len();
                 if count == 0 {
-                    ui.label("mspice-libcheck: no findings");
+                    ui.label("lohuwika-libcheck: no findings");
                 } else {
-                    ui.label(format!("mspice-libcheck: {count} findings"));
+                    ui.label(format!("lohuwika-libcheck: {count} findings"));
                 }
             }
             None => {}

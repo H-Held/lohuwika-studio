@@ -26,7 +26,7 @@ No loose files, no manual copy. Counter-design to LTspice.
   `.kicad_sch`, `.kicad_pcb`, `.kicad_pro` -> KiCad (folder `kicad/`);
   `library.toml` and a folder that contains one, or `.lib`, `.sub`, `.mod`,
   `.cir` marked as library by the user button -> libraries (folder
-  `libraries/`); `.cir`, `.sp`, `.net`, `.spice` and `*.mspice.toml` via the
+  `libraries/`); `.cir`, `.sp`, `.net`, `.spice` and `*.lohuwika.toml` via the
   case button -> simulation case (folder `cases/`). The button decides the
   target, the extension decides if the file is accepted for it.
 - R2: Import copies into the project folder; **the source file is never moved,
@@ -38,7 +38,7 @@ No loose files, no manual copy. Counter-design to LTspice.
   `(kicad_sch`, `.kicad_pcb` with `(kicad_pcb`, `.kicad_pro` is JSON and must
   parse as an object. Reader gives only: file kind, `version` number if
   present, sheet or title text if present. No netlist, no symbol logic (that
-  belongs to MSpice and `mspice-kicad`).
+  belongs to LoHuWiKa and `lohuwika-eda`).
 - R4: **Licence:** no KiCad code, no GPL, LGPL or AGPL crate, no copy of KiCad
   test files or grammar text. Only own code and crates under the permitted
   licences (AGENTS.md). Test inputs are written by hand for this ticket.
@@ -74,13 +74,13 @@ No loose files, no manual copy. Counter-design to LTspice.
 
 ## Out of scope
 
-- Netlist export from KiCad, Sim.* field reading, ERC: MSpice or `mspice-kicad`.
+- Netlist export from KiCad, Sim.* field reading, ERC: LoHuWiKa or `lohuwika-eda`.
 - Drag and drop (later ticket).
-- Parsing SPICE syntax. MSpice does that when running.
+- Parsing SPICE syntax. LoHuWiKa does that when running.
 
 ## Decisions and assumptions
 
-- 2026-12-03: library button accepts MSpice `library.toml` folders and common
+- 2026-12-03: library button accepts LoHuWiKa `library.toml` folders and common
   SPICE model files (assumed). Engine-side library format check is called
-  later through MSpice, not duplicated.
+  later through LoHuWiKa, not duplicated.
 - 2026-12-03: size limit 256 MiB (assumed).

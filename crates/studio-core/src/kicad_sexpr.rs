@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Minimal check of KiCad files before import (studio#003).
 //!
-//! Licence boundary: this is our own code, written for MSpice Studio. It
+//! Licence boundary: this is our own code, written for LoHuWiKa Studio. It
 //! contains no KiCad code, no copy of the KiCad file grammar and no KiCad test
 //! files, and it links no GPL, LGPL or AGPL crate. Studio never links KiCad.
 //! It only checks balanced brackets and the first token, and reads the file
 //! kind, the `version` and the title. Netlists, symbols and fields belong to
-//! MSpice and `mspice-kicad`.
+//! LoHuWiKa and `lohuwika-eda`.
 
 use std::fmt;
 

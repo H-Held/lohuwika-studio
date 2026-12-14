@@ -22,9 +22,9 @@
 | 2026-12-14 | Clicked cursor snaps to the nearest sample time; typed time stays as typed | shown time matches the shown value (R5) |
 | 2026-12-14 | Line numbers = file lines, header = line 1 | C7 "line 50": rows of lines 2-49 (48 samples) stay |
 | 2026-12-14 | Extra code `STU073` "expected N values, found M" | row with wrong cell count; `STU071` text "not a number" would be wrong there |
-| 2026-12-14 | `.op` CSV (`name,value,unit`) gives `STU070` "operating point result (.op), no waveform" | MSpice writes it for `.op`; no time axis |
+| 2026-12-14 | `.op` CSV (`name,value,unit`) gives `STU070` "operating point result (.op), no waveform" | LoHuWiKa writes it for `.op`; no time axis |
 | 2026-12-14 | Header with time column only: "no data in result" | no signal to show; existing 004 test writes such a file |
-| 2026-12-14 | Result read in the GUI thread | MSpice results are small; 1e6 rows x 7 columns parse in about 1 s. Background load = later ticket if needed |
+| 2026-12-14 | Result read in the GUI thread | LoHuWiKa results are small; 1e6 rows x 7 columns parse in about 1 s. Background load = later ticket if needed |
 | 2026-12-14 | Decimation on all cores (`std::thread::scope`), bars as one mesh per signal | serial min/max + line tessellation: 27 ms; now 7-13 ms median |
 | 2026-12-14 | GUI tests in `tests/gui/waveform.rs`, `#[path]` module of `tests/gui.rs` | eval names `--test gui`; separate file eases the merge with 015 |
 
@@ -43,7 +43,7 @@
 |---|---|
 | C1 | pass: `waveform_opens_after_run_four_on`, `waveform_opens_via_open_result_and_list` |
 | C2 | pass: `waveform_zoom_box_then_fit_all` (right-drag 1-2 ms, within 1 pixel; then exact full range); core `zoom_box_then_fit_all` |
-| C3 | pass: `waveform_cursor_at_row_shows_csv_value`, `waveform_click_sets_cursor_on_sample`, core `cursor_value_equals_csv_value_at_every_row` (bit-equal, all 345 rows x 6 columns of real MSpice output) |
+| C3 | pass: `waveform_cursor_at_row_shows_csv_value`, `waveform_click_sets_cursor_on_sample`, core `cursor_value_equals_csv_value_at_every_row` (bit-equal, all 345 rows x 6 columns of real LoHuWiKa output) |
 | C4 | pass: `speed_medium::waveform_redraw_20_signals_1e6_points`, frame + tessellation (no GPU), 1840 columns: median 7.3 / 13.4 / 7.5 ms (Linux laptop, 12 threads) |
 | C5 | pass: `waveform_export_png_has_view_size` |
 | C6 | pass: `waveform_without_header_shows_stu070`, core `csv_without_header_is_stu070` |
@@ -67,7 +67,7 @@
 | `cargo deny --locked check` (0.22.2) | `advisories ok, bans ok, licenses ok, sources ok` |
 
 Test data: `crates/studio-core/tests/data/results/`; `ladder.csv` is real
-`mspice run` output of `tests/data/ladder.cir` (MSpice `dev`, 2026-12-08 build).
+`lohuwika run` output of `tests/data/ladder.cir` (LoHuWiKa `dev`, 2026-12-08 build).
 
 ## Test changes
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! GUI tests of the waveform viewer (studio#008). Uses the helpers of `gui.rs`.
 
@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Modifiers, PointerButton, Pos2, Vec2};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mspice_studio::{
+use lohuwika_studio::{
     App, CURSOR_LABELS, EXPORT_PNG, FIT_ALL, OPEN_RESULT, SaveDialog, WaveformPanel,
 };
 use studio_core::{NO_DATA, Waveform, format_value};
@@ -649,57 +649,113 @@ fn waveform_closes_with_project() {
     assert_eq!(checkbox_count(&harness), 0);
 }
 
+/// C4 (R4): 20 signals of 1e6 points, all on, 1920 x 1080. Runs 50
+/// frames, each with a different range, so nothing can be reused. Per
+/// frame: `now()` before, then frame and tessellation (no GPU), then
+/// `now()` after. Returns the 50 differences.
+fn redraw_times(mut now: impl FnMut() -> std::time::Duration) -> Vec<std::time::Duration> {
+    let n = 1_000_000;
+    let time: Vec<f64> = (0..n).map(|i| i as f64 * 1e-9).collect();
+    let signals = (0..20)
+        .map(|s| {
+            let values = (0..n)
+                .map(|i| ((i as f64) * 1e-4 * (s + 1) as f64).sin() + s as f64)
+                .collect();
+            (format!("v(n{s})"), values)
+        })
+        .collect();
+    let wave = Waveform::new("time", time, signals);
+    let mut panel = WaveformPanel::default();
+    panel.show_waveform(Path::new("big.csv"), Some(wave), None);
+    for s in 0..20 {
+        panel.set_shown(s, true);
+    }
+    let mut harness = Harness::builder()
+        .with_size(Vec2::new(1920.0, 1080.0))
+        .build_ui_state(|ui, panel: &mut WaveformPanel| panel.show(ui), panel);
+    harness.run();
+    let mut times = Vec::new();
+    for frame in 0..50 {
+        if let Some(view) = harness.state_mut().view_mut() {
+            if frame % 2 == 0 {
+                view.fit_all();
+            } else {
+                view.zoom_at(5e-4, 0.5);
+            }
+        }
+        let start = now();
+        harness.step();
+        let shapes = harness.output().shapes.clone();
+        let ppp = harness.ctx.pixels_per_point();
+        let meshes = harness.ctx.tessellate(shapes, ppp);
+        times.push(now() - start);
+        assert!(!meshes.is_empty());
+    }
+    times.sort();
+    times
+}
+
+fn median(times: &[std::time::Duration]) -> std::time::Duration {
+    times[times.len() / 2]
+}
+
 mod speed_medium {
+    use std::time::Duration;
+
+    use cpu_time::ThreadTime;
+
+    use super::*;
+
+    /// C4 (R4): redraw under 16 ms, median of 50 frames. Clock: CPU time
+    /// of this thread (studio#029, TC-029-1; decision
+    /// `decisions/closed/2026-12-14-029-redraw-timing.md`). Wall time
+    /// failed under load (18 to 39.6 ms at load average 13 to 42; alone
+    /// 5.9 to 13.4 ms). Wall time: `speed_slow::waveform_redraw_wall_time`.
+    ///
+    /// Drawing is single-threaded today: no rayon, no `thread::spawn` in
+    /// the waveform code (checked 2026-12-14), egui tessellates on the
+    /// calling thread. If drawing gets worker threads, add their CPU time
+    /// here, or the test misses slower code. CPU time of the whole process
+    /// is no option: `cargo test` runs other tests in the same process.
+    ///
+    /// Per OS (crate `cpu-time`): Linux and macOS
+    /// `clock_gettime(CLOCK_THREAD_CPUTIME_ID)`, ns resolution. Windows
+    /// `GetThreadTimes`: counts in clock ticks (about 15.6 ms), so one
+    /// frame reads 0 or 1 tick and the median says nothing. There the
+    /// mean of the 50 frames is checked as well (tick errors average out, under 1 ms).
+    #[test]
+    fn waveform_redraw_20_signals_1e6_points() {
+        let times = redraw_times(|| ThreadTime::now().as_duration());
+        let median = median(&times);
+        let mean = times.iter().sum::<Duration>() / times.len() as u32;
+        println!(
+            "waveform redraw CPU time median {median:?}, mean {mean:?}, max {:?}",
+            times[times.len() - 1]
+        );
+        assert!(median < Duration::from_millis(16), "median {median:?}");
+        if cfg!(windows) {
+            assert!(mean < Duration::from_millis(16), "mean {mean:?}");
+        }
+    }
+}
+
+mod speed_slow {
     use std::time::{Duration, Instant};
 
     use super::*;
 
-    /// C4 (R4): 20 signals of 1e6 points, all on; redraw (frame and
-    /// tessellation, no GPU) under 16 ms, median of 50 frames.
+    /// C4 (R4) as the user feels it: wall time, limit 16 ms, median of 50
+    /// frames (studio#029 R2). Fails when other work shares the CPU: run
+    /// alone, see docs/TESTING.md. Class `speed_slow` by Henry's decision
+    /// (`decisions/closed/2026-12-14-029-redraw-timing.md`), not by
+    /// duration.
     #[test]
-    fn waveform_redraw_20_signals_1e6_points() {
-        let n = 1_000_000;
-        let time: Vec<f64> = (0..n).map(|i| i as f64 * 1e-9).collect();
-        let signals = (0..20)
-            .map(|s| {
-                let values = (0..n)
-                    .map(|i| ((i as f64) * 1e-4 * (s + 1) as f64).sin() + s as f64)
-                    .collect();
-                (format!("v(n{s})"), values)
-            })
-            .collect();
-        let wave = Waveform::new("time", time, signals);
-        let mut panel = WaveformPanel::default();
-        panel.show_waveform(Path::new("big.csv"), Some(wave), None);
-        for s in 0..20 {
-            panel.set_shown(s, true);
-        }
-        let mut harness = Harness::builder()
-            .with_size(Vec2::new(1920.0, 1080.0))
-            .build_ui_state(|ui, panel: &mut WaveformPanel| panel.show(ui), panel);
-        harness.run();
-        let mut times = Vec::new();
-        for frame in 0..50 {
-            // Different range each frame: nothing can be reused.
-            if let Some(view) = harness.state_mut().view_mut() {
-                if frame % 2 == 0 {
-                    view.fit_all();
-                } else {
-                    view.zoom_at(5e-4, 0.5);
-                }
-            }
-            let start = Instant::now();
-            harness.step();
-            let shapes = harness.output().shapes.clone();
-            let ppp = harness.ctx.pixels_per_point();
-            let meshes = harness.ctx.tessellate(shapes, ppp);
-            times.push(start.elapsed());
-            assert!(!meshes.is_empty());
-        }
-        times.sort();
-        let median = times[times.len() / 2];
+    fn waveform_redraw_wall_time() {
+        let base = Instant::now();
+        let times = redraw_times(|| base.elapsed());
+        let median = median(&times);
         println!(
-            "waveform redraw median {median:?}, max {:?}",
+            "waveform redraw wall time median {median:?}, max {:?}",
             times[times.len() - 1]
         );
         assert!(median < Duration::from_millis(16), "median {median:?}");

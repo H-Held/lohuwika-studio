@@ -9,7 +9,7 @@
 - Branch: ticket/023-root-read-only-tests
 - Merge into: dev
 - Needs: none
-- Related: MSpice#121 (same problem in MSpice)
+- Related: LoHuWiKa#121 (same problem in LoHuWiKa)
 - Decision: none
 - Version impact: none
 

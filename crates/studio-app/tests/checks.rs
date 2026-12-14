@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! GUI tests of the check results (studio#014). Reports are real
-//! `mspice run --report json` output in `studio-core/tests/data/reports/`.
+//! `lohuwika run --report json` output in `studio-core/tests/data/reports/`.
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
@@ -16,7 +16,7 @@ use eframe::egui::accesskit::Role;
 use eframe::egui::{Vec2, Visuals};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mspice_studio::{
+use lohuwika_studio::{
     App, CHECKS_HEADING, CURSOR_LABELS, NAME_LABEL, PASS_COLOR, UNDEFINED, short_value,
     verdict_color,
 };
@@ -81,7 +81,7 @@ impl Runner for FakeRunner {
     }
 }
 
-/// No `mspice check`; answers at once.
+/// No `lohuwika check`; answers at once.
 struct NoCheck;
 
 impl CaseChecker for NoCheck {
@@ -367,7 +367,7 @@ fn result_list_follows_report() {
     s.harness.get_by_label(CHECKS_HEADING);
 }
 
-/// Undefined value and 6 digits as the `mspice run` table.
+/// Undefined value and 6 digits as the `lohuwika run` table.
 #[test]
 fn value_texts() {
     assert_eq!(short_value(None), UNDEFINED);

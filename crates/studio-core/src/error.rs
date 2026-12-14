@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -230,12 +230,12 @@ impl fmt::Display for Error {
                 write!(f, "library folder not found: {}", path.display())
             }
             Self::LibcheckNotFound => {
-                f.write_str("mspice-libcheck not found; set mspice_path in File > Settings")
+                f.write_str("lohuwika-libcheck not found; set lohuwika_path in File > Settings")
             }
             Self::CannotSave { path, reason } => {
                 write!(f, "cannot save '{}': {reason}", path.display())
             }
-            Self::LibcheckFailed { reason } => write!(f, "mspice-libcheck failed: {reason}"),
+            Self::LibcheckFailed { reason } => write!(f, "lohuwika-libcheck failed: {reason}"),
             Self::CannotReadPart { path, reason } => {
                 write!(f, "cannot read part '{}': {reason}", path.display())
             }
@@ -262,7 +262,7 @@ impl fmt::Display for Error {
             Self::NotAProject { path, reason } => {
                 write!(
                     f,
-                    "'{}' is not an MSpice Studio project (studio-project.toml missing)",
+                    "'{}' is not an LoHuWiKa Studio project (studio-project.toml missing)",
                     path.display()
                 )?;
                 match reason {
@@ -279,7 +279,7 @@ impl fmt::Display for Error {
             }
             Self::EngineNotFound { program } => write!(
                 f,
-                "cannot find the MSpice engine program '{program}'. Set its path in Settings or the environment variable MSPICE_BIN"
+                "cannot find the LoHuWiKa engine program '{program}'. Set its path in Settings or the environment variable LOHUWIKA_BIN"
             ),
             Self::RunFailed { line } => write!(f, "simulation failed: {line}"),
             Self::RunActive => f.write_str("a simulation is already running"),
@@ -360,7 +360,7 @@ impl fmt::Display for Error {
                 write!(f, "cannot read tests in {}: {reason}", path.display())
             }
             Self::TestOutputUnreadable { reason } => {
-                write!(f, "output of mspice test cannot be read: {reason}")
+                write!(f, "output of lohuwika test cannot be read: {reason}")
             }
             Self::TestReportVersion { version } => {
                 write!(f, "test report version {version} not supported")

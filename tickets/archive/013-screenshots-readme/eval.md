@@ -2,7 +2,7 @@
 
 ## Setup
 
-`cargo build --release --locked`, MSpice `dev` build for the example run.
+`cargo build --release --locked`, LoHuWiKa `dev` build for the example run.
 
 ## Checks
 

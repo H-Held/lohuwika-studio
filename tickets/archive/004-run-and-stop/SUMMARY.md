@@ -2,8 +2,8 @@
 
 - Result: done. Case list, Run, Stop, state line ("Idle", "Running: <case>",
   "Stopped", "Finished"), result list; File > Settings with the engine path
-  (`mspice_path` in `studio-settings.toml`). Engine runs as own process
-  `mspice run -o <result> <case>`; the GUI never waits for it.
+  (`lohuwika_path` in `studio-settings.toml`). Engine runs as own process
+  `lohuwika run -o <result> <case>`; the GUI never waits for it.
 - Core: `studio-core/src/run.rs` (`Runner`, `CliRunner`, `find_engine`,
   `reserve_result`, `RunControl`, `cases`, `results`), `settings.rs`,
   errors `STU030` to `STU034`; test helper `src/bin/fake-engine.rs`.
@@ -16,9 +16,9 @@
 
 | When | What | Why |
 |---|---|---|
-| 2026-12-11 | `mspice_path` in `studio-settings.toml` next to `studio-recent.toml`; dialog File > Settings with one field | STU030 text names "Settings"; no settings ticket yet. Henry confirmed (a), 2026-12-11 |
+| 2026-12-11 | `lohuwika_path` in `studio-settings.toml` next to `studio-recent.toml`; dialog File > Settings with one field | STU030 text names "Settings"; no settings ticket yet. Henry confirmed (a), 2026-12-11 |
 | 2026-12-11 | **Deviation from R4:** Stop = immediate `Child::kill` (Windows `TerminateProcess`, Unix SIGKILL), not terminate plus kill after 2 s | no graceful signal without `unsafe` or a new crate; the engine writes nothing that needs a clean end; the partial file is removed anyway; C8 limit 3 s met. Henry confirmed (b) and asked to name it here, 2026-12-11 |
-| 2026-12-11 | `needs_engine_equals_cli` is `#[ignore]`; with `--ignored` and no `MSPICE_BIN` it fails | eval: not skipped silently. Henry (c), 2026-12-11: enough for now; CI step that builds MSpice = own ticket later |
+| 2026-12-11 | `needs_engine_equals_cli` is `#[ignore]`; with `--ignored` and no `LOHUWIKA_BIN` it fails | eval: not skipped silently. Henry (c), 2026-12-11: enough for now; CI step that builds LoHuWiKa = own ticket later |
 | 2026-12-11 | everything in `run.rs`, no `runner.rs` | one small module. Henry confirmed (d) |
 | 2026-12-11 | result reserved as empty file with `create_new` before the start | no race between two runs in the same second; never overwrites (R3). Henry confirmed (e) |
 | 2026-12-11 | case = file in `cases/` (hidden skipped), sorted by name; results = `*.csv` in `results/`, newest first | ticket names no case format. Henry confirmed (f) |
@@ -38,7 +38,7 @@
 | `cargo test --locked` (after merge with `origin/dev` `05add41`) | 156 passed, 0 failed, 2 ignored |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Rust 1.100, Docker) | clean |
 | `cargo fmt --all --check` | clean |
-| C15: `MSPICE_BIN=<MSpice dev 6611115>/target/release/mspice cargo test --release --locked -p studio-core --test run needs_engine -- --ignored` (2026-12-11) | 1 passed (byte-identical CSV) |
+| C15: `LOHUWIKA_BIN=<LoHuWiKa dev 6611115>/target/release/lohuwika cargo test --release --locked -p studio-core --test run needs_engine -- --ignored` (2026-12-11) | 1 passed (byte-identical CSV) |
 
 ## Test changes
 
@@ -51,5 +51,5 @@
   line shows "Running: ", Stop is clickable. Picture 2: after Stop and Run
   again, state line shows "Stopped" then "Finished", result list has at least
   one entry.
-- CI step that builds MSpice for `needs_engine_equals_cli`: own ticket later
+- CI step that builds LoHuWiKa for `needs_engine_equals_cli`: own ticket later
   (Henry, 2026-12-11).

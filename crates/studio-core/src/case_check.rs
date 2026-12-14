@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! "Check" of a case without simulation (studio#015, R4): `mspice check
-//! <case>`, only if the MSpice program offers it. MSpice `dev` (2026-12-14)
+//! "Check" of a case without simulation (studio#015, R4): `lohuwika check
+//! <case>`, only if the LoHuWiKa program offers it. LoHuWiKa `dev` (2026-12-14)
 //! has no such command; then the button stays hidden. Whether it exists is
-//! read from `mspice --help`.
+//! read from `lohuwika --help`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -12,17 +12,17 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use crate::Error;
-use crate::run::{ENGINE_ENV, find_engine};
+use crate::run::{engine_env, find_engine};
 
 /// Command word of the check.
 pub const CHECK_COMMAND: &str = "check";
 
-/// True if the `--help` text of MSpice lists the check command: a usage line
-/// `mspice check ...`.
+/// True if the `--help` text of LoHuWiKa lists the check command: a usage line
+/// `lohuwika check ...`.
 pub fn offers_check(help: &str) -> bool {
     help.lines().any(|line| {
         let mut words = line.split_whitespace();
-        words.next() == Some("mspice") && words.next() == Some(CHECK_COMMAND)
+        words.next() == Some("lohuwika") && words.next() == Some(CHECK_COMMAND)
     })
 }
 
@@ -31,7 +31,7 @@ pub fn offers_check(help: &str) -> bool {
 pub struct CheckOutcome {
     /// Exit code 0.
     pub success: bool,
-    /// Standard error of MSpice.
+    /// Standard error of LoHuWiKa.
     pub stderr: String,
 }
 
@@ -43,18 +43,18 @@ pub trait CaseChecker: Send + Sync {
     fn check(&self, case: &Path) -> Result<CheckOutcome, Error>;
 }
 
-/// [`CaseChecker`] that starts the `mspice` program.
+/// [`CaseChecker`] that starts the `lohuwika` program.
 pub struct CliCaseChecker {
     engine: Result<PathBuf, Error>,
 }
 
 impl CliCaseChecker {
-    /// `setting`: the `mspice_path` setting. `MSPICE_BIN` and `PATH` are read now.
+    /// `setting`: the `lohuwika_path` setting. `LOHUWIKA_BIN` and `PATH` are read now.
     pub fn new(setting: Option<PathBuf>) -> Self {
         Self {
             engine: find_engine(
                 setting.as_deref(),
-                std::env::var_os(ENGINE_ENV).as_deref(),
+                engine_env().as_deref(),
                 std::env::var_os("PATH").as_deref(),
             ),
         }

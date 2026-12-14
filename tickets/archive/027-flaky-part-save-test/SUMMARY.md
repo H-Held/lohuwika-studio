@@ -8,13 +8,13 @@
 ## Cause (R1)
 
 - Save click lost by a layout shift. `open_part` starts a check at once;
-  the "mspice-libcheck: ..." line appears when its result arrives. It sat
+  the "lohuwika-libcheck: ..." line appears when its result arrives. It sat
   above Save. If the result came after the frame that gave the Save rect
   and before the click frames (slow check thread, CI load), the hover frame
   took the result, drew the new line and moved Save one line down. Press
   and release then hit the old position: no click.
 - Evidence: CI trees of both failures (macOS-15 run 49272772171,
-  ubuntu-24.04 run 49276444493) show "mspice-libcheck: no findings",
+  ubuntu-24.04 run 49276444493) show "lohuwika-libcheck: no findings",
   "Checking...", "Save", "Close without saving", no error line. 024 tree
   for `part_editor_saves_with_backup`: "Close without saving" too. A handled
   Save on a writable file sets "Close" in the same frame, so Save was never
@@ -59,7 +59,7 @@
 
 | Command | Result |
 |---|---|
-| `cargo test --release --locked -p mspice-studio --test library` x200 (load average 25-31 from other builds) | 0 failed |
+| `cargo test --release --locked -p lohuwika-studio --test library` x200 (load average 25-31 from other builds) | 0 failed |
 | same x50 with 12 busy loops (load average about 40) | 0 failed |
 | `cargo test --workspace --release --locked --no-fail-fast` | 213 passed, 1 failed, 2 ignored |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` (Docker `rust:1.100`, cargo 1.100.1) | clean |

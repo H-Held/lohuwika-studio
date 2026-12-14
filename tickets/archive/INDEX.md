@@ -17,5 +17,7 @@
 | 013 | Screenshots, README pictures and social preview images | done | 2026-12-14 | dev | [013](013-screenshots-readme/SUMMARY.md) |
 | 026 | Run panel keeps the old project's case after opening another project | done | 2026-12-14 | dev | [026](026-run-on-project-change/SUMMARY.md) |
 | 028 | Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry | done | 2026-12-14 | dev | [028](028-waveform-layout-fixes/SUMMARY.md) |
-| 025 | Library panel ignores the mspice_path setting | done | 2026-12-14 | dev | [025](025-library-mspice-path/SUMMARY.md) |
+| 025 | Library panel ignores the lohuwika_path setting | done | 2026-12-14 | dev | [025](025-library-lohuwika-path/SUMMARY.md) |
 | 014 | Check results view: PASS/FAIL of .meas checks | done | 2026-12-14 | dev | [014](014-check-results-view/SUMMARY.md) |
+| 030 | CI red after the rename: clippy unwrap in fallback.rs | done | 2026-12-14 | dev | [030](030-ci-red-after-rename/SUMMARY.md) |
+| 029 | Waveform redraw test fails on a busy machine | done | 2026-12-14 | dev | [029](029-waveform-redraw-timing/SUMMARY.md) |

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Check report of a run (studio#014): the JSON of `mspice run --report json`
-//! (MSpice#055, `docs/api/report.md` in MSpice). Studio only reads it; the
-//! values, limits and PASS/FAIL come from MSpice.
+//! Check report of a run (studio#014): the JSON of `lohuwika run --report json`
+//! (LoHuWiKa#055, `docs/api/report.md` in LoHuWiKa). Studio only reads it; the
+//! values, limits and PASS/FAIL come from LoHuWiKa.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -33,7 +33,7 @@ pub enum Verdict {
 }
 
 impl Verdict {
-    /// `PASS`, `FAIL` or `-`, as MSpice writes it.
+    /// `PASS`, `FAIL` or `-`, as LoHuWiKa writes it.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Pass => "PASS",
@@ -59,7 +59,7 @@ pub struct Measurement {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RunReport {
     pub report_version: String,
-    /// Netlist path as MSpice got it.
+    /// Netlist path as LoHuWiKa got it.
     pub netlist: String,
     /// `ok`, `failed` or `error`.
     pub status: String,
@@ -185,7 +185,7 @@ fn measurement(value: &Value) -> Result<Measurement, String> {
 /// `.meas tran <name> find <signal> at=<t>` line of `netlist`, name in lower
 /// case. Report 1.0 holds no times; `at=` is the only time written in the
 /// netlist itself. Other functions (`trig`/`targ`, `max`, ...) give none:
-/// their times would need the measurement logic of MSpice.
+/// their times would need the measurement logic of LoHuWiKa.
 pub fn measure_times(netlist: &str) -> Vec<(String, f64)> {
     let mut times = Vec::new();
     for line in logical_lines(netlist) {
@@ -238,7 +238,7 @@ fn logical_lines(netlist: &str) -> Vec<String> {
 
 /// SPICE number with scale suffix (`3m`, `2.5u`, `1e-3`, `10ms`). `None` for
 /// anything else, e.g. a parameter `{t1}`. The suffix is applied as decimal
-/// exponent (`3m` is exactly `3e-3`), as MSpice reads it.
+/// exponent (`3m` is exactly `3e-3`), as LoHuWiKa reads it.
 pub fn spice_number(text: &str) -> Option<f64> {
     let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
     let sign = if text.starts_with('-') { "-" } else { "" };

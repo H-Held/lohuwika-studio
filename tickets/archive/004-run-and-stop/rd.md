@@ -9,41 +9,41 @@
 - Branch: ticket/004-run-and-stop
 - Merge into: dev
 - Needs: studio#002 (project folders on `dev`)
-- Related: studio#003 (supplies cases), studio#005, studio#006 (extend the run), MSpice#008
+- Related: studio#003 (supplies cases), studio#005, studio#006 (extend the run), LoHuWiKa#008
 - Decision: none
 - Version impact: Y
 
 ## Goal
 
 Pick a case in the project, press "Run", see "running", press "Stop", find the
-result in `results/`. Same numbers as `mspice run`. Studio holds no engine
+result in `results/`. Same numbers as `lohuwika run`. Studio holds no engine
 logic.
 
 ## Requirements
 
 - R1: `studio-core`: `Runner` trait with `start(RunRequest) -> RunHandle`,
   `stop()`, `poll() -> RunEvent`. Real implementation `CliRunner` starts the
-  `mspice` program as a **separate process** (`mspice run -o <results file>
+  `lohuwika` program as a **separate process** (`lohuwika run -o <results file>
   <case>`). Studio never re-implements solver, parser or validation.
-- R2: Program location: setting `mspice_path`, else `MSPICE_BIN`, else `mspice`
+- R2: Program location: setting `lohuwika_path`, else `LOHUWIKA_BIN`, else `lohuwika`
   in `PATH`. Not found: `STU030`.
 - R3: Result goes to `results/<case-name>-<UTC time>.csv` (CSV assumed, as
-  `mspice run` writes). The run never overwrites an older result.
+  `lohuwika run` writes). The run never overwrites an older result.
 - R4: "Stop" ends the process and removes only the incomplete result file of
   this run. Older results stay. State `Stopped`, not `Failed`. Stop works also
   when the process hangs (kill after 2 s).
-- R5: Exit code of `mspice` not 0: state `Failed`, exact stderr first line shown
+- R5: Exit code of `lohuwika` not 0: state `Failed`, exact stderr first line shown
   and `STU031` (see below). No result file is kept.
 - R6: Only one run at a time. Second "Run" while running: `STU032`.
 - R7: The GUI never blocks: run state is polled per frame, no sleeping on the
   UI thread.
-- R8: Equality test: result of the GUI path equals `mspice run` output on the
+- R8: Equality test: result of the GUI path equals `lohuwika run` output on the
   repository example netlist (byte-identical files).
 
 ## Edge cases and errors
 
-- `STU030`: `cannot find the MSpice engine program 'mspice'. Set its path in Settings or the environment variable MSPICE_BIN`
-- `STU031`: `simulation failed: <first stderr line of mspice>`
+- `STU030`: `cannot find the LoHuWiKa engine program 'lohuwika'. Set its path in Settings or the environment variable LOHUWIKA_BIN`
+- `STU031`: `simulation failed: <first stderr line of lohuwika>`
 - `STU032`: `a simulation is already running`
 - `STU033`: `cannot start '<path>': <os reason>`
 - Case file missing at start: `STU034` `case '<path>' not found`.
@@ -65,12 +65,12 @@ logic.
 
 ## Decisions and assumptions
 
-- 2026-12-03: Henry confirmed: Studio starts `mspice` as its own process.
+- 2026-12-03: Henry confirmed: Studio starts `lohuwika` as its own process.
   `docs/PLAN.md` updated.
-- 2026-12-03: runs start `mspice` as process, not as Cargo dependency, because
+- 2026-12-03: runs start `lohuwika` as process, not as Cargo dependency, because
   stop, progress and core limit are CLI features and keep Studio free of engine
   code (assumed). `docs/PLAN.md` engine link row names the crate for simple
   runs; record at merge if Henry wants the crate path instead.
 - 2026-12-03: `fake-engine` is allowed only to test process handling (start,
   stop, hang, exit code). Equality and result content are checked with the real
-  `mspice`.
+  `lohuwika`.

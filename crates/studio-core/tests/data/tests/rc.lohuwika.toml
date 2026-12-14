@@ -1,5 +1,5 @@
-# studio#019: project file for the real-engine test (needs `mspice test`,
-# MSpice INT-09). Test format from MSpice docs/integration/KICAD_FORK.md
+# studio#019: project file for the real-engine test (needs `lohuwika test`,
+# LoHuWiKa INT-09). Test format from LoHuWiKa docs/integration/KICAD_FORK.md
 # section 8; adapt when INT-09 fixes it.
 netlist = "rc.cir"
 

@@ -1,27 +1,30 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Runs `mspice-libcheck check --format=json` and reads its report.
+//! Runs `lohuwika-libcheck check --format=json` and reads its report.
 
 use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use super::{exe_name, mspice_dirs};
+use super::{exe_name, lohuwika_dirs};
 use crate::Error;
 
-/// Validator program of MSpice.
-pub const LIBCHECK_PROGRAM: &str = "mspice-libcheck";
+/// Validator program of LoHuWiKa.
+pub const LIBCHECK_PROGRAM: &str = "lohuwika-libcheck";
 
-/// Environment variable with the `mspice` program (or its folder); same as
+/// Old name of the validator program, searched after [`LIBCHECK_PROGRAM`].
+pub const LIBCHECK_PROGRAM_OLD: &str = "mspice-libcheck"; // alter-name-fallback
+
+/// Environment variable with the `lohuwika` program (or its folder); same as
 /// [`crate::ENGINE_ENV`].
-pub const MSPICE_BIN_ENV: &str = crate::ENGINE_ENV;
+pub const LOHUWIKA_BIN_ENV: &str = crate::ENGINE_ENV;
 
 /// Report schema this Studio reads.
-const SCHEMA: &str = "mspice-libcheck-diagnostics/1";
+const SCHEMA: &str = "lohuwika-libcheck-diagnostics/1";
 
-/// One finding of `mspice-libcheck`.
+/// One finding of `lohuwika-libcheck`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     /// For example `E0033`.
@@ -45,7 +48,7 @@ impl Diagnostic {
     }
 }
 
-/// Reads the JSON report of `mspice-libcheck check --format=json`.
+/// Reads the JSON report of `lohuwika-libcheck check --format=json`.
 pub fn parse_libcheck_json(text: &str) -> Result<Vec<Diagnostic>, Error> {
     let failed = |reason: String| Error::LibcheckFailed { reason };
     let value: serde_json::Value = serde_json::from_str(text)
@@ -90,35 +93,39 @@ pub trait PartChecker: Send + Sync {
     fn check(&self, file: &Path) -> Result<Vec<Diagnostic>, Error>;
 }
 
-/// `mspice-libcheck`: next to `mspice_path` (program or folder), else next to
-/// `MSPICE_BIN`, else in `PATH`.
+/// `lohuwika-libcheck`: next to `lohuwika_path` (program or folder), else next to
+/// `LOHUWIKA_BIN`, else in `PATH`.
 pub fn find_libcheck(
-    mspice_path: Option<&Path>,
+    lohuwika_path: Option<&Path>,
     env: Option<&OsStr>,
     path_var: Option<&OsStr>,
 ) -> Result<PathBuf, Error> {
-    let name = exe_name(LIBCHECK_PROGRAM);
-    mspice_dirs(mspice_path, env, path_var)
-        .into_iter()
-        .map(|dir| dir.join(&name))
-        .find(|candidate| candidate.is_file())
+    let dirs = lohuwika_dirs(lohuwika_path, env, path_var);
+    [LIBCHECK_PROGRAM, LIBCHECK_PROGRAM_OLD]
+        .iter()
+        .map(|program| exe_name(program))
+        .find_map(|name| {
+            dirs.iter()
+                .map(|dir| dir.join(&name))
+                .find(|candidate| candidate.is_file())
+        })
         .ok_or(Error::LibcheckNotFound)
 }
 
-/// Runs the real `mspice-libcheck` as its own process.
+/// Runs the real `lohuwika-libcheck` as its own process.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CliChecker {
     program: Option<PathBuf>,
-    mspice_path: Option<PathBuf>,
+    lohuwika_path: Option<PathBuf>,
 }
 
 impl CliChecker {
     /// Finds the program on every check (see [`find_libcheck`]), so a later
     /// install is picked up without restart.
-    pub const fn new(mspice_path: Option<PathBuf>) -> Self {
+    pub const fn new(lohuwika_path: Option<PathBuf>) -> Self {
         Self {
             program: None,
-            mspice_path,
+            lohuwika_path,
         }
     }
 
@@ -126,7 +133,7 @@ impl CliChecker {
     pub const fn with_program(program: PathBuf) -> Self {
         Self {
             program: Some(program),
-            mspice_path: None,
+            lohuwika_path: None,
         }
     }
 
@@ -134,8 +141,8 @@ impl CliChecker {
         match &self.program {
             Some(program) => Ok(program.clone()),
             None => find_libcheck(
-                self.mspice_path.as_deref(),
-                std::env::var_os(MSPICE_BIN_ENV).as_deref(),
+                self.lohuwika_path.as_deref(),
+                crate::run::engine_env().as_deref(),
                 std::env::var_os("PATH").as_deref(),
             ),
         }

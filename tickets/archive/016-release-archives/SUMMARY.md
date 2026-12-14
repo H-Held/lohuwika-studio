@@ -1,13 +1,13 @@
 # 016 - Summary
 
 - Result: done. `scripts/package.sh` (Linux x86_64) and `scripts/package.ps1`
-  (Windows) build `mspice-studio-<version>-<target>.tar.gz` / `.zip` with the
-  `mspice-studio` binary, `LICENSE`, `THIRD_PARTY.md`, `README.md`,
-  `CHANGELOG.md`, and a line in `dist/SHA256SUMS`. Same rules as MSpice#077:
+  (Windows) build `lohuwika-studio-<version>-<target>.tar.gz` / `.zip` with the
+  `lohuwika-studio` binary, `LICENSE`, `THIRD_PARTY.md`, `README.md`,
+  `CHANGELOG.md`, and a line in `dist/SHA256SUMS`. Same rules as LoHuWiKa#077:
   clean tree, version tag check, commit time stamps, sorted entries, the
-  `SHA256SUMS` line replaced. README section "Download and MSpice" (R4).
+  `SHA256SUMS` line replaced. README section "Download and LoHuWiKa" (R4).
   `.gitignore`: `/dist/`.
-- Merged into: `dev` 2026-12-14 (after studio#004, the README names its `mspice_path`)
+- Merged into: `dev` 2026-12-14 (after studio#004, the README names its `lohuwika_path`)
 - Version impact: Z
 - Last complete progress: `tickets/016-release-archives/PROGRESS.md` on this
   branch before the merge.
@@ -16,13 +16,13 @@
 
 | When | What | Why |
 |---|---|---|
-| 2026-12-11 | MSpice link = `https://github.com/H-Held/MSpice/releases` | valid now; the website download page needs Pages (Henry switches it on) |
+| 2026-12-11 | LoHuWiKa link = `https://github.com/H-Held/lohuwika/releases` | valid now; the website download page needs Pages (Henry switches it on) |
 | 2026-12-11 | C7 checks the link text offline, not over the network | tests run without network; the URL is fixed in the test |
 | 2026-12-11 | archive check compares the binary bytes instead of running it | Studio has no `--version`; it opens a window |
-| 2026-12-11 | README names `mspice_path` (File > Settings) from studio#004 | merge 016 after 004, so the README is right on `dev` |
+| 2026-12-11 | README names `lohuwika_path` (File > Settings) from studio#004 | merge 016 after 004, so the README is right on `dev` |
 | 2026-12-11 | `package.sh` refuses non-Linux systems (`only Linux x86_64 is supported`); packaging tests run on Linux and Windows, macOS checks the refusal | CI macOS 15 (arm64) failed with `only x86_64 is supported`; R1 names Linux and Windows only |
 | 2026-12-13 | Merged without a screenshot | eval.md of 016 has no screenshot check; Henry (mail to Dennis, 2026-12-13) allowed merging 004 and 016 without his screenshot |
-| 2026-12-13 | README after merge with studio#003: "Import" section first, then "Download and MSpice" | both sections kept, order of the merge |
+| 2026-12-13 | README after merge with studio#003: "Import" section first, then "Download and LoHuWiKa" | both sections kept, order of the merge |
 
 ## Rejected approaches
 

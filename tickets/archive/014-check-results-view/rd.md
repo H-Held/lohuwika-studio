@@ -8,8 +8,8 @@
 - Base: dev
 - Branch: ticket/014-check-results
 - Merge into: dev
-- Needs: MSpice#055 (`--report json` on MSpice `dev`); studio#008 (waveform view on `dev`)
-- Related: MSpice#054, MSpice#070
+- Needs: LoHuWiKa#055 (`--report json` on LoHuWiKa `dev`); studio#008 (waveform view on `dev`)
+- Related: LoHuWiKa#054, LoHuWiKa#070
 - Decision: none
 - Version impact: Y
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Waveform viewer (studio#008): oscilloscope view of a result CSV. Reading,
 //! decimation, zoom and cursor logic live in `studio_core`; this file draws.

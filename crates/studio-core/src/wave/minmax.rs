@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Min/max pyramid of one signal: min and max of any sample range in
 //! O(32 * levels) steps, so a redraw does not scan all samples (R4).

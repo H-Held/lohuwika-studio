@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
 
 //! studio#019: project tests. Process handling with the test helper
-//! `fake-engine` (`test` command); verdicts of the real `mspice test`
-//! (`MSPICE_BIN`) in the ignored test.
+//! `fake-engine` (`test` command); verdicts of the real `lohuwika test`
+//! (`LOHUWIKA_BIN`) in the ignored test.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -40,7 +40,7 @@ impl Folder {
         self.path().join("args.log")
     }
 
-    /// `board.mspice.toml` with `(name, fake)` tests and the argument log.
+    /// `board.lohuwika.toml` with `(name, fake)` tests and the argument log.
     fn tests(&self, tests: &[(&str, &str)]) -> PathBuf {
         let mut text = format!(
             "netlist = \"board.cir\"\nfake_args_log = {:?}\n",
@@ -51,7 +51,7 @@ impl Folder {
                 "\n[[tests]]\nname = {name:?}\nfake = {fake:?}\nexpect = [{{ probe = \"v(out)\", at = \"0.5 ms\", max = \"2 V\" }}, {{ probe = \"v(in)\", over = \"0..1 ms\", min = \"4 V\" }}]\n"
             ));
         }
-        let file = self.path().join("board.mspice.toml");
+        let file = self.path().join("board.lohuwika.toml");
         fs::write(&file, text).unwrap();
         file
     }
@@ -205,7 +205,7 @@ fn no_tests_empty() {
 #[test]
 fn bad_tests_file_stu190() {
     let f = Folder::new();
-    let file = f.path().join("a.mspice.toml");
+    let file = f.path().join("a.lohuwika.toml");
     for (text, reason) in [
         ("[[tests]]\nfake = \"pass\"\n", "test 1 has no name"),
         (
@@ -225,11 +225,11 @@ fn bad_tests_file_stu190() {
     fs::write(&file, "[[tests]\n").unwrap();
     assert_eq!(project_tests(f.path()).unwrap_err().code(), "STU190");
     fs::write(&file, "").unwrap();
-    fs::write(f.path().join("b.mspice.toml"), "").unwrap();
+    fs::write(f.path().join("b.lohuwika.toml"), "").unwrap();
     assert_eq!(
         project_tests(f.path()).unwrap_err().to_string(),
         format!(
-            "cannot read tests in {}: several project files (a.mspice.toml, b.mspice.toml)",
+            "cannot read tests in {}: several project files (a.lohuwika.toml, b.lohuwika.toml)",
             f.path().display()
         )
     );
@@ -239,7 +239,7 @@ fn bad_tests_file_stu190() {
     assert!(s.rows().is_empty());
 }
 
-/// C3: same verdict per test as one `mspice test --json` of all tests.
+/// C3: same verdict per test as one `lohuwika test --json` of all tests.
 #[test]
 fn verdicts_equal_cli_json() {
     let f = Folder::new();
@@ -317,7 +317,7 @@ fn bad_output_is_error_row() {
             .detail
             .as_deref()
             .unwrap()
-            .starts_with("error STU191: output of mspice test cannot be read: invalid JSON: "),
+            .starts_with("error STU191: output of lohuwika test cannot be read: invalid JSON: "),
         "{:?}",
         s.rows()[0].detail
     );
@@ -341,12 +341,12 @@ fn bad_output_is_error_row() {
     .unwrap_err();
     assert_eq!(
         unknown.to_string(),
-        "output of mspice test cannot be read: unknown status 'skipped'"
+        "output of lohuwika test cannot be read: unknown status 'skipped'"
     );
     let missing = parse_test_report(r#"{"test_report_version":"1.0"}"#).unwrap_err();
     assert_eq!(
         missing.to_string(),
-        "output of mspice test cannot be read: field 'tests' missing or wrong type"
+        "output of lohuwika test cannot be read: field 'tests' missing or wrong type"
     );
 }
 
@@ -458,7 +458,7 @@ fn no_limit_no_threads_argument() {
 #[test]
 fn args_of_one_test() {
     let mut request = TestRequest {
-        file: PathBuf::from("p/board.mspice.toml"),
+        file: PathBuf::from("p/board.lohuwika.toml"),
         name: "fan starts within 2 s".to_string(),
         result: PathBuf::from("p/results/x.csv"),
         threads: None,
@@ -473,7 +473,7 @@ fn args_of_one_test() {
         text(&request),
         [
             "test",
-            "p/board.mspice.toml",
+            "p/board.lohuwika.toml",
             "--test",
             "fan starts within 2 s",
             "--json",
@@ -512,21 +512,21 @@ fn last_stderr_line() {
     assert_eq!(last_line(""), "");
 }
 
-/// C3 with the real engine: Studio's verdicts equal `mspice test --json`.
-/// Needs `MSPICE_BIN` with `mspice test` (MSpice INT-09, not on MSpice `dev`
+/// C3 with the real engine: Studio's verdicts equal `lohuwika test --json`.
+/// Needs `LOHUWIKA_BIN` with `lohuwika test` (LoHuWiKa INT-09, not on LoHuWiKa `dev`
 /// on 2026-12-14): fails, never skipped silently.
 #[test]
-#[ignore = "needs MSPICE_BIN with `mspice test` (MSpice INT-09)"]
+#[ignore = "needs LOHUWIKA_BIN with `lohuwika test` (LoHuWiKa INT-09)"]
 fn needs_engine_test_verdicts() {
-    let engine = std::env::var_os("MSPICE_BIN").expect("set MSPICE_BIN");
+    let engine = std::env::var_os("LOHUWIKA_BIN").expect("set LOHUWIKA_BIN");
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/tests");
     let f = Folder::new();
-    for name in ["rc.cir", "rc.mspice.toml"] {
+    for name in ["rc.cir", "rc.lohuwika.toml"] {
         fs::copy(data.join(name), f.path().join(name)).unwrap();
     }
     let out = Command::new(&engine)
         .arg("test")
-        .arg(f.path().join("rc.mspice.toml"))
+        .arg(f.path().join("rc.lohuwika.toml"))
         .arg("--json")
         .output()
         .unwrap();

@@ -1,19 +1,19 @@
 # Test runner
 
-Studio#019. Runs the `[[tests]]` of the project with `mspice test`, shows
+Studio#019. Runs the `[[tests]]` of the project with `lohuwika test`, shows
 PASS/FAIL, and opens the waveform at the failing time.
 
-**Assumed interface.** `mspice test` (MSpice INT-09) does not exist on MSpice
+**Assumed interface.** `lohuwika test` (LoHuWiKa INT-09) does not exist on LoHuWiKa
 `dev` (2026-12-14). Studio uses the interface below. When INT-09 fixes
 another one, only `crates/studio-core/src/project_tests.rs` changes.
 
 ## Where the tests are
 
-- Project file `<name>.mspice.toml` in the project folder, next to
-  `studio-project.toml`. Same file as `mspice report` reads (MSpice#096).
-- More than one `*.mspice.toml`: `STU190 ... several project files (...)`.
+- Project file `<name>.lohuwika.toml` in the project folder, next to
+  `studio-project.toml`. Same file as `lohuwika report` reads (LoHuWiKa#096).
+- More than one `*.lohuwika.toml`: `STU190 ... several project files (...)`.
 - Studio reads only `name` and the `probe` of each `expect` entry of every
-  `[[tests]]`. Test format: MSpice `docs/integration/KICAD_FORK.md` section 8.
+  `[[tests]]`. Test format: LoHuWiKa `docs/integration/KICAD_FORK.md` section 8.
 
 ```toml
 [[tests]]
@@ -44,7 +44,7 @@ expect = [{ probe = "v(VBUS)", over = "0..5 s", min = "11.0 V", max = "12.6 V" }
 One process per test, one at a time:
 
 ```sh
-mspice test <project file> --test <name> --json -o <project>/results/test-<name>-<UTC>.csv [--threads <n>]
+lohuwika test <project file> --test <name> --json -o <project>/results/test-<name>-<UTC>.csv [--threads <n>]
 ```
 
 - `--threads <n>`: only with `threads = <n>` (whole number from 1) in
@@ -78,5 +78,5 @@ mspice test <project file> --test <name> --json -o <project>/results/test-<name>
 | Code | Text |
 |---|---|
 | STU190 | `cannot read tests in <file>: <reason>` (TOML error, `test <n> has no name`, `test name '<x>' given twice`, `several project files (...)`) |
-| STU191 | `output of mspice test cannot be read: <reason>`, shown in the row as `error STU191: ...` |
+| STU191 | `output of lohuwika test cannot be read: <reason>`, shown in the row as `error STU191: ...` |
 | STU192 | `test report version <v> not supported` |

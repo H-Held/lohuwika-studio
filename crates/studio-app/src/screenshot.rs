@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Software renderer for pictures of the window (studio#013). Draws the
 //! triangles of egui on the CPU: no GPU, same bytes on every machine with

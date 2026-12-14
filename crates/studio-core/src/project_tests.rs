@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 //! Project tests (studio#019): the `[[tests]]` of the project file
-//! `<name>.mspice.toml`, run one by one with `mspice test`. Studio only lists
+//! `<name>.lohuwika.toml`, run one by one with `lohuwika test`. Studio only lists
 //! the tests and reads the verdicts; checking, measuring and PASS/FAIL come
-//! from MSpice.
+//! from LoHuWiKa.
 //!
-//! `mspice test` (MSpice INT-09) does not exist yet. Studio assumes this
+//! `lohuwika test` (LoHuWiKa INT-09) does not exist yet. Studio assumes this
 //! interface (docs/TEST_RUNNER.md), kept in this file only:
 //!
-//! - `mspice test <project file> --test <name> --json -o <result.csv> [--threads <n>]`
+//! - `lohuwika test <project file> --test <name> --json -o <result.csv> [--threads <n>]`
 //! - stdout: `{"test_report_version":"1.0","tests":[{"name","status","duration_ms","failure","message"}]}`,
 //!   `status` `pass`, `fail` or `error`; `failure` `{"check","probe","value","unit","time"}` or `null`.
 //! - exit 0: all pass; 3: a test failed; others: error.
@@ -30,8 +30,8 @@ use crate::project::{PROJECT_FILE, now_seconds};
 use crate::run::{EXIT_CHECKS_FAILED, find_engine, reserve_result};
 use crate::run_report::{array_field, missing, number_field, text_field};
 
-/// Ending of the project file that holds `[[tests]]` (as MSpice#096 reads it).
-pub const TESTS_FILE_SUFFIX: &str = ".mspice.toml";
+/// Ending of the project file that holds `[[tests]]` (as LoHuWiKa#096 reads it).
+pub const TESTS_FILE_SUFFIX: &str = ".lohuwika.toml";
 
 /// Panel text of a project without tests (edge case of studio#019).
 pub const NO_TESTS: &str = "No [[tests]] in this project";
@@ -49,8 +49,8 @@ pub struct ProjectTest {
     pub probes: Vec<String>,
 }
 
-/// The only `*.mspice.toml` file in `project_dir`; `None` if there is none.
-/// Several: `STU190`, as `mspice report` (MSpice#096).
+/// The only `*.lohuwika.toml` file in `project_dir`; `None` if there is none.
+/// Several: `STU190`, as `lohuwika report` (LoHuWiKa#096).
 pub fn tests_file(project_dir: &Path) -> Result<Option<PathBuf>, Error> {
     let mut files: Vec<PathBuf> = fs::read_dir(project_dir)
         .into_iter()
@@ -153,7 +153,7 @@ pub struct TestRequest {
     pub threads: Option<u32>,
 }
 
-/// Arguments of `mspice` for `request`.
+/// Arguments of `lohuwika` for `request`.
 pub fn test_args(request: &TestRequest) -> Vec<OsString> {
     let mut args: Vec<OsString> = vec![
         "test".into(),
@@ -192,7 +192,7 @@ pub trait TestEngine {
     fn stop(&mut self);
     /// `None` while running or idle; the end once, after it ended.
     fn poll(&mut self) -> Option<TestEnd>;
-    /// New `mspice_path` setting, used from the next `start`.
+    /// New `lohuwika_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
 }
 
@@ -204,7 +204,7 @@ struct Process {
     stopping: bool,
 }
 
-/// [`TestEngine`] that starts the `mspice` program.
+/// [`TestEngine`] that starts the `lohuwika` program.
 pub struct CliTestEngine {
     setting: Option<PathBuf>,
     env: Option<OsString>,
@@ -213,16 +213,12 @@ pub struct CliTestEngine {
 }
 
 impl CliTestEngine {
-    /// `setting`: the `mspice_path` setting. `MSPICE_BIN` and `PATH` are read now.
+    /// `setting`: the `lohuwika_path` setting. `LOHUWIKA_BIN` and `PATH` are read now.
     pub fn new(setting: Option<PathBuf>) -> Self {
-        Self::with_lookup(
-            setting,
-            std::env::var_os(crate::run::ENGINE_ENV),
-            std::env::var_os("PATH"),
-        )
+        Self::with_lookup(setting, crate::run::engine_env(), std::env::var_os("PATH"))
     }
 
-    /// As [`Self::new`] with given values of `MSPICE_BIN` and `PATH`.
+    /// As [`Self::new`] with given values of `LOHUWIKA_BIN` and `PATH`.
     pub const fn with_lookup(
         setting: Option<PathBuf>,
         env: Option<OsString>,
@@ -364,7 +360,7 @@ impl TestStatus {
     }
 }
 
-/// First failing check of a test, as MSpice reports it.
+/// First failing check of a test, as LoHuWiKa reports it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TestFailure {
     pub check: String,
@@ -389,7 +385,7 @@ pub struct TestVerdict {
     pub message: Option<String>,
 }
 
-/// Reads the JSON on stdout of `mspice test --json`. Unreadable: `STU191`;
+/// Reads the JSON on stdout of `lohuwika test --json`. Unreadable: `STU191`;
 /// MAJOR not 1: `STU192`.
 pub fn parse_test_report(text: &str) -> Result<Vec<TestVerdict>, Error> {
     let bad = |reason: String| Error::TestOutputUnreadable { reason };
@@ -652,7 +648,7 @@ impl TestSession {
         self.current.is_some() || !self.queue.is_empty()
     }
 
-    /// New `mspice_path` setting for the next test.
+    /// New `lohuwika_path` setting for the next test.
     pub fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
         self.engine.set_engine_setting(setting);
     }

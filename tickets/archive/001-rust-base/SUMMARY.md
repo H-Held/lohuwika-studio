@@ -32,7 +32,7 @@
 | `cargo deny --locked check` | `advisories ok, bans ok, licenses ok, sources ok` |
 | Copy without the exception: `cargo deny --locked check licenses` | exit 4, `epaint_default_fonts` rejected |
 | Copy with a wrong engine line in the test | 1 failed on its assertion |
-| Real start: title, screenshot, menus, close, quit | `MSpice Studio`, exit code 0 both times |
+| Real start: title, screenshot, menus, close, quit | `LoHuWiKa Studio`, exit code 0 both times |
 | Real start with `WGPU_BACKEND=noop` | exit code 1, `error STU004: cannot start: ...` |
 
 ## Test changes

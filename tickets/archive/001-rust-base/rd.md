@@ -28,9 +28,9 @@ a window.
   text: `STU001`. Other MAJOR: `STU002` with both versions. The caller passes
   the supported MAJOR. No invented engine or API version.
 - R3: The about dialog shows the Studio version and exactly
-  "MSpice engine: not connected".
-- R4: `crates/studio-app` (`mspice-studio`): `eframe` with `wgpu`. Window title
-  "MSpice Studio", menus "File" ("Quit") and "Help" ("About"). It starts and
+  "LoHuWiKa engine: not connected".
+- R4: `crates/studio-app` (`lohuwika-studio`): `eframe` with `wgpu`. Window title
+  "LoHuWiKa Studio", menus "File" ("Quit") and "Help" ("About"). It starts and
   closes cleanly. A start error goes to stderr as `STU004`, exit code 1.
 - R5: `cargo deny check` passes. Only one licence exception: package
   `epaint_default_fonts` (OFL-1.1, Ubuntu-font-1.0). Without it the check fails.
@@ -50,7 +50,7 @@ a window.
 
 ## Out of scope
 
-- Connection to MSpice or emu, `egui_plot` (only from S2), clipboard, `main`.
+- Connection to LoHuWiKa or emu, `egui_plot` (only from S2), clipboard, `main`.
 
 ## Decisions and assumptions
 

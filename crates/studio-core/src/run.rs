@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
-//! Simulation runs (studio#004). Studio starts the `mspice` program as its own
-//! process (`mspice run -o <result> --report json <report> <case>`); it holds
+//! Simulation runs (studio#004). Studio starts the `lohuwika` program as its own
+//! process (`lohuwika run -o <result> --report json <report> <case>`); it holds
 //! no engine logic.
 
 use std::ffi::{OsStr, OsString};
@@ -18,15 +18,34 @@ use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
 
 /// Name of the engine program searched in `PATH`.
-pub const ENGINE_PROGRAM: &str = "mspice";
+pub const ENGINE_PROGRAM: &str = "lohuwika";
 
 /// Environment variable with the path of the engine program.
-pub const ENGINE_ENV: &str = "MSPICE_BIN";
+pub const ENGINE_ENV: &str = "LOHUWIKA_BIN";
 
-/// Extension of result files: `mspice run -o` writes CSV.
+/// Old name of the engine program, searched after [`ENGINE_PROGRAM`].
+pub const ENGINE_PROGRAM_OLD: &str = "mspice"; // alter-name-fallback
+
+/// Old environment variable, read when [`ENGINE_ENV`] is not set.
+pub const ENGINE_ENV_OLD: &str = "MSPICE_BIN"; // alter-name-fallback
+
+/// Value of `LOHUWIKA_BIN`, else of the old `MSPICE_BIN`; empty counts as unset. // alter-name-fallback
+pub fn engine_env() -> Option<OsString> {
+    engine_env_with(|name| std::env::var_os(name))
+}
+
+/// As [`engine_env`] with a given lookup of environment variables.
+pub fn engine_env_with(get: impl Fn(&str) -> Option<OsString>) -> Option<OsString> {
+    [ENGINE_ENV, ENGINE_ENV_OLD]
+        .iter()
+        .filter_map(|name| get(name))
+        .find(|value| !value.is_empty())
+}
+
+/// Extension of result files: `lohuwika run -o` writes CSV.
 pub const RESULT_EXTENSION: &str = "csv";
 
-/// Exit code of `mspice run` when a `.check` failed: the run itself is fine
+/// Exit code of `lohuwika run` when a `.check` failed: the run itself is fine
 /// (studio#014 R4).
 pub const EXIT_CHECKS_FAILED: i32 = 3;
 
@@ -72,7 +91,7 @@ pub trait Runner {
     fn stop(&mut self);
     /// State now. After the end, the end state stays until the next `start`.
     fn poll(&mut self) -> RunEvent;
-    /// New `mspice_path` setting, used from the next `start`.
+    /// New `lohuwika_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
     /// Whole standard error of the last ended run; empty before (studio#015).
     fn stderr(&self) -> String {
@@ -85,7 +104,7 @@ pub trait Runner {
     }
 }
 
-/// Engine program: `setting`, else `env` (`MSPICE_BIN`), else `mspice` in the
+/// Engine program: `setting`, else `env` (`LOHUWIKA_BIN`), else `lohuwika` in the
 /// folders of `path_var` (`PATH`).
 pub fn find_engine(
     setting: Option<&Path>,
@@ -98,13 +117,19 @@ pub fn find_engine(
     if let Some(path) = env.filter(|value| !value.is_empty()) {
         return Ok(PathBuf::from(path));
     }
-    let name = exe_name(ENGINE_PROGRAM);
-    path_var
+    let dirs: Vec<PathBuf> = path_var
         .map(std::env::split_paths)
         .into_iter()
         .flatten()
-        .map(|dir| dir.join(&name))
-        .find(|candidate| candidate.is_file())
+        .collect();
+    [ENGINE_PROGRAM, ENGINE_PROGRAM_OLD]
+        .iter()
+        .map(|program| exe_name(program))
+        .find_map(|name| {
+            dirs.iter()
+                .map(|dir| dir.join(&name))
+                .find(|candidate| candidate.is_file())
+        })
         .ok_or_else(|| Error::EngineNotFound {
             program: ENGINE_PROGRAM.to_string(),
         })
@@ -162,7 +187,7 @@ struct Active {
     stopping: bool,
 }
 
-/// [`Runner`] that starts the `mspice` program.
+/// [`Runner`] that starts the `lohuwika` program.
 pub struct CliRunner {
     setting: Option<PathBuf>,
     env: Option<OsString>,
@@ -174,17 +199,13 @@ pub struct CliRunner {
 }
 
 impl CliRunner {
-    /// `setting`: the `mspice_path` setting, if set. `MSPICE_BIN` and `PATH`
+    /// `setting`: the `lohuwika_path` setting, if set. `LOHUWIKA_BIN` and `PATH`
     /// are read now.
     pub fn new(setting: Option<PathBuf>) -> Self {
-        Self::with_lookup(
-            setting,
-            std::env::var_os(ENGINE_ENV),
-            std::env::var_os("PATH"),
-        )
+        Self::with_lookup(setting, engine_env(), std::env::var_os("PATH"))
     }
 
-    /// As [`Self::new`] with given values of `MSPICE_BIN` and `PATH`.
+    /// As [`Self::new`] with given values of `LOHUWIKA_BIN` and `PATH`.
     pub const fn with_lookup(
         setting: Option<PathBuf>,
         env: Option<OsString>,
@@ -392,7 +413,7 @@ impl RunControl {
         self.runner.stop();
     }
 
-    /// New `mspice_path` setting for the next run.
+    /// New `lohuwika_path` setting for the next run.
     pub fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
         self.runner.set_engine_setting(setting);
     }

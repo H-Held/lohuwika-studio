@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
-// Copyright 2026 The MSpice Authors
+// Copyright 2026 The LoHuWiKa Authors
 
 // Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
 #![cfg(test)]
@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mspice_studio::{App, ENGINE_LABEL, IMPORT_RESULTS_HEADING, NAME_LABEL};
+use lohuwika_studio::{App, ENGINE_LABEL, IMPORT_RESULTS_HEADING, NAME_LABEL};
 use studio_core::{
     Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
     PROJECT_FOLDERS, RunEvent, RunHandle, RunRequest, Runner,
@@ -199,7 +199,7 @@ fn start_screen_errors_open_without_project_file() {
         .click();
     harness.run();
     harness.get_by_label(&format!(
-        "error STU012: '{}' is not an MSpice Studio project (studio-project.toml missing)",
+        "error STU012: '{}' is not an LoHuWiKa Studio project (studio-project.toml missing)",
         folder.path().display()
     ));
     assert!(harness.state().workspace().project().is_none());
@@ -398,20 +398,20 @@ fn settings_save_engine_path() {
     click(&mut harness, "Settings");
     let field = harness.get_by_role_and_label(Role::TextInput, ENGINE_LABEL);
     field.focus();
-    field.type_text("/opt/mspice/mspice");
+    field.type_text("/opt/lohuwika/lohuwika");
     harness.run();
     click(&mut harness, "Save");
     assert_eq!(
-        harness.state().settings().mspice_path,
-        Some(PathBuf::from("/opt/mspice/mspice"))
+        harness.state().settings().lohuwika_path,
+        Some(PathBuf::from("/opt/lohuwika/lohuwika"))
     );
     assert_eq!(
         calls.lock().unwrap().setting,
-        Some(PathBuf::from("/opt/mspice/mspice"))
+        Some(PathBuf::from("/opt/lohuwika/lohuwika"))
     );
     assert_eq!(
-        studio_core::Settings::load(&file).mspice_path,
-        Some(PathBuf::from("/opt/mspice/mspice"))
+        studio_core::Settings::load(&file).lohuwika_path,
+        Some(PathBuf::from("/opt/lohuwika/lohuwika"))
     );
 }
 
@@ -641,7 +641,7 @@ fn chooser_trait_used_for_two_files() {
         parent.path(),
         &[
             ("amp.cir", "* amp\n.end\n"),
-            ("amp.mspice.toml", "name = \"amp\"\n"),
+            ("amp.lohuwika.toml", "name = \"amp\"\n"),
         ],
     );
     let (mut harness, calls) = import_harness(parent.path(), files);
@@ -649,10 +649,10 @@ fn chooser_trait_used_for_two_files() {
 
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     harness.get_by_label("amp.cir: imported");
-    harness.get_by_label("amp.mspice.toml: imported");
+    harness.get_by_label("amp.lohuwika.toml: imported");
     let cases = parent.path().join("p").join("cases");
     assert!(cases.join("amp.cir").is_file());
-    assert!(cases.join("amp.mspice.toml").is_file());
+    assert!(cases.join("amp.lohuwika.toml").is_file());
 }
 
 #[test]
@@ -779,7 +779,7 @@ fn open_other_project_fails_keeps_case() {
     fs::create_dir(&plain).unwrap();
     open_project_from_menu(&mut s, &plain);
     s.harness.get_by_label(&format!(
-        "error STU012: '{}' is not an MSpice Studio project (studio-project.toml missing)",
+        "error STU012: '{}' is not an LoHuWiKa Studio project (studio-project.toml missing)",
         plain.display()
     ));
     assert_eq!(project_dir(&s.harness), Some(a.clone()));
