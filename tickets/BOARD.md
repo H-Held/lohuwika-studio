@@ -12,14 +12,14 @@ counts.
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); MSpice#058 (example files on MSpice `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | MSpice#074 (`mspice session` on MSpice `dev`); studio#008 (done) |
-| 014 | [Show measurement and check results (PASS/FAIL)](014-check-results-view/rd.md) | ready | medium | - | dev | MSpice#055 (done); studio#008 (done) |
+| 014 | [Show measurement and check results (PASS/FAIL)](014-check-results-view/rd.md) | in-progress | medium | DennisPockrandt | dev | MSpice#055 (done); studio#008 (done) |
 | 019 | [Test runner view: project tests, results, jump to the failing time](019-test-runner-view/rd.md) | ready | medium | - | dev | studio#004 (done), studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | MSpice#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
-| 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | ready | easy | - | dev | none |
-| 026 | [Run panel keeps the old project's case after opening another project](026-run-on-project-change/rd.md) | ready | easy | - | dev | none |
-| 028 | [Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry](028-waveform-layout-fixes/rd.md) | ready | easy | - | dev | none |
+| 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
+| 026 | [Run panel keeps the old project's case after opening another project](026-run-on-project-change/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
+| 028 | [Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry](028-waveform-layout-fixes/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
 
 ## Releases
 

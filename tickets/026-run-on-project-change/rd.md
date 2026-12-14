@@ -1,10 +1,10 @@
 # 026 - Run panel keeps the old project's case after opening another project
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (state reset in the app, GUI tests with the fake runner)
 - Task: none
 - Requested by: Henry (found by cleanup studio#024)
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/026-run-on-project-change
 - Merge into: dev
