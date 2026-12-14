@@ -142,6 +142,11 @@ impl CaseCheck {
         self.offered.unwrap_or(false)
     }
 
+    /// True while the engine has not answered [`Self::offered`] yet.
+    pub const fn asking(&self) -> bool {
+        self.offered.is_none()
+    }
+
     /// Starts the check of `case`. False while a check runs.
     pub fn start(&mut self, case: &Path) -> bool {
         if self.job.is_some() {
