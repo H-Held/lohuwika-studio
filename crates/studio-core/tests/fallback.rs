@@ -84,9 +84,9 @@ fn settings_old_key_and_old_folder_are_read() {
     fs::create_dir_all(&old).unwrap();
     fs::write(
         old.join("studio-settings.toml"),
-        "mspice_path = \"/old/bin\"\n",
+        "mspice_path = \"/old/bin\"\n", // alter-name-fallback
     )
-    .unwrap(); // alter-name-fallback
+    .unwrap();
     let file = dir
         .path()
         .join("lohuwika-studio")
