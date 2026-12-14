@@ -32,6 +32,16 @@ MSPICE_REPO=<MSpice checkout> MSPICE_BIN=<MSpice checkout>/target/release/mspice
   cargo test --release -p studio-core --test library -- --ignored
 ```
 
+`crates/studio-core/tests/project_tests.rs` has one `#[ignore]` test
+`needs_engine_test_verdicts` (studio#019): Studio's verdicts must equal
+`mspice test <file> --json`. Needs `mspice test` (MSpice INT-09, not on
+MSpice `dev` on 2026-12-14); until then it fails.
+
+```sh
+MSPICE_BIN=<MSpice checkout>/target/release/mspice \
+  cargo test --release -p studio-core --test project_tests -- --ignored
+```
+
 ## Pictures in docs/img
 
 studio#013. `docs/img/waveform.png`, `editor.png`, `about.png` (1600 x 1000) and

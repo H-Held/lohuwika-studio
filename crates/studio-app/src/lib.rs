@@ -7,6 +7,7 @@ mod checks;
 mod editor;
 mod library;
 mod screenshot;
+mod tests_panel;
 mod waveform;
 
 use std::io::Write;
@@ -19,7 +20,7 @@ use studio_core::{
     Action, Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
     RunControl, RunEvent, Runner, Settings, Workspace, about_lines, cases, results,
 };
-use studio_core::{CaseChecker, CliCaseChecker};
+use studio_core::{CaseChecker, CliCaseChecker, CliTestEngine, TestEngine};
 
 pub use checks::{
     CHECKS_HEADING, ChecksPanel, NO_TIME, PASS_COLOR, UNDEFINED, short_value, verdict_color,
@@ -31,14 +32,19 @@ pub use editor::{
 };
 
 pub use screenshot::{SoftwareRenderer, image_bytes};
+pub use tests_panel::{
+    OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
+    TestsPanel, duration_text,
+};
 
 pub use library::{
     CHOOSE_LIBRARY_TITLE, FOLDER_LABEL, IMPORT_TITLE, LIBRARY_BUTTON, LibraryPanel, SEARCH_LABEL,
     part_line,
 };
 pub use waveform::{
-    CLOSE_RESULT, CURSOR_LABELS, EXPORT_PNG, EXPORT_TITLE, FIT_ALL, NO_SIGNAL, NO_VALUE,
-    NativeSaveDialog, OPEN_RESULT, OPEN_RESULT_TITLE, PaneMode, SaveDialog, WaveformPanel,
+    CLOSE_RESULT, CURSOR_LABELS, EXPORT_PNG, EXPORT_TITLE, FIT_ALL, FOCUS_SPAN, NO_SIGNAL,
+    NO_VALUE, NativeSaveDialog, OPEN_RESULT, OPEN_RESULT_TITLE, PaneMode, SaveDialog,
+    WaveformPanel,
 };
 
 pub const TITLE: &str = "MSpice Studio";
@@ -94,6 +100,7 @@ pub struct App {
     editor: CaseEditor,
     waveform: WaveformPanel,
     checks: ChecksPanel,
+    tests: TestsPanel,
 }
 
 impl App {
@@ -111,6 +118,7 @@ impl App {
             .unwrap_or_default();
         let checker = Arc::new(CliCaseChecker::new(settings.mspice_path.clone()));
         let library = LibraryPanel::with_mspice_path(settings.mspice_path.clone());
+        let tests = TestsPanel::new(Box::new(CliTestEngine::new(settings.mspice_path.clone())));
         Self {
             workspace: Workspace::new(recent_file),
             dialog,
@@ -126,6 +134,7 @@ impl App {
             editor: CaseEditor::new(checker),
             waveform: WaveformPanel::default(),
             checks: ChecksPanel::default(),
+            tests,
         }
     }
 
@@ -141,6 +150,18 @@ impl App {
     pub fn with_case_checker(mut self, checker: Arc<dyn CaseChecker>) -> Self {
         self.editor.set_checker(checker);
         self
+    }
+
+    /// Replaces the engine of the project tests (tests: a fake).
+    #[must_use]
+    pub fn with_test_engine(mut self, engine: Box<dyn TestEngine>) -> Self {
+        self.tests.set_engine(engine);
+        self
+    }
+
+    /// Project tests (studio#019).
+    pub const fn tests(&self) -> &TestsPanel {
+        &self.tests
     }
 
     /// Netlist editor (studio#015).
@@ -225,6 +246,13 @@ impl App {
                 {
                     self.library.toggle();
                 }
+                if ui
+                    .selectable_label(self.tests.is_open(), TESTS_BUTTON)
+                    .clicked()
+                {
+                    let project = self.project_dir();
+                    self.tests.toggle(project.as_deref());
+                }
             });
         });
         let mut import = None;
@@ -252,6 +280,8 @@ impl App {
         let project_dir = self.project_dir();
         self.library
             .show(ui, self.dialog.as_mut(), project_dir.as_deref());
+        self.tests.update(ui.ctx(), project_dir.as_deref());
+        self.tests.show(ui, &mut self.waveform);
         if let RunEvent::Finished { result } = self.run.state() {
             let result = result.clone();
             self.waveform.open_after_run(&result);
@@ -538,6 +568,7 @@ impl App {
                 Ok(()) => {
                     self.run.set_engine_setting(settings.mspice_path.clone());
                     self.library.set_mspice_path(settings.mspice_path.clone());
+                    self.tests.set_mspice_path(settings.mspice_path.clone());
                     self.editor
                         .set_checker(Arc::new(CliCaseChecker::new(settings.mspice_path.clone())));
                     self.settings = settings;

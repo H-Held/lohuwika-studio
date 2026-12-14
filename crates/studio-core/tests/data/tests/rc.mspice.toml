@@ -1,0 +1,19 @@
+# studio#019: project file for the real-engine test (needs `mspice test`,
+# MSpice INT-09). Test format from MSpice docs/integration/KICAD_FORK.md
+# section 8; adapt when INT-09 fixes it.
+netlist = "rc.cir"
+
+[[tests]]
+name = "output settles"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "v(out)", at = "9 ms", min = "4.9 V", max = "5.1 V" }]
+
+[[tests]]
+name = "output too fast"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "v(out)", at = "2 ms", min = "4.9 V" }]
+
+[[tests]]
+name = "input level"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "v(in)", over = "2..10 ms", min = "4.9 V", max = "5.1 V" }]

@@ -13,6 +13,7 @@ mod import;
 mod kicad_sexpr;
 mod library;
 mod project;
+mod project_tests;
 mod recent;
 mod run;
 mod run_report;
@@ -46,6 +47,11 @@ pub use library::{
     scan_library, validate_part_id,
 };
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
+pub use project_tests::{
+    CliTestEngine, NO_TESTS, ProjectTest, TEST_REPORT_MAJOR, TESTS_FILE_SUFFIX, TestEnd,
+    TestEngine, TestFailure, TestRequest, TestRow, TestSession, TestStatus, TestVerdict, last_line,
+    parse_test_report, project_tests, project_threads, test_args, tests_file,
+};
 pub use recent::{RECENT_FILE, RECENT_MAX, Recent, RecentEntry, recent_file};
 pub use run::{
     CliRunner, ENGINE_ENV, ENGINE_PROGRAM, EXIT_CHECKS_FAILED, RESULT_EXTENSION, RunControl,

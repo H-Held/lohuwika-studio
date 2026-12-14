@@ -18,8 +18,17 @@
 //! only if the environment variable `FAKE_ENGINE_CHECK` is set.
 //! `check <case>`: with `fail <code> <text>` as above (no CSV), else exit 0.
 //!
+//! Also (studio#019): `test <project file> [--test <name>] [--json] [-o <result>]
+//! [--threads <n>]` stands in for `mspice test`. Each `[[tests]]` entry has
+//! `fake = "..."`: `pass`, `fail <time> <value>`, `crash <code> <text>`,
+//! `hang`, `sleep <ms>` (then pass), `tick <file>` (append a line every
+//! 20 ms, forever), `quiet` (exit 0, no JSON). Without `--test`: all tests, crashes as
+//! `error` entries. Top-level `fake_args_log = "<file>"`: every call appends
+//! its arguments, tab separated, as one line.
+//!
 //! Equality and result content are checked with the real `mspice`.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
 use std::process::ExitCode;
@@ -31,6 +40,7 @@ fn main() -> ExitCode {
     match args.get(1).map(String::as_str) {
         Some("--help") => return help(),
         Some("check") => return check(args.get(2)),
+        Some("test") => return test(&args),
         _ => {}
     }
     let value = |flag: &str, skip: usize| {
@@ -127,4 +137,129 @@ fn write(path: &str, text: &str) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(_) => ExitCode::from(4),
     }
+}
+
+/// Result CSV of a fake test: 11 samples, 0 to 1 ms.
+fn test_result() -> String {
+    let mut text = String::from("time,v(in),v(out),i(r1)\n");
+    for n in 0..=10_u32 {
+        let t = f64::from(n) * 1e-4;
+        let _ = writeln!(
+            text,
+            "{t:e},5,{},{}",
+            f64::from(n) * 0.5,
+            f64::from(n) * 1e-3
+        );
+    }
+    text
+}
+
+/// JSON object of one finished test and its exit code.
+fn test_entry(name: &str, fake: &str) -> (String, u8) {
+    let words: Vec<&str> = fake.split_whitespace().collect();
+    let name = serde_json::Value::from(name);
+    match words.as_slice() {
+        ["fail", time, value] => (
+            format!(
+                "{{\"name\":{name},\"status\":\"fail\",\"duration_ms\":12,\"failure\":{{\"check\":\"v(out) max\",\"probe\":\"v(out)\",\"value\":{value},\"unit\":\"V\",\"time\":{time}}}}}"
+            ),
+            3,
+        ),
+        ["crash", _, text @ ..] => (
+            format!(
+                "{{\"name\":{name},\"status\":\"error\",\"duration_ms\":1,\"failure\":null,\"message\":{}}}",
+                serde_json::Value::from(text.join(" "))
+            ),
+            1,
+        ),
+        _ => (
+            format!("{{\"name\":{name},\"status\":\"pass\",\"duration_ms\":7,\"failure\":null}}"),
+            0,
+        ),
+    }
+}
+
+fn test(args: &[String]) -> ExitCode {
+    let value = |flag: &str| {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1))
+    };
+    let Some(file) = args.get(2) else {
+        let _ = writeln!(std::io::stderr(), "usage: fake-engine test <project file>");
+        return ExitCode::from(2);
+    };
+    let table: toml::Table = fs::read_to_string(file)
+        .unwrap_or_default()
+        .parse()
+        .unwrap_or_default();
+    if let Some(log) = table.get("fake_args_log").and_then(toml::Value::as_str)
+        && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
+    {
+        let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    let tests: Vec<(String, String)> = table
+        .get("tests")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|t| {
+            let text = |key: &str| {
+                t.get(key)
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            };
+            (text("name"), text("fake"))
+        })
+        .collect();
+    let chosen: Vec<&(String, String)> = match value("--test") {
+        Some(name) => {
+            let found: Vec<_> = tests.iter().filter(|(n, _)| n == name).collect();
+            if found.is_empty() {
+                let _ = writeln!(std::io::stderr(), "error: no test '{name}'");
+                return ExitCode::from(2);
+            }
+            found
+        }
+        None => tests.iter().collect(),
+    };
+    let single = value("--test").is_some();
+    if let Some(result) = value("-o") {
+        let _ = fs::write(result, test_result());
+    }
+    let mut entries = Vec::new();
+    let mut code = 0;
+    for (name, fake) in chosen {
+        let words: Vec<&str> = fake.split_whitespace().collect();
+        match words.as_slice() {
+            ["hang"] => loop {
+                sleep(Duration::from_millis(100));
+            },
+            ["tick", file] => loop {
+                if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(file) {
+                    let _ = writeln!(f, "tick");
+                }
+                sleep(Duration::from_millis(20));
+            },
+            ["quiet"] if single => return ExitCode::SUCCESS,
+            ["sleep", ms] => sleep(Duration::from_millis(ms.parse().unwrap_or(0))),
+            ["crash", exit, text @ ..] if single => {
+                let _ = writeln!(std::io::stderr(), "fake-engine: test {name}");
+                let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
+                return ExitCode::from(exit.parse::<u8>().unwrap_or(1));
+            }
+            _ => {}
+        }
+        let (entry, exit) = test_entry(name, fake);
+        entries.push(entry);
+        code = code.max(exit);
+    }
+    if args.iter().any(|a| a == "--json") {
+        println!(
+            "{{\"test_report_version\":\"1.0\",\"mspice\":\"fake\",\"tests\":[{}]}}",
+            entries.join(",")
+        );
+    }
+    ExitCode::from(code)
 }

@@ -46,6 +46,14 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   cursor 1; exit code 3 is `Finished` with failed checks, not `Failed`;
   errors `STU120`, `STU121`. Needs MSpice with `--report` (MSpice#055). See
   [docs/CHECKS.md](docs/CHECKS.md). (Y)
+- Test runner (studio#019): "Tests" panel lists `[[tests]]` of the project
+  file `<name>.mspice.toml`; Run all, Run selected, Stop tests; table name,
+  status, duration, failing check, value; crash of one test = row `error`
+  with exit code and last stderr line, the others run; click on a failing
+  row opens the waveform at the failing time with the probed signals;
+  `--threads <n>` only with `threads = <n>` in `studio-project.toml`;
+  errors `STU190` to `STU192`. Uses an assumed `mspice test` interface
+  (MSpice INT-09 open). See [docs/TEST_RUNNER.md](docs/TEST_RUNNER.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of MSpice#059); software renderer

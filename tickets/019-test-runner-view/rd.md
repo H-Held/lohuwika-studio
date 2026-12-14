@@ -1,6 +1,6 @@
 # 019 - Test runner view: project tests, results, jump to the failing time
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (runner exists from 004; result table and links to the waveform view)
 - Task: S5
 - Requested by: Henry

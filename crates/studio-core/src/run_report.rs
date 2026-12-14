@@ -136,11 +136,11 @@ fn unreadable(path: &Path, reason: String) -> Error {
     }
 }
 
-fn missing(name: &str) -> String {
+pub(crate) fn missing(name: &str) -> String {
     format!("field '{name}' missing or wrong type")
 }
 
-fn text_field(value: &Value, name: &str) -> Result<String, String> {
+pub(crate) fn text_field(value: &Value, name: &str) -> Result<String, String> {
     value
         .get(name)
         .and_then(Value::as_str)
@@ -148,7 +148,7 @@ fn text_field(value: &Value, name: &str) -> Result<String, String> {
         .ok_or_else(|| missing(name))
 }
 
-fn array_field<'a>(value: &'a Value, name: &str) -> Result<&'a Vec<Value>, String> {
+pub(crate) fn array_field<'a>(value: &'a Value, name: &str) -> Result<&'a Vec<Value>, String> {
     value
         .get(name)
         .and_then(Value::as_array)
@@ -156,7 +156,7 @@ fn array_field<'a>(value: &'a Value, name: &str) -> Result<&'a Vec<Value>, Strin
 }
 
 /// Number or `null`.
-fn number_field(value: &Value, name: &str) -> Result<Option<f64>, String> {
+pub(crate) fn number_field(value: &Value, name: &str) -> Result<Option<f64>, String> {
     match value.get(name) {
         Some(Value::Null) => Ok(None),
         Some(number) => number.as_f64().map(Some).ok_or_else(|| missing(name)),
