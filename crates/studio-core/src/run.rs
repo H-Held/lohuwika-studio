@@ -68,6 +68,10 @@ pub trait Runner {
     fn poll(&mut self) -> RunEvent;
     /// New `mspice_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
+    /// Whole standard error of the last ended run; empty before (studio#015).
+    fn stderr(&self) -> String {
+        String::new()
+    }
 }
 
 /// Engine program: `setting`, else `env` (`MSPICE_BIN`), else `mspice` in the
@@ -154,6 +158,7 @@ pub struct CliRunner {
     path_var: Option<OsString>,
     active: Option<Active>,
     last: RunEvent,
+    last_stderr: String,
 }
 
 impl CliRunner {
@@ -179,6 +184,7 @@ impl CliRunner {
             path_var,
             active: None,
             last: RunEvent::Idle,
+            last_stderr: String::new(),
         }
     }
 
@@ -240,6 +246,7 @@ impl Runner for CliRunner {
             stopping: false,
         });
         self.last = RunEvent::Running;
+        self.last_stderr.clear();
         Ok(RunHandle {
             case: request.case,
             result,
@@ -260,6 +267,10 @@ impl Runner for CliRunner {
         self.setting = setting;
     }
 
+    fn stderr(&self) -> String {
+        self.last_stderr.clone()
+    }
+
     fn poll(&mut self) -> RunEvent {
         let Some(active) = self.active.as_mut() else {
             return self.last.clone();
@@ -276,6 +287,7 @@ impl Runner for CliRunner {
             .stderr
             .and_then(|thread| thread.join().ok())
             .unwrap_or_default();
+        self.last_stderr.clone_from(&stderr);
         self.last = if active.stopping {
             let _ = fs::remove_file(&active.result);
             RunEvent::Stopped
@@ -370,6 +382,11 @@ impl RunControl {
     /// Case of the current or last run.
     pub fn case(&self) -> Option<&Path> {
         self.case.as_deref()
+    }
+
+    /// Whole standard error of the last ended run.
+    pub fn stderr(&self) -> String {
+        self.runner.stderr()
     }
 
     /// Last start error (`STU030`, `STU032` to `STU034`), until the next start.

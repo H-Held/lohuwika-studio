@@ -10,6 +10,10 @@
 //! - `fail <code> <text>`: write a partial CSV and `<text>` to stderr, exit `<code>`.
 //! - `tick <file>`: append a line to `<file>` every 20 ms, forever.
 //!
+//! Also (studio#015): `--help` prints a usage text; it lists `mspice check`
+//! only if the environment variable `FAKE_ENGINE_CHECK` is set.
+//! `check <case>`: with `fail <code> <text>` as above (no CSV), else exit 0.
+//!
 //! Equality and result content are checked with the real `mspice`.
 
 use std::fs;
@@ -20,6 +24,11 @@ use std::time::Duration;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("--help") => return help(),
+        Some("check") => return check(args.get(2)),
+        _ => {}
+    }
     let (Some(result), Some(case)) = (args.get(3), args.get(4)) else {
         let _ = writeln!(
             std::io::stderr(),
@@ -65,6 +74,31 @@ fn main() -> ExitCode {
             ExitCode::from(3)
         }
     }
+}
+
+fn help() -> ExitCode {
+    println!("Usage:\n  mspice run [options] <netlist>   simulate a SPICE netlist");
+    if std::env::var_os("FAKE_ENGINE_CHECK").is_some() {
+        println!("  mspice check <netlist>           check a netlist without simulation");
+    }
+    ExitCode::SUCCESS
+}
+
+fn check(case: Option<&String>) -> ExitCode {
+    let command = case
+        .and_then(|case| fs::read_to_string(case).ok())
+        .unwrap_or_default();
+    let words: Vec<&str> = command
+        .lines()
+        .next()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect();
+    if let ["fail", code, text @ ..] = words.as_slice() {
+        let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
+        return ExitCode::from(code.parse::<u8>().unwrap_or(1));
+    }
+    ExitCode::SUCCESS
 }
 
 fn write(path: &str, text: &str) -> ExitCode {

@@ -103,6 +103,18 @@ pub enum Error {
         reason: String,
     },
     ImportNeedsProject,
+    // Netlist editor (studio#015): STU130 to STU139.
+    CaseChangedOnDisk {
+        path: PathBuf,
+    },
+    CannotSaveCase {
+        path: PathBuf,
+        reason: String,
+    },
+    CannotReadCase {
+        path: PathBuf,
+        reason: String,
+    },
 }
 
 impl Error {
@@ -145,6 +157,9 @@ impl Error {
             Self::ImportTooLarge { .. } => "STU022",
             Self::ImportUnreadable { .. } => "STU023",
             Self::ImportNeedsProject => "STU024",
+            Self::CaseChangedOnDisk { .. } => "STU130",
+            Self::CannotSaveCase { .. } => "STU131",
+            Self::CannotReadCase { .. } => "STU132",
         }
     }
 }
@@ -252,6 +267,17 @@ impl fmt::Display for Error {
             }
             Self::ImportNeedsProject => {
                 f.write_str("cannot import: open or create a project first")
+            }
+            Self::CaseChangedOnDisk { path } => write!(
+                f,
+                "{} changed on disk. Reload or keep your version?",
+                path.display()
+            ),
+            Self::CannotSaveCase { path, reason } => {
+                write!(f, "cannot save {}: {reason}", path.display())
+            }
+            Self::CannotReadCase { path, reason } => {
+                write!(f, "cannot read {}: {reason}", path.display())
             }
         }
     }

@@ -5,6 +5,9 @@
 //! GUI code.
 
 mod about;
+mod case_check;
+mod case_doc;
+mod engine_messages;
 mod error;
 mod import;
 mod kicad_sexpr;
@@ -18,6 +21,14 @@ mod version;
 mod workspace;
 
 pub use about::about_lines;
+pub use case_check::{
+    CHECK_COMMAND, CaseCheck, CaseChecker, CheckOutcome, CliCaseChecker, offers_check,
+};
+pub use case_doc::{
+    CASE_EXTENSION, CASE_TEMPLATE, CaseDoc, NEW_CASE_STEM, UNDO_MAX, find, line_count, line_of,
+    line_range, new_case,
+};
+pub use engine_messages::{LineMessage, line_messages, line_number};
 pub use error::Error;
 pub use import::{
     FileChooser, FileKind, IMPORT_LIMIT, IMPORT_NEEDS_PROJECT, ImportButton, ImportResult,
