@@ -12,7 +12,9 @@ cargo run --release --locked -p mspice-studio
 ## Runs
 
 Studio runs a case with the `mspice` program as its own process:
-`mspice run -o results/<case>-<UTC time>.csv cases/<case>`. A case is a
+`mspice run -o results/<case>-<UTC time>.csv --report json
+results/<case>-<UTC time>.json cases/<case>` (report: studio#014,
+[docs/CHECKS.md](../docs/CHECKS.md)). A case is a
 netlist file in the project folder `cases/`. A result name that exists gets
 `-2`, `-3`, ...; no result is overwritten. Stop ends the process at once and
 removes the incomplete result. Closing the project or Studio stops a run.

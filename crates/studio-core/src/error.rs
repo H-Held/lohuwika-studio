@@ -135,6 +135,14 @@ pub enum Error {
         path: PathBuf,
         reason: String,
     },
+    // Check results (studio#014): STU120 to STU129.
+    ReportUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
+    ReportVersion {
+        version: String,
+    },
 }
 
 impl Error {
@@ -184,6 +192,8 @@ impl Error {
             Self::CaseChangedOnDisk { .. } => "STU130",
             Self::CannotSaveCase { .. } => "STU131",
             Self::CannotReadCase { .. } => "STU132",
+            Self::ReportUnreadable { .. } => "STU120",
+            Self::ReportVersion { .. } => "STU121",
         }
     }
 }
@@ -323,6 +333,14 @@ impl fmt::Display for Error {
             }
             Self::CannotReadCase { path, reason } => {
                 write!(f, "cannot read {}: {reason}", path.display())
+            }
+            Self::ReportUnreadable { path, reason } => write!(
+                f,
+                "check report {} cannot be read: {reason}",
+                path.display()
+            ),
+            Self::ReportVersion { version } => {
+                write!(f, "check report version {version} not supported")
             }
         }
     }

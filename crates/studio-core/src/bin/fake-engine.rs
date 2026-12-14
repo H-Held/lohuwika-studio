@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
 // Copyright 2026 The MSpice Authors
 
-//! Test helper only (studio#004): stands in for `mspice run -o <result> <case>`
-//! to test process handling. The first line of the case file says what to do:
+//! Test helper only (studio#004): stands in for
+//! `mspice run -o <result> [--report json <report>] <case>` to test process
+//! handling. The first line of the case file says what to do:
 //!
-//! - `ok`: write a small CSV, exit 0.
+//! - `ok`: write a small CSV, exit 0. No report.
+//! - `report <code> <file>` (studio#014): write a small CSV, copy `<file>` to
+//!   the report, exit `<code>`.
 //! - `sleep <ms>`: write a partial CSV, wait, finish it, exit 0.
 //! - `hang`: write a partial CSV, then wait forever.
-//! - `fail <code> <text>`: write a partial CSV and `<text>` to stderr, exit `<code>`.
+//! - `fail <code> <text>`: write a partial CSV, an empty report (`{}`) and
+//!   `<text>` to stderr, exit `<code>`.
 //! - `tick <file>`: append a line to `<file>` every 20 ms, forever.
 //!
 //! Also (studio#015): `--help` prints a usage text; it lists `mspice check`
@@ -29,10 +33,17 @@ fn main() -> ExitCode {
         Some("check") => return check(args.get(2)),
         _ => {}
     }
-    let (Some(result), Some(case)) = (args.get(3), args.get(4)) else {
+    let value = |flag: &str, skip: usize| {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1 + skip))
+    };
+    let report = value("--report", 1);
+    let (Some(result), Some(case)) = (value("-o", 0), args.last().filter(|_| args.len() > 3))
+    else {
         let _ = writeln!(
             std::io::stderr(),
-            "usage: fake-engine run -o <result> <case>"
+            "usage: fake-engine run -o <result> [--report json <report>] <case>"
         );
         return ExitCode::from(2);
     };
@@ -46,6 +57,13 @@ fn main() -> ExitCode {
     let partial = "time,v(a)\n0,0\n";
     match words.as_slice() {
         ["ok"] => write(result, "time,v(a)\n0,0\n1e-06,1\n"),
+        ["report", code, file] => {
+            let _ = write(result, "time,v(a)\n0,0\n1e-06,1\n");
+            if let Some(report) = report {
+                let _ = fs::copy(file, report);
+            }
+            ExitCode::from(code.parse::<u8>().unwrap_or(1))
+        }
         ["sleep", ms] => {
             let _ = write(result, partial);
             sleep(Duration::from_millis(ms.parse().unwrap_or(0)));
@@ -59,6 +77,9 @@ fn main() -> ExitCode {
         }
         ["fail", code, text @ ..] => {
             let _ = write(result, partial);
+            if let Some(report) = report {
+                let _ = write(report, "{}");
+            }
             let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
             let _ = writeln!(std::io::stderr(), "second line");
             ExitCode::from(code.parse::<u8>().unwrap_or(1))

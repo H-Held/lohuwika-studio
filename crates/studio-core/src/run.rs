@@ -2,7 +2,8 @@
 // Copyright 2026 The MSpice Authors
 
 //! Simulation runs (studio#004). Studio starts the `mspice` program as its own
-//! process (`mspice run -o <result> <case>`); it holds no engine logic.
+//! process (`mspice run -o <result> --report json <report> <case>`); it holds
+//! no engine logic.
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -14,6 +15,7 @@ use std::thread::JoinHandle;
 use crate::Error;
 use crate::library::exe_name;
 use crate::project::{civil_from_days, now_seconds};
+use crate::run_report::report_path;
 
 /// Name of the engine program searched in `PATH`.
 pub const ENGINE_PROGRAM: &str = "mspice";
@@ -23,6 +25,10 @@ pub const ENGINE_ENV: &str = "MSPICE_BIN";
 
 /// Extension of result files: `mspice run -o` writes CSV.
 pub const RESULT_EXTENSION: &str = "csv";
+
+/// Exit code of `mspice run` when a `.check` failed: the run itself is fine
+/// (studio#014 R4).
+pub const EXIT_CHECKS_FAILED: i32 = 3;
 
 /// What to run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,6 +77,11 @@ pub trait Runner {
     /// Whole standard error of the last ended run; empty before (studio#015).
     fn stderr(&self) -> String {
         String::new()
+    }
+    /// Check report of the last finished run, if the runner asks for one
+    /// (studio#014). `None` before, and after `Stopped` or `Failed`.
+    fn report(&self) -> Option<PathBuf> {
+        None
     }
 }
 
@@ -159,6 +170,7 @@ pub struct CliRunner {
     active: Option<Active>,
     last: RunEvent,
     last_stderr: String,
+    last_report: Option<PathBuf>,
 }
 
 impl CliRunner {
@@ -185,6 +197,7 @@ impl CliRunner {
             active: None,
             last: RunEvent::Idle,
             last_stderr: String::new(),
+            last_report: None,
         }
     }
 
@@ -216,6 +229,8 @@ impl Runner for CliRunner {
             .arg("run")
             .arg("-o")
             .arg(&result)
+            .args(["--report", "json"])
+            .arg(report_path(&result))
             .arg(&request.case)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -247,6 +262,7 @@ impl Runner for CliRunner {
         });
         self.last = RunEvent::Running;
         self.last_stderr.clear();
+        self.last_report = None;
         Ok(RunHandle {
             case: request.case,
             result,
@@ -271,6 +287,10 @@ impl Runner for CliRunner {
         self.last_stderr.clone()
     }
 
+    fn report(&self) -> Option<PathBuf> {
+        self.last_report.clone()
+    }
+
     fn poll(&mut self) -> RunEvent {
         let Some(active) = self.active.as_mut() else {
             return self.last.clone();
@@ -288,15 +308,22 @@ impl Runner for CliRunner {
             .and_then(|thread| thread.join().ok())
             .unwrap_or_default();
         self.last_stderr.clone_from(&stderr);
+        let report = report_path(&active.result);
+        // Exit 3: run ok, a check failed; the report says which (R4).
+        let finished = status
+            .is_some_and(|status| status.success() || status.code() == Some(EXIT_CHECKS_FAILED));
         self.last = if active.stopping {
             let _ = fs::remove_file(&active.result);
+            let _ = fs::remove_file(&report);
             RunEvent::Stopped
-        } else if status.is_some_and(|status| status.success()) {
+        } else if finished {
+            self.last_report = Some(report);
             RunEvent::Finished {
                 result: active.result,
             }
         } else {
             let _ = fs::remove_file(&active.result);
+            let _ = fs::remove_file(&report);
             RunEvent::Failed {
                 error: Error::RunFailed {
                     line: first_line(&stderr),
@@ -314,6 +341,7 @@ impl Drop for CliRunner {
             let _ = active.child.kill();
             let _ = active.child.wait();
             let _ = fs::remove_file(&active.result);
+            let _ = fs::remove_file(report_path(&active.result));
         }
     }
 }
@@ -387,6 +415,11 @@ impl RunControl {
     /// Whole standard error of the last ended run.
     pub fn stderr(&self) -> String {
         self.runner.stderr()
+    }
+
+    /// Check report of the last finished run (studio#014).
+    pub fn report(&self) -> Option<PathBuf> {
+        self.runner.report()
     }
 
     /// Last start error (`STU030`, `STU032` to `STU034`), until the next start.
