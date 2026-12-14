@@ -43,6 +43,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Part editor: a Save click was lost when a check result arrived just before
+  it (status line moved the button). Save and Close now sit at the top of the
+  editor; library GUI tests wait for the save result (studio#027). (Z)
 - Tests: read-only save and write tests no longer fail as root (Docker, CI);
   they probe first and print `skipped: file writable (root?)` (studio#023). (Z)
 - `Cargo.lock`: serde 1.0.229 (yanked) updated to 1.0.230; `cargo deny`

@@ -29,7 +29,9 @@ Studio holds no format rules: every check comes from `mspice-libcheck`.
 - Curves (`[[curves]]`, CSV): plot with value range; axis titles
   `x: <column> [<unit>]`. Fewer than 2 points: `Need at least 2 points`.
 - **Save**: writes only the changed values, layout, comments and field order
-  stay as in the file. The previous file goes to `<file>.bak`.
+  stay as in the file. The previous file goes to `<file>.bak`. Save and Close
+  sit at the top of the editor, so check results never move them
+  (studio#027).
 - **Import parts**: choose a folder. New ids are copied (same relative path,
   with their curve files). Same id: choose **Keep** (default, nothing
   changes), **Replace** (old file to `.bak`) or **Rename** (new id, file

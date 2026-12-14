@@ -1,17 +1,17 @@
 # 027 - GUI test part_editor_saves_with_backup failed once
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (rare timing failure, cause not known yet)
 - Task: none
 - Requested by: Henry (found by cleanup studio#024)
-- Locked by: DennisPockrandt
+- Locked by: none
 - Base: dev
 - Branch: ticket/027-flaky-part-save-test
 - Merge into: dev
 - Needs: none
 - Related: 018, 024
 - Decision: none
-- Version impact: none
+- Version impact: Z (product fix, see SUMMARY.md)
 
 ## Goal
 

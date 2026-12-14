@@ -6,6 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use eframe::egui::accesskit::Role;
@@ -143,6 +144,41 @@ impl PartChecker for FakeChecker {
     }
 }
 
+/// Like [`FakeChecker`], but every check waits until [`Gate::open`].
+/// Makes a check result arrive at a chosen moment (studio#027).
+#[derive(Default)]
+struct Gate {
+    open: AtomicBool,
+    done: AtomicUsize,
+}
+
+struct GatedChecker(Arc<Gate>);
+
+impl PartChecker for GatedChecker {
+    fn check(&self, file: &Path) -> Result<Vec<Diagnostic>, Error> {
+        while !self.0.open.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let result = FakeChecker.check(file);
+        self.0.done.fetch_add(1, Ordering::SeqCst);
+        result
+    }
+}
+
+impl Gate {
+    /// Lets the checks finish; returns when the first one is done.
+    fn open(&self) {
+        self.open.store(true, Ordering::SeqCst);
+        let start = Instant::now();
+        while self.done.load(Ordering::SeqCst) == 0 {
+            assert!(start.elapsed() < Duration::from_secs(10), "check not done");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        // The thread removes its temporary folder, then sends the result.
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
 #[track_caller]
 fn write(path: &Path, text: &str) {
     let result = match path.parent() {
@@ -205,12 +241,23 @@ fn open_part(harness: &mut Harness<'_, App>, id: &str) {
 
 /// Runs frames until `label` shows, at most `limit`. Returns the time taken.
 fn wait_for(harness: &mut Harness<'_, App>, label: &str, limit: Duration) -> Duration {
+    wait_until(harness, &format!("'{label}' shown"), limit, |harness| {
+        harness.query_by_label(label).is_some()
+    })
+}
+
+/// Runs frames until `done` holds, at most `limit`. Returns the time taken.
+/// One `harness.run()` stops at the first frame that asks only for a later
+/// repaint, e.g. while a check runs; this keeps stepping (studio#027).
+fn wait_until(
+    harness: &mut Harness<'_, App>,
+    what: &str,
+    limit: Duration,
+    done: impl Fn(&Harness<'_, App>) -> bool,
+) -> Duration {
     let start = Instant::now();
-    while harness.query_by_label(label).is_none() {
-        assert!(
-            start.elapsed() < limit,
-            "'{label}' not shown within {limit:?}"
-        );
+    while !done(harness) {
+        assert!(start.elapsed() < limit, "not within {limit:?}: {what}");
         std::thread::sleep(Duration::from_millis(10));
         harness.step();
     }
@@ -367,12 +414,45 @@ fn part_editor_saves_with_backup() {
     type_into(&mut harness, "resistance", "4.7 kOhm");
     harness.get_by_role_and_label(Role::Button, "Save").click();
     harness.run();
-    harness.get_by_label("Saved");
+    wait_for(&mut harness, "Saved", Duration::from_secs(10));
     assert_eq!(
         fs::read_to_string(&file).unwrap(),
         RESISTOR.replace("default = \"1 kOhm\"", "default = \"4.7 kOhm\"")
     );
     assert_eq!(fs::read_to_string(backup_path(&file)).unwrap(), RESISTOR);
+}
+
+/// studio#027: the first check result arrives between the last frame and
+/// the Save click. Its status line must not move Save away from the pointer.
+#[test]
+fn part_editor_save_click_while_check_finishes() {
+    let dir = tempfile::tempdir().unwrap();
+    library(dir.path());
+    let file = dir.path().join("passive").join("generic_resistor.toml");
+    let gate = Arc::new(Gate::default());
+    let mut harness = harness(None, Arc::new(GatedChecker(Arc::clone(&gate))));
+    load(&mut harness, dir.path());
+    open_part(&mut harness, "generic_resistor");
+    type_into(&mut harness, "resistance", "4.7 kOhm");
+    assert!(
+        harness
+            .query_by_label("mspice-libcheck: no findings")
+            .is_none()
+    );
+    let save = harness.get_by_role_and_label(Role::Button, "Save");
+    gate.open();
+    save.click();
+    harness.run();
+    wait_for(
+        &mut harness,
+        "mspice-libcheck: no findings",
+        Duration::from_secs(10),
+    );
+    assert!(!harness.state().library().part().unwrap().is_modified());
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        RESISTOR.replace("default = \"1 kOhm\"", "default = \"4.7 kOhm\"")
+    );
 }
 
 /// True when `file` can still be opened for writing, as for root despite
@@ -406,6 +486,12 @@ fn part_editor_save_errors_on_read_only_file() {
     harness.get_by_role_and_label(Role::Button, "Save").click();
     harness.run();
     let prefix = format!("error STU182: cannot save '{}': ", file.display());
+    wait_until(
+        &mut harness,
+        &format!("'{prefix}' shown"),
+        Duration::from_secs(10),
+        |harness| harness.query_by_label_contains(&prefix).is_some(),
+    );
     harness.get_by_label_contains(&prefix);
     let part = harness.state().library().part().unwrap();
     assert!(part.is_modified());
