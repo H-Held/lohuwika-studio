@@ -14,6 +14,7 @@ versions: [Cargo.lock](Cargo.lock). Allowed licences: [deny.toml](deny.toml).
 | `png` | 0.18.1 | MIT OR Apache-2.0 | PNG export of the waveform view (studio#008); was already in the build through `eframe` |
 | `egui_kittest` (tests only) | 0.37.0 | MIT OR Apache-2.0 | GUI tests without a window |
 | `tempfile` (tests only) | 3.27.0 | MIT OR Apache-2.0 | Temporary folders in tests |
+| `cpu-time` (tests only) | 1.0.0 | MIT OR Apache-2.0 (`MIT/Apache-2.0`) | CPU time of the drawing thread in the redraw test (studio#029): Linux and macOS `clock_gettime(CLOCK_THREAD_CPUTIME_ID)`, Windows `GetThreadTimes`. Workspace forbids `unsafe`, std has no thread CPU time. Pulls `winapi` 0.3.9 and `winapi-*-pc-windows-gnu` 0.4.0 (Windows only, MIT OR Apache-2.0). `cargo deny check`: ok |
 
 - **KiCad (studio#003):** no KiCad code, no KiCad grammar text and no KiCad
   test files are included. The check of imported KiCad files
