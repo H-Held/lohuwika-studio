@@ -1,10 +1,10 @@
 # 029 - Waveform redraw test fails on a busy machine
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (test method, once decided)
 - Task: none
 - Requested by: DennisPockrandt (2026-12-14)
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/029-waveform-redraw-timing
 - Merge into: dev
