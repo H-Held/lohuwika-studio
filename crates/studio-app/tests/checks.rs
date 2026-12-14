@@ -17,8 +17,8 @@ use eframe::egui::{Vec2, Visuals};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use lohuwika_studio::{
-    App, CHECKS_HEADING, CURSOR_LABELS, NAME_LABEL, PASS_COLOR, UNDEFINED, short_value,
-    verdict_color,
+    App, CHECKS_HEADING, CURSOR_LABELS, NAME_LABEL, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED,
+    short_value, verdict_color,
 };
 use studio_core::{
     CaseChecker, CheckOutcome, Error, FolderDialog, RunEvent, RunHandle, RunRequest, Runner,
@@ -171,8 +171,13 @@ fn click(harness: &mut Harness<'_, App>, label: &str) {
 /// Ends the run with the result CSV and `report` (copied from `source`, or
 /// missing for `None`) as the report the runner names.
 fn finish(s: &mut Setup, source: Option<&str>) -> PathBuf {
+    finish_with(s, "rc.csv", source)
+}
+
+/// As [`finish`], with the result CSV copied from `csv`.
+fn finish_with(s: &mut Setup, csv: &str, source: Option<&str>) -> PathBuf {
     let result = s.results.join(RESULT);
-    fs::copy(data("rc.csv"), &result).unwrap();
+    fs::copy(data(csv), &result).unwrap();
     let report = s.results.join(REPORT);
     if let Some(source) = source {
         fs::copy(data(source), &report).unwrap();
@@ -374,4 +379,97 @@ fn value_texts() {
     assert_eq!(short_value(Some(4.999_382_996_903_921)), "4.99938");
     assert_eq!(short_value(Some(0.002_197_203_592_989_851_7)), "0.0021972");
     assert_eq!(short_value(Some(0.0)), "0");
+}
+
+// ---- report 1.1: cursor to `time` (studio#031) ---------------------------
+// `ramp.json`: real report 1.1 (LoHuWiKa#142) of `ramp.cir`, CSV `ramp.csv`.
+
+/// Clicks the name `name` of a row.
+fn click_row(harness: &mut Harness<'_, App>, name: &str) {
+    harness.get_by_label(name).click();
+    harness.run();
+}
+
+/// Hover text of row `name` is shown.
+fn hover_text(harness: &mut Harness<'_, App>, name: &str, text: &str) {
+    harness.get_by_label(name).hover();
+    harness.run();
+    let start = Instant::now();
+    while harness.query_by_label(text).is_none() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "no hover text on {name}"
+        );
+        harness.step();
+    }
+}
+
+/// C1: trig/targ row with time 1.5 ms: cursor 1 at 1.5 ms.
+#[test]
+fn click_trig_targ_moves_cursor_1_1() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    assert_eq!(cursor(&s.harness), None);
+    click_row(&mut s.harness, "rise");
+    assert_eq!(cursor(&s.harness), Some(0.0015));
+    let field = s
+        .harness
+        .get_by_role_and_label(Role::TextInput, CURSOR_LABELS[0]);
+    assert_eq!(field.value().as_deref(), Some("0.0015"));
+}
+
+/// C2: max and min rows with time: cursor there; find too.
+#[test]
+fn click_max_min_find_moves_cursor_1_1() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    for (name, t) in [("vmax", 0.002), ("vlow", 0.0012), ("vmid", 0.003)] {
+        click_row(&mut s.harness, name);
+        assert_eq!(cursor(&s.harness), Some(t), "{name}");
+    }
+}
+
+/// C3: avg row (`time` null) and undefined row: cursor unchanged, hover text.
+#[test]
+fn click_null_time_keeps_cursor_1_1() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    click_row(&mut s.harness, "vavg");
+    assert_eq!(cursor(&s.harness), None);
+    click_row(&mut s.harness, "rise");
+    for name in ["vavg", "never"] {
+        click_row(&mut s.harness, name);
+        assert_eq!(cursor(&s.harness), Some(0.0015), "{name}");
+    }
+    hover_text(&mut s.harness, "vavg", NO_TIME_REPORT);
+    assert!(s.harness.query_by_label(NO_TIME).is_none());
+}
+
+/// R3: with 1.1 the netlist `at=` is not read. Case `rc.cir` has `vmid find
+/// at=3m`; the report says `time` null: no cursor.
+#[test]
+fn report_1_1_ignores_netlist_at() {
+    let mut s = setup();
+    let text = fs::read_to_string(data("pass.json"))
+        .unwrap()
+        .replace("\"1.0\"", "\"1.1\"")
+        .replace("\"name\"", "\"time\": null,\n      \"name\"");
+    // Absolute path: `data` joins it as is.
+    let source = s.results.parent().unwrap().join("null-times.json");
+    fs::write(&source, text).unwrap();
+    finish(&mut s, Some(source.to_str().unwrap()));
+    assert!(s.harness.state().checks().report().unwrap().has_times());
+    assert_eq!(s.harness.state().checks().time_of("vmid"), None);
+    click_row(&mut s.harness, "vmid");
+    assert_eq!(cursor(&s.harness), None);
+}
+
+/// C4: report 1.0 hover text of a row without time stays the 014 text.
+#[test]
+fn report_1_0_hover_text() {
+    let mut s = setup();
+    finish(&mut s, Some("pass.json"));
+    assert_eq!(s.harness.state().checks().time_of("vmid"), Some(3e-3));
+    hover_text(&mut s.harness, "vmax", NO_TIME);
+    assert!(s.harness.query_by_label(NO_TIME_REPORT).is_none());
 }

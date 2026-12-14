@@ -53,6 +53,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Check results: click on a measurement moves cursor 1 to its `time` of
+  report 1.1 (LoHuWiKa#142), also `trig/targ`, `max`, `min`; `time` `null`
+  (e.g. `avg`) keeps the cursor, hover text says why. Report 1.0 as before
+  (`find at=` from the netlist) (studio#031). (Z)
 - Library panel: `lohuwika-libcheck` and the start folder `library/` are found
   next to the `lohuwika_path` of File > Settings first, then `LOHUWIKA_BIN`, then
   `PATH`; after Save in the settings the next opened part uses the new path
