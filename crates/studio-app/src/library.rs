@@ -469,6 +469,9 @@ impl PartEditor {
             self.doc.header("category")
         ));
         ui.weak(self.doc.file().display().to_string());
+        // Buttons first: check results and findings change the height below
+        // them; Save must not move away under the pointer (studio#027).
+        let close = self.buttons(ui);
         ui.separator();
         let report = match self.live.result() {
             Some(Ok(report)) => Some(report.clone()),
@@ -503,12 +506,11 @@ impl PartEditor {
             ui.separator();
             curve_ui(ui, &base, curve);
         }
-        ui.separator();
-        if let Some(error) = &self.error {
-            error_label(ui, error);
-        } else if self.saved {
-            ui.label("Saved");
-        }
+        close
+    }
+
+    /// Save and Close, then the save result. Returns `true` on Close.
+    fn buttons(&mut self, ui: &mut egui::Ui) -> bool {
         let mut close = false;
         ui.horizontal(|ui| {
             if ui
@@ -530,6 +532,11 @@ impl PartEditor {
             };
             close = ui.button(text).clicked();
         });
+        if let Some(error) = &self.error {
+            error_label(ui, error);
+        } else if self.saved {
+            ui.label("Saved");
+        }
         close
     }
 
