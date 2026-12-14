@@ -143,6 +143,17 @@ pub enum Error {
     ReportVersion {
         version: String,
     },
+    // Test runner (studio#019): STU190 to STU199.
+    TestsUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
+    TestOutputUnreadable {
+        reason: String,
+    },
+    TestReportVersion {
+        version: String,
+    },
 }
 
 impl Error {
@@ -194,6 +205,9 @@ impl Error {
             Self::CannotReadCase { .. } => "STU132",
             Self::ReportUnreadable { .. } => "STU120",
             Self::ReportVersion { .. } => "STU121",
+            Self::TestsUnreadable { .. } => "STU190",
+            Self::TestOutputUnreadable { .. } => "STU191",
+            Self::TestReportVersion { .. } => "STU192",
         }
     }
 }
@@ -341,6 +355,15 @@ impl fmt::Display for Error {
             ),
             Self::ReportVersion { version } => {
                 write!(f, "check report version {version} not supported")
+            }
+            Self::TestsUnreadable { path, reason } => {
+                write!(f, "cannot read tests in {}: {reason}", path.display())
+            }
+            Self::TestOutputUnreadable { reason } => {
+                write!(f, "output of lohuwika test cannot be read: {reason}")
+            }
+            Self::TestReportVersion { version } => {
+                write!(f, "test report version {version} not supported")
             }
         }
     }

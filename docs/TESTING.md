@@ -49,6 +49,17 @@ LOHUWIKA_REPO=<LoHuWiKa checkout> LOHUWIKA_BIN=<LoHuWiKa checkout>/target/releas
   cargo test --release -p studio-core --test library -- --ignored
 ```
 
+`crates/studio-core/tests/project_tests.rs` has one `#[ignore]` test
+`needs_engine_test_verdicts` (studio#019): Studio's verdicts (one call per
+test) must equal one `lohuwika test <file> --json` of all tests. Needs a
+LoHuWiKa build with `lohuwika test` (LoHuWiKa#141, on LoHuWiKa `dev` since
+2026-12-14); fails without `LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test project_tests -- --ignored
+```
+
 ## Pictures in docs/img
 
 studio#013. `docs/img/waveform.png`, `editor.png`, `about.png` (1600 x 1000) and

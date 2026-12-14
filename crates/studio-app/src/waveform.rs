@@ -31,6 +31,9 @@ pub const NO_SIGNAL: &str = "no signal selected";
 /// Text of a cursor value outside the data.
 pub const NO_VALUE: &str = "-";
 
+/// Part of the whole run shown around a failing time (studio#019).
+pub const FOCUS_SPAN: f64 = 0.2;
+
 /// Space for the value axis labels left of the panes.
 const AXIS_LEFT: f32 = 70.0;
 /// Space for the time axis labels below the panes.
@@ -191,6 +194,33 @@ impl WaveformPanel {
         if self.run_result.as_deref() != Some(result) {
             self.run_result = Some(result.to_path_buf());
             self.open(result);
+        }
+    }
+
+    /// Opens `result` at time `t` (studio#019 R3): cursor 1 at `t`, view
+    /// zoomed to [`FOCUS_SPAN`] of the run around it, only `signals` shown
+    /// (names without case; none found: the default signals).
+    pub fn focus(&mut self, result: &Path, t: f64, signals: &[String]) {
+        if self.file.as_deref() != Some(result) {
+            self.open(result);
+        }
+        let Some(wave) = &self.wave else {
+            return;
+        };
+        let wanted: Vec<bool> = wave
+            .signals
+            .iter()
+            .map(|s| signals.iter().any(|p| p.eq_ignore_ascii_case(&s.name)))
+            .collect();
+        if wanted.contains(&true) {
+            self.shown = wanted;
+        }
+        if let Some(view) = self.view.as_mut() {
+            let (first, last) = view.full();
+            let half = (last - first) * FOCUS_SPAN / 2.0;
+            view.fit_all();
+            view.zoom_box(t - half, t + half);
+            view.set_cursor(0, Some(t));
         }
     }
 

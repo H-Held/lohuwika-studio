@@ -22,3 +22,4 @@
 | 030 | CI red after the rename: clippy unwrap in fallback.rs | done | 2026-12-14 | dev | [030](030-ci-red-after-rename/SUMMARY.md) |
 | 029 | Waveform redraw test fails on a busy machine | done | 2026-12-14 | dev | [029](029-waveform-redraw-timing/SUMMARY.md) |
 | 031 | Check results: cursor to the time of every measurement (report 1.1) | done | 2026-12-15 | dev | [031](031-checks-cursor-report-time/SUMMARY.md) |
+| 019 | Test runner view: project tests, results, jump to the failing time | done | 2026-12-15 | dev | [019](019-test-runner-view/SUMMARY.md) |

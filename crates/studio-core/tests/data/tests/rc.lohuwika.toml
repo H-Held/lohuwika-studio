@@ -1,0 +1,24 @@
+# studio#019: project file for the real-engine test (`lohuwika test`,
+# LoHuWiKa docs/api/test.md). Verdicts: pass, fail at 2 ms, pass, error
+# (E1442: a resistor current is no CSV column).
+netlist = "rc.cir"
+
+[[tests]]
+name = "output settles"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "v(out)", at = "9 ms", min = "4.9 V", max = "5.1 V" }]
+
+[[tests]]
+name = "output too fast"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "v(out)", at = "2 ms", min = "4.9 V" }]
+
+[[tests]]
+name = "input level"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "v(in)", over = "2..10 ms", min = "4.9 V", max = "5.1 V" }]
+
+[[tests]]
+name = "resistor current"
+run = { analysis = "tran", stop = "10 ms" }
+expect = [{ probe = "i(R1)", at = "2 ms", max = "1 A" }]
