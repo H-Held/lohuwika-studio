@@ -646,19 +646,45 @@ fn assert_clean_environment() {
     );
 }
 
-/// `fake-libcheck` (test bin of studio-core) copied as `mspice-libcheck`
-/// into `bin`. `cargo test --workspace` builds it next to the test folder
-/// `deps/`.
-fn install_fake_libcheck(bin: &Path) {
+/// `fake-libcheck`: test bin of studio-core. A bin of another package has
+/// no `CARGO_BIN_EXE_*`; `cargo test --workspace` builds it into
+/// `target/<profile>/`. The test binary sits below that folder: in `deps/`
+/// (old layout) or deeper in `build/<package>/<hash>/...` (Rust 1.100 on
+/// CI). So search the folders above the test binary, then
+/// `CARGO_TARGET_DIR` and the workspace `target/`.
+fn fake_libcheck() -> PathBuf {
+    let name = format!("fake-libcheck{}", std::env::consts::EXE_SUFFIX);
     let exe = std::env::current_exe().unwrap_or_default();
-    let target = exe.parent().and_then(Path::parent).unwrap_or(Path::new(""));
-    let suffix = std::env::consts::EXE_SUFFIX;
-    let fake = target.join(format!("fake-libcheck{suffix}"));
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let targets = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .into_iter()
+        .chain([workspace])
+        .map(|dir| dir.join(profile));
+    let candidates: Vec<PathBuf> = exe
+        .ancestors()
+        .skip(1)
+        .map(Path::to_path_buf)
+        .chain(targets)
+        .map(|dir| dir.join(&name))
+        .collect();
+    let found = candidates.iter().find(|file| file.is_file());
     assert!(
-        fake.is_file(),
-        "setup: {} missing; run `cargo test --workspace`",
-        fake.display()
+        found.is_some(),
+        "setup: {name} not found in {candidates:?}; run `cargo test --workspace`"
     );
+    found.cloned().unwrap_or_default()
+}
+
+/// [`fake_libcheck`] copied as `mspice-libcheck` into `bin`.
+fn install_fake_libcheck(bin: &Path) {
+    let fake = fake_libcheck();
+    let suffix = std::env::consts::EXE_SUFFIX;
     let copy = fs::create_dir_all(bin)
         .and_then(|()| fs::copy(&fake, bin.join(format!("{LIBCHECK_PROGRAM}{suffix}"))));
     if let Err(error) = copy {
