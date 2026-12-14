@@ -18,7 +18,6 @@ counts.
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, MSpice#112 |
 | 025 | [Library panel ignores the mspice_path setting](025-library-mspice-path/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
-| 026 | [Run panel keeps the old project's case after opening another project](026-run-on-project-change/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
 | 028 | [Waveform panel: cut-off cursor table and axis label, long 1/Δt, early result entry](028-waveform-layout-fixes/rd.md) | in-progress | easy | DennisPockrandt | dev | none |
 
 ## Releases
