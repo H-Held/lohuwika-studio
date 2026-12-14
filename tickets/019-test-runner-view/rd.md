@@ -1,10 +1,10 @@
 # 019 - Test runner view: project tests, results, jump to the failing time
 
-- Status: ready
+- Status: in-progress
 - Difficulty: medium (runner exists from 004; result table and links to the waveform view)
 - Task: S5
 - Requested by: Henry
-- Locked by: none
+- Locked by: DennisPockrandt
 - Base: dev
 - Branch: ticket/019-test-runner-view
 - Merge into: dev
