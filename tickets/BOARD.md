@@ -54,7 +54,7 @@ None.
 
 ## Open decisions
 
-- `decisions/open/2026-12-15-029-wall-time-ci-step.md`: own CI step for the wall-time redraw test (blocks nothing).
+None.
 
 ## Test changes
 
