@@ -2,7 +2,7 @@
 
 - Ticket: studio#029 (merged)
 - Asked: 2026-12-15, DennisPockrandt
-- Status: open
+- Status: closed
 
 ## Question
 
@@ -30,3 +30,7 @@ Nothing.
 ## Can continue
 
 Everything.
+
+## Answer
+
+Henry, 2026-12-15 (mail to Dennis, answer to the three questions): A.

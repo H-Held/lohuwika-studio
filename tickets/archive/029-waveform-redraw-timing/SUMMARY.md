@@ -54,6 +54,7 @@
   change (not done, `.github/` protected): skip `speed_slow` in the main
   step and run `--test gui -- speed_slow::waveform_redraw_wall_time
   --test-threads=1` as its own step.
+  Done 2026-12-15 (Henry: A, `decisions/closed/2026-12-15-029-wall-time-ci-step.md`).
 - Windows and macOS paths not run locally; CI covers them.
 - Clippy error in `studio-core/tests/fallback.rs:21` on `dev`: fix needed
   before CI is green.

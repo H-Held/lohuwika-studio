@@ -44,7 +44,14 @@ jobs:
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
-        run: cargo test --workspace --release --locked
+        run: cargo test --workspace --release --locked -- --skip speed_slow
+      # Wall time needs the machine for itself: own step, not next to other
+      # tests (studio#029). The only speed_slow test; a new one needs its own
+      # line here.
+      - name: Test (wall time, alone)
+        run: |
+          cargo test --release --locked -p lohuwika-studio --test gui -- \
+            speed_slow::waveform_redraw_wall_time --test-threads=1
 
   deny:
     name: Dependencies and licences
