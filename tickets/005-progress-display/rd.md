@@ -16,25 +16,27 @@
 ## Goal
 
 While a simulation runs the user sees a progress bar and live numbers: share
-done, simulated time, how many recurring patterns the engine found and how the
+done, simulated time, the state of the recurring-pattern detection and how the
 cache is used. No guessing from Studio: all numbers come from the engine.
 
 ## Requirements
 
 - R1: `studio-core`: `ProgressParser` reads the line stream of
-  `lohuwika run --progress=json`: one JSON object per line. Fields are defined by
-  LoHuWiKa#019; this ticket uses that definition and must not invent a second
-  one. Expected content (assumed, replace with the real names when
-  LoHuWiKa#019 is merged): fraction `0.0..=1.0`, simulated time, patterns
-  found, cache hits, cache misses.
-- R2: `CliRunner` (studio#004) adds `--progress=json` and feeds events to the
-  parser. Non-JSON lines are kept as log text, they do not stop the run.
-- R3: GUI: progress bar with percent text, line "Patterns found: <n>", line
-  "Cache: <hits> hits, <misses> misses". Update at least 10 times per second
-  without blocking. Before the first event: bar in "starting" state
+  `lohuwika run --progress=json`: one JSON object per line on **stderr**. Fields
+  are defined by LoHuWiKa#019 R2-R5; this ticket uses that definition and must
+  not invent a second one. Used: `event` (`start`, `progress`, `done`),
+  `fraction` (`0.0..=1.0` or `null`), `t`, `done.status` (`ok`, `error`),
+  `patterns.status`, `patterns.period_s` (number or `null`),
+  `patterns.cache.hits`, `patterns.cache.misses`.
+- R2: `CliRunner` (studio#004) adds `--progress=json --progress-interval 0.1` and
+  feeds stderr lines to the parser. Non-JSON lines are kept as log text, they do not stop the run.
+- R3: GUI: progress bar with percent text, line "Pattern: <status>, period
+  <period_s> s" (`null`: "-"), line "Cache: <hits> hits, <misses> misses".
+  Apply new events within 100 ms without blocking. Before the first event: bar in "starting" state
   ("Waiting for engine...").
 - R4: Bar never goes backwards, never above 100 %. Event with fraction outside
   `0.0..=1.0` is dropped and counted as a problem line (log), the bar stays.
+  A smaller valid value or `null` leaves the bar and is no problem.
 - R5: Engine without progress support (option rejected): Studio does not retry
   without `--progress=json`. It shows `STU040`.
 - R6: At the end of a run the bar shows 100 % for `Finished`, and the last
@@ -65,3 +67,6 @@ cache is used. No guessing from Studio: all numbers come from the engine.
 - 2026-12-03: ticket is `blocked` until LoHuWiKa#019 is on LoHuWiKa `dev`.
   Field names above are assumed and must be replaced by the real ones before
   work starts.
+- 2026-12-21: names taken from LoHuWiKa#019 R1-R5 (not merged yet, check again
+  at start). It has no pattern count, so status and period are shown. Engine
+  default interval 0.5 s, so Studio asks for 0.1 s.
