@@ -1,6 +1,6 @@
 # 006 - CPU core slider, per project
 
-- Status: blocked
+- Status: ready
 - Difficulty: medium (small GUI, project setting, passes one option; engine part is LoHuWiKa#008)
 - Task: S1 (part, S1 stays open)
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/006-core-slider
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`); LoHuWiKa#008 (`lohuwika run --threads <N|auto>`, `Settings::threads`)
+- Needs: none (done: studio#004 runner on `dev`; LoHuWiKa#008 `lohuwika run --threads <N|auto>`, `Settings::threads`)
 - Related: studio#002 (project file), studio#005
 - Decision: none
 - Version impact: Y

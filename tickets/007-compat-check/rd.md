@@ -1,6 +1,6 @@
 # 007 - Version compatibility check with LoHuWiKa and lohuwika-emu
 
-- Status: blocked
+- Status: ready
 - Difficulty: hard (two external programs, version rules from VERSIONING.md, many error cases)
 - Task: S0 (part: about box shows real engine and API version)
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/007-compat-check
 - Merge into: dev
-- Needs: LoHuWiKa#020 (`lohuwika --version --json`, `check_compat`, on LoHuWiKa `dev`); emu#003 (`--version --json`, itself blocked on LoHuWiKa#004); studio#004 (program location logic of the runner)
+- Needs: none (done: LoHuWiKa#020 `lohuwika --version --json`, `check_compat`; emu#003 `--version --json`; studio#004 program location logic of the runner)
 - Related: studio#005, studio#006
 - Decision: none
 - Version impact: Y
@@ -22,10 +22,13 @@ silent failure, no raw code only.
 
 ## Requirements
 
-- R1: `studio-core`: one `Compat` table: supported engine API MAJOR, supported
-  emu protocol MAJOR. Rules follow LoHuWiKa `docs/VERSIONING.md`: same MAJOR is
-  accepted, newer MINOR accepted, other MAJOR rejected. Versions are read as
-  `MAJOR.MINOR` with the existing parser (`STU001`).
+- R1: `studio-core`: one `Compat` table: supported engine API `MAJOR.MINOR`
+  (now `0.1`), supported emu protocol range (now `0` to `0`).
+  - Engine: same rule as `check_compat` of LoHuWiKa#020. Same MAJOR and equal or
+    newer MINOR accepted. At MAJOR 0 the MINOR must be equal. Read as
+    `MAJOR.MINOR` with the existing parser (`STU001`).
+  - Emu: protocol versions are whole numbers, `protocol` has `min` and `max`.
+    Accepted when both ranges share a version.
 - R2: `probe_engine()` and `probe_emu()` start the program with its version
   option as separate process, time limit 5 s, and read versions from the
   output defined by LoHuWiKa#020 and emu#003. Studio invents no version
@@ -35,10 +38,11 @@ silent failure, no raw code only.
   `Compatible`, `Incompatible`, `NotFound`, `Unknown`.
 - R4: Incompatible: dialog and status-bar badge with this GUI text: `LoHuWiKa
   engine <found> is not compatible with this LoHuWiKa Studio. Studio supports
-  engine API <supported>.x. Please install a matching LoHuWiKa or update LoHuWiKa
+  engine API <supported>. Please install a matching LoHuWiKa or update LoHuWiKa
   Studio.` Same for emu with "lohuwika-emu" and "protocol". Run and connect
   buttons are disabled while `Incompatible`. "Details" shows found and
-  supported versions.
+  supported versions. `<supported>` is `0.<MINOR>` at MAJOR 0, else
+  `<MAJOR>.x`; for the protocol `<min>` or `<min>..<max>`.
 - R5: `NotFound`: `LoHuWiKa engine not found. Set its path in Settings.` For emu:
   `lohuwika-emu not found. Firmware simulation is not available; circuit
   simulation still works.` Studio works without emu.
@@ -55,7 +59,7 @@ silent failure, no raw code only.
 - `STU060` incompatible engine, `STU061` incompatible emu, `STU062` not found,
   `STU063` unknown output. Full user text as in R4 to R6, then ` (STU06x)`.
 - Output with extra fields: ignored. Missing API field: `Unknown`.
-- Engine MAJOR newer than supported: text advises "update LoHuWiKa Studio";
+- Engine MAJOR (at MAJOR 0: MINOR) newer than supported: text advises "update LoHuWiKa Studio";
   older: "update LoHuWiKa".
 - Probe output with sign, spaces, leading zeros: `Unknown` with `STU001`
   reason.
@@ -84,3 +88,5 @@ silent failure, no raw code only.
   changing the test; the old expectation stays as the `NotFound` case, so
   nothing is weakened.
 - 2026-12-03: probe time limit 5 s (assumed).
+- 2026-12-21: R1, R4 follow the real values: engine API is `0.1`, emu protocol is
+  a range of whole numbers. The old text assumed API 1.x and a protocol MAJOR.

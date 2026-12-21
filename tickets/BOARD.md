@@ -6,14 +6,14 @@ counts.
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
 | 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; LoHuWiKa#019: `--progress=json` |
-| 006 | [CPU core slider, per project](006-core-slider/rd.md) | blocked | medium | - | dev | studio#004: runner on `dev`; LoHuWiKa#008: `--threads` on LoHuWiKa `dev` |
-| 007 | [Version compatibility check LoHuWiKa and emu](007-compat-check/rd.md) | blocked | hard | - | dev | LoHuWiKa#020: `--version --json` (ready); emu#003: `--version --json` (ready since LoHuWiKa#004 merged); studio#004: runner on `dev` |
+| 006 | [CPU core slider, per project](006-core-slider/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#008 done) |
+| 007 | [Version compatibility check LoHuWiKa and emu](007-compat-check/rd.md) | ready | hard | - | dev | none (LoHuWiKa#020, emu#003, studio#004 done) |
 | 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | blocked | hard | - | dev | studio#004 (runner on `dev`); studio#007 (compat check on `dev`); LoHuWiKa#057 (`--cosim` on LoHuWiKa `dev`) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
-| 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#096 |
+| 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#096 done) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | ready | medium | - | dev | none |
 
@@ -29,6 +29,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
+- 007: Must for 0.1.0. 006, 021: all needs done (2026-12-21).
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
@@ -41,9 +42,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
   004 and LoHuWiKa#096 (PDF report) (all Henry, 2026-12-11).
 - 005: needs 004 and LoHuWiKa#019 (progress JSON with patterns and cache).
   LoHuWiKa#019 checked 2026-12-21: it is `--progress=json` with pattern and cache info, matches (assumed, Henry had no other number).
-- 006: needs 004 and LoHuWiKa#008 (`--threads`). LoHuWiKa#008 itself waits for
-  LoHuWiKa#006 (sparse LU).
-- 007: needs LoHuWiKa#020 and emu#003 (both ready) and 004.
 
 LoHuWiKa#002 is done (2026-12-02). New feature tickets need no `Needs: LoHuWiKa#002`.
 - 011: needs 010 and LoHuWiKa#058.

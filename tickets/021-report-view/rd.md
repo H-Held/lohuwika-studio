@@ -1,6 +1,6 @@
 # 021 - Report view: choose checks, export PDF, regenerate automatically
 
-- Status: blocked
+- Status: ready
 - Difficulty: medium (GUI over `lohuwika report`; watch state shown)
 - Task: none
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/021-report-view
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`), LoHuWiKa#096 (`lohuwika report --pdf`, `--list-checks`, `--watch` on LoHuWiKa `dev`)
+- Needs: none (done: studio#004 runner on `dev`; LoHuWiKa#096 `lohuwika report --pdf`, `--list-checks`, `--watch` on LoHuWiKa `dev`)
 - Related: studio#014 (check results view)
 - Decision: none
 - Version impact: Y
