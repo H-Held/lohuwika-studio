@@ -40,7 +40,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - 022: needs 004 and LoHuWiKa#112 (live stream) (Henry, 2026-12-11).
   004 and LoHuWiKa#096 (PDF report) (all Henry, 2026-12-11).
 - 005: needs 004 and LoHuWiKa#019 (progress JSON with patterns and cache).
-  The LoHuWiKa ticket number is a placeholder, Henry replaces it.
+  LoHuWiKa#019 checked 2026-12-21: it is `--progress=json` with pattern and cache info, matches (assumed, Henry had no other number).
 - 006: needs 004 and LoHuWiKa#008 (`--threads`). LoHuWiKa#008 itself waits for
   LoHuWiKa#006 (sparse LU).
 - 007: needs LoHuWiKa#020 and emu#003 (both ready) and 004.
