@@ -1,6 +1,6 @@
 # Ticket board
 
-Last updated: 2026-12-14. Rules: [README.md](README.md). Only the state on `dev`
+Last updated: 2026-12-21. Rules: [README.md](README.md). Only the state on `dev`
 counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
@@ -15,6 +15,7 @@ counts.
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#096 |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
+| 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | ready | medium | - | dev | none |
 
 ## Releases
 
@@ -28,6 +29,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
+- 032: real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
 - 018: Henry's request of 2026-12-11 (library browser and editor).
