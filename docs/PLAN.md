@@ -44,7 +44,7 @@ real engine and API versions and CI on GitHub is green.
 | S4 | Device and stimulus editor: off-board devices on connectors, stimulus modes (constant, steps, ramp, curve, sine, profile, random), sweeps and Monte Carlo setup | Round trip: edit, save sidecar, reload gives identical file |
 | S5 | Test runner: project `[[tests]]`, results with links to the failing time in the scope | Matches `lohuwika test` output |
 | S6 | Firmware in the loop: choose firmware per MCU, start lohuwika-emu endpoint, show UART console and pin events next to waveforms | Example ESP32 project runs end to end |
-| S7 | Optional AI chat panel with selectable providers (same tool set as the MCP server in lohuwika-eda); watch mode for AI actions inside Studio (narration, step mode, undo), as in LoHuWiKa INT-13 | Works with no provider configured; key stored in the OS credential store; AI steps can be stopped and undone |
+| S7 | Optional AI chat panel with selectable providers (same tool set as the MCP server `lohuwika-mcp`); watch mode for AI actions inside Studio (narration, step mode, undo), as in LoHuWiKa INT-13 | Works with no provider configured; key stored in the OS credential store; AI steps can be stopped and undone |
 
 ## Origin of requirements
 
