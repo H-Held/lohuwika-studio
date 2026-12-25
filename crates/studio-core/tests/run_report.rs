@@ -447,8 +447,8 @@ fn report_2_0_with_times_is_stu121() {
     assert_eq!(error.to_string(), "check report version 2.0 not supported");
 }
 
-/// C6: real `lohuwika run --report json` of today's `dev` writes 1.1 with
-/// times; Studio reads it.
+/// C6: real `lohuwika run --report json` of today's `dev` writes 1.1 or a
+/// later 1.x with times; Studio reads it.
 #[test]
 #[ignore = "needs the lohuwika program in LOHUWIKA_BIN"]
 fn needs_engine_report_1_1() {
@@ -471,7 +471,16 @@ fn needs_engine_report_1_1() {
     }
     assert_eq!(runner.poll(), RunEvent::Finished { result });
     let report = read_report(&runner.report().unwrap()).unwrap();
-    assert_eq!(report.report_version, "1.1");
+    // TC-033-1: was `== "1.1"`. LoHuWiKa writes 1.4 since LoHuWiKa#177
+    // (TC-177-1); a new MINOR only adds fields (LoHuWiKa `docs/api/report.md`).
+    // Times exist from 1.1 on, so: MAJOR 1, MINOR at least 1.
+    let (major, minor) = report.report_version.split_once('.').unwrap();
+    assert_eq!(major, "1", "{}", report.report_version);
+    assert!(
+        minor.parse::<u32>().unwrap() >= 1,
+        "{}",
+        report.report_version
+    );
     assert!(report.has_times());
     let stored = read_report(&data("ramp.json")).unwrap();
     for (got, want) in report.measurements.iter().zip(&stored.measurements) {
