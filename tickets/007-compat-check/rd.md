@@ -1,10 +1,10 @@
 # 007 - Version compatibility check with LoHuWiKa and lohuwika-emu
 
-- Status: ready
+- Status: in-progress
 - Difficulty: hard (two external programs, version rules from VERSIONING.md, many error cases)
 - Task: S0 (part: about box shows real engine and API version)
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1 (Claude Code)
 - Base: dev
 - Branch: ticket/007-compat-check
 - Merge into: dev
