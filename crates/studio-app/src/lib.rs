@@ -659,7 +659,7 @@ impl App {
     fn compat_status_bar(&mut self, ui: &mut egui::Ui) {
         let mut again = false;
         egui::Panel::bottom("compat_status").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
+            ui.vertical(|ui| {
                 for status in [&self.engine, &self.emu] {
                     let Some(message) = status.message() else {
                         continue;
@@ -766,15 +766,16 @@ pub fn state_line(run: &RunControl) -> String {
     }
 }
 
-/// Line of the Details view: `<program>: found <version>, supported <version>`.
+/// Line of the Details view: `<program>: found <version>, supported
+/// <version>`; `not found` or `version unknown` instead of `found ...`.
 pub fn details_line(status: &Status) -> String {
     let found = match (status.state, &status.found) {
-        (CompatState::NotFound, _) => "not found",
-        (_, Some(found)) => found.as_str(),
-        (_, None) => "unknown",
+        (CompatState::NotFound, _) => "not found".to_string(),
+        (_, Some(found)) => format!("found {found}"),
+        (_, None) => "version unknown".to_string(),
     };
     format!(
-        "{}: found {found}, supported {}",
+        "{}: {found}, supported {}",
         status.program, status.supported
     )
 }

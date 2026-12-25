@@ -113,7 +113,7 @@ fn incompat_dialog_text_badge_and_details() {
     );
     click(&mut harness, DETAILS);
     harness.get_by_label("LoHuWiKa engine: found 2.0.0 (API 2.0), supported engine API 1.x");
-    harness.get_by_label("lohuwika-emu: found not found, supported protocol 0");
+    harness.get_by_label("lohuwika-emu: not found, supported protocol 0");
     close_dialog(&mut harness);
     // Badge stays after the dialog is closed.
     assert_eq!(labels_starting(&harness, SENTENCE), 1);
