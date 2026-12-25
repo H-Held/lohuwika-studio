@@ -13,7 +13,7 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
-| 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#096 done) |
+| 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#004, LoHuWiKa#096 done) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 033 | [Engine test pins report 1.1, LoHuWiKa dev writes 1.4](033-report-version-pin/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
