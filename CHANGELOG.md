@@ -70,6 +70,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Engine test `needs_engine_report_1_1` accepts every report 1.x from 1.1 on;
+  LoHuWiKa `dev` writes 1.4 (studio#033, TC-033-1). (none)
 - Check results: click on a measurement moves cursor 1 to its `time` of
   report 1.1 (LoHuWiKa#142), also `trig/targ`, `max`, `min`; `time` `null`
   (e.g. `avg`) keeps the cursor, hover text says why. Report 1.0 as before
