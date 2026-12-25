@@ -15,6 +15,7 @@ mod library;
 mod project;
 mod project_tests;
 mod recent;
+mod report;
 mod run;
 mod run_report;
 mod settings;
@@ -54,6 +55,13 @@ pub use project_tests::{
     project_threads, test_args, tests_file,
 };
 pub use recent::{RECENT_FILE, RECENT_MAX, Recent, RecentEntry, recent_file};
+pub use report::{
+    CliReportEngine, ExportState, ListState, REPORT_COMMAND, REPORT_PDF, RESULTS_SOURCE_PREFIX,
+    RUN_FIRST, ReportCheck, ReportEnd, ReportEngine, ReportJob, ReportProblem, ReportSession,
+    SELECT_ONE, Selection, WatchState, glob, group_by_source, lacks_report, latest_reports,
+    matches_search, open_command, open_with_system, parse_check_list, problem_of, read_selection,
+    report_args, report_file, save_selection, sync_sources, version_of,
+};
 pub use run::{
     CliRunner, ENGINE_ENV, ENGINE_ENV_OLD, ENGINE_PROGRAM, ENGINE_PROGRAM_OLD, EXIT_CHECKS_FAILED,
     RESULT_EXTENSION, RunControl, RunEvent, RunHandle, RunRequest, Runner, cases, engine_env,

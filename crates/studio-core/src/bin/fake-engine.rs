@@ -32,6 +32,19 @@
 //! `fake_args_log = "<file>"`: every call appends its arguments, tab
 //! separated, as one line.
 //!
+//! Also (studio#021): `--version` prints `LoHuWiKa 0.0.9-fake`.
+//! `report <project file> (--list-checks | --pdf <file> [--watch])` stands
+//! in for `lohuwika report` (LoHuWiKa `docs/api/report.md`). Keys of the
+//! project file: `fake_old = true`: usage error `unknown command 'report'`,
+//! exit 2 (LoHuWiKa without #096). `fake_fail = "<text>"`: `<text>` on
+//! stderr, exit 1. `fake_list = "<lines>"`: output of `--list-checks`;
+//! missing: `error E1302: ...`, exit 1. `--pdf`: writes a small PDF, prints
+//! `report: wrote <file> (<n> checks, 0 FAIL)`. `--watch`: then every
+//! 50 ms, on a change of the project file, writes again and prints
+//! `report: regenerated <file> (<n> checks, 0 FAIL)`; `fake_tick =
+//! "<file>"`: appends a line every 20 ms while watching. A folder as project
+//! has no keys. `fake_args_log` as for `test`.
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
@@ -47,6 +60,11 @@ fn main() -> ExitCode {
         Some("--help") => return help(),
         Some("check") => return check(args.get(2)),
         Some("test") => return test(&args),
+        Some("report") => return report(&args),
+        Some("--version") => {
+            println!("LoHuWiKa 0.0.9-fake");
+            return ExitCode::SUCCESS;
+        }
         _ => {}
     }
     let value = |flag: &str, skip: usize| {
@@ -321,4 +339,93 @@ fn test(args: &[String]) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// Length and modification time of `path`.
+fn stamp(path: &str) -> Option<(u64, std::time::SystemTime)> {
+    let meta = fs::metadata(path).ok()?;
+    Some((meta.len(), meta.modified().ok()?))
+}
+
+fn report(args: &[String]) -> ExitCode {
+    let Some(project) = args.get(2) else {
+        return usage_error("report needs a project, netlist or folder");
+    };
+    let table: toml::Table = fs::read_to_string(project)
+        .unwrap_or_default()
+        .parse()
+        .unwrap_or_default();
+    let text = |key: &str| table.get(key).and_then(toml::Value::as_str);
+    if let Some(log) = text("fake_args_log")
+        && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
+    {
+        let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    if table.get("fake_old").and_then(toml::Value::as_bool) == Some(true) {
+        return usage_error_plain("unknown command 'report'");
+    }
+    if let Some(fail) = text("fake_fail") {
+        let _ = writeln!(std::io::stderr(), "{fail}");
+        return ExitCode::from(1);
+    }
+    let Some(list) = text("fake_list") else {
+        let _ = writeln!(
+            std::io::stderr(),
+            "error E1302: no check results found; run the project first"
+        );
+        return ExitCode::from(1);
+    };
+    if args.iter().any(|a| a == "--list-checks") {
+        print!("{list}");
+        return ExitCode::SUCCESS;
+    }
+    let Some(pdf) = args
+        .iter()
+        .position(|a| a == "--pdf")
+        .and_then(|i| args.get(i + 1))
+    else {
+        return usage_error_plain("report needs --pdf <file> or --list-checks");
+    };
+    let count = list.lines().filter(|l| !l.trim().is_empty()).count();
+    if fs::write(pdf, "%PDF-1.7\n% fake report\n%%EOF\n").is_err() {
+        let _ = writeln!(
+            std::io::stderr(),
+            "error E1301: cannot write report '{pdf}'"
+        );
+        return ExitCode::from(1);
+    }
+    println!("report: wrote {pdf} ({count} checks, 0 FAIL)");
+    if !args.iter().any(|a| a == "--watch") {
+        return ExitCode::SUCCESS;
+    }
+    let tick = text("fake_tick").map(str::to_string);
+    let mut last = stamp(project);
+    let mut n = 0_u32;
+    loop {
+        sleep(Duration::from_millis(20));
+        if let Some(file) = &tick
+            && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(file)
+        {
+            let _ = writeln!(f, "tick");
+        }
+        n += 1;
+        if !n.is_multiple_of(3) {
+            continue;
+        }
+        let now = stamp(project);
+        if now != last {
+            last = now;
+            let _ = fs::write(pdf, "%PDF-1.7\n% fake report again\n%%EOF\n");
+            println!("report: regenerated {pdf} ({count} checks, 0 FAIL)");
+        }
+    }
+}
+
+/// Usage error as `lohuwika` prints it: `lohuwika: error: <text>`, exit 2.
+fn usage_error_plain(text: &str) -> ExitCode {
+    let _ = writeln!(
+        std::io::stderr(),
+        "lohuwika: error: {text}\nRun 'lohuwika --help' for usage."
+    );
+    ExitCode::from(2)
 }
