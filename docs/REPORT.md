@@ -29,7 +29,7 @@ code: `crates/studio-core/src/report.rs` only.
 
 ## Panel
 
-- Menu bar button "Report" opens the panel (right). Opening reads the checks
+- Menu bar button "Report" opens the panel "PDF report" (right). Opening reads the checks
   again (`lohuwika report <project file> --list-checks`).
 - Checklist grouped by source file, sorted. "Refresh", "Select all",
   "Select none" (both act on the checks the search shows), "Search" (part of

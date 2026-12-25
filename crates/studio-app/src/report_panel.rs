@@ -20,7 +20,7 @@ use crate::error_label;
 pub const REPORT_BUTTON: &str = "Report";
 
 /// Heading of the panel.
-pub const REPORT_HEADING: &str = "Report";
+pub const REPORT_HEADING: &str = "PDF report";
 
 pub const REFRESH_CHECKS: &str = "Refresh";
 pub const SELECT_ALL: &str = "Select all";

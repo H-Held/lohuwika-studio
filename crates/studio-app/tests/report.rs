@@ -283,7 +283,8 @@ fn selection_goes_to_the_project_file() {
     toggle(&mut s.harness, "layout.drc");
     let file = s.project.join("Rep.lohuwika.toml");
     let selection = read_selection(&file).unwrap();
-    assert_eq!(selection.exclude, ["layout.drc", "ripple"]);
+    // Order of the clicks; names that were already excluded stay first.
+    assert_eq!(selection.exclude, ["ripple", "layout.drc"]);
     assert!(!checked(&s.harness, "ripple"));
     assert!(checked(&s.harness, "vmax"));
     click(&mut s.harness, SELECT_ALL);

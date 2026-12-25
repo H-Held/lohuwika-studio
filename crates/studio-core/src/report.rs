@@ -1017,16 +1017,18 @@ impl ReportSession {
                 self.refresh();
             }
         }
-        let export_lines = self.engine.lines(ReportJob::Export);
+        let _ = self.engine.lines(ReportJob::Export);
         if let Some(end) = self.engine.poll(ReportJob::Export) {
-            let mut lines = export_lines;
-            lines.extend(self.engine.lines(ReportJob::Export));
+            let _ = self.engine.lines(ReportJob::Export);
             self.export = if end.exit_code == Some(0) {
                 ExportState::Done {
-                    line: lines
-                        .into_iter()
+                    line: end
+                        .stdout
+                        .lines()
+                        .map(str::trim_end)
                         .rfind(|l| is_status_line(l))
-                        .unwrap_or_default(),
+                        .unwrap_or_default()
+                        .to_string(),
                 }
             } else {
                 match self.problem(&end) {
