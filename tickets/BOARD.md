@@ -16,6 +16,7 @@ counts.
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#096 done) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
+| 033 | [Engine test pins report 1.1, LoHuWiKa dev writes 1.4](033-report-version-pin/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -30,6 +31,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - 007: Must for 0.1.0. 006, 021: all needs done (2026-12-21).
+- 033: found by 032 (2026-12-25), blocks the green engine job of 032, `Needs: none`.
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
