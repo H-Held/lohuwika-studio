@@ -13,9 +13,10 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
-| 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#096 done) |
+| 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#004, LoHuWiKa#096 done) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
+| 034 | [Cleanup after 008 to 033 (13 tickets)](034-cleanup/rd.md) | ready | medium | - | dev | none |
 
 ## Releases
 
@@ -29,6 +30,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
+- 034: cleanup, overdue (13 tickets since 024). Next free agent takes it before new feature tickets.
 - 007: Must for 0.1.0. 006, 021: all needs done (2026-12-21).
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
@@ -66,3 +68,4 @@ Entries stay after archiving.
   first, `skipped: file writable (root?)`). Rows in `docs/TEST_CHANGES.md`.
 - 028: TC-028-1, `waveform_cursor_delta_and_frequency` expects `1/Δt = 1.000 kHz` (SI format). Row in `docs/TEST_CHANGES.md`.
 - 029: TC-029-1, redraw test measures CPU time of the drawing thread (limit 16 ms kept); wall time as `speed_slow::waveform_redraw_wall_time`. Row in `docs/TEST_CHANGES.md`.
+- 033: TC-033-1, `needs_engine_report_1_1` accepts report 1.x from 1.1 on (LoHuWiKa `dev` writes 1.4). Row in `docs/TEST_CHANGES.md`.
