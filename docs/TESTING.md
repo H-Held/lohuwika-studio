@@ -60,6 +60,44 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test project_tests -- --ignored
 ```
 
+## Real engine in CI
+
+studio#032. Job `engine` in `.github/workflows/rust.yml` (Linux) runs the 5
+`#[ignore]` tests of `studio-core` against LoHuWiKa `dev`:
+
+- Checks out `H-Held/lohuwika` branch `dev` into `lohuwika/` and builds
+  `lohuwika` and `lohuwika-libcheck` (release, `--locked`).
+- Sets `LOHUWIKA_REPO` (the checkout, for `library/`) and `LOHUWIKA_BIN`
+  (`lohuwika/target/release/lohuwika`; `lohuwika-libcheck` is found next to it).
+- Runs `cargo test --release --locked -p studio-core --test library --test
+  project_tests --test run --test run_report -- --ignored`: `library.rs` 1,
+  `project_tests.rs` 1, `run.rs` 1, `run_report.rs` 2.
+- Fails unless exactly 5 tests passed. A new `#[ignore]` engine test needs the
+  new number in the job.
+- Engine build fails: job red. LoHuWiKa `dev` breaks a studio test: job red,
+  bug ticket in the repository at fault.
+
+Same run locally, with one LoHuWiKa checkout for both variables: the cargo test
+command above with `LOHUWIKA_REPO` and `LOHUWIKA_BIN` set.
+
+## No silent skips in CI
+
+Read-only tests skip as root (studio#023): `skipped: file writable (root?)`.
+Locally that stays allowed. In CI it is an error (Henry, 2026-12-21).
+
+- The Linux `test` job runs `import.rs`, `project.rs`, `library.rs` (core) and
+  `library.rs` (app) with `--show-output` and passes the log to
+  `scripts/check-skips.sh`.
+- The script fails with `silent skip in CI: <test>` for every line with
+  `skipped: ` and `writable (root?)`. It also fails when the log has no
+  `test result:` line (no test ran).
+- So CI must never run these tests as root.
+
+```sh
+cargo test --release --locked -p studio-core --test import --test project --test library -- --show-output | tee test.log
+scripts/check-skips.sh test.log
+```
+
 ## Pictures in docs/img
 
 studio#013. `docs/img/waveform.png`, `editor.png`, `about.png` (1600 x 1000) and

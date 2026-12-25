@@ -60,6 +60,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer
   `SoftwareRenderer` draws the GUI on the CPU, same bytes per run. (Z)
+- CI job `engine` (studio#032): builds LoHuWiKa `dev` and runs the 5
+  `#[ignore]` engine tests; the Linux test job fails on
+  `skipped: file writable (root?)` (`scripts/check-skips.sh`). See
+  [docs/TESTING.md](docs/TESTING.md). (none)
 
 ### Fixed
 
