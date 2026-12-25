@@ -52,6 +52,57 @@ jobs:
         run: |
           cargo test --release --locked -p lohuwika-studio --test gui -- \
             speed_slow::waveform_redraw_wall_time --test-threads=1
+      # Read-only tests skip as root (studio#023). In CI a skip line is an
+      # error (Henry, 2026-12-21, studio#032): the runner user must not be root.
+      - name: Test (no silent skips, Linux)
+        if: runner.os == 'Linux'
+        run: |
+          log="$RUNNER_TEMP/skip-check.log"
+          cargo test --release --locked -p studio-core \
+            --test import --test project --test library -- --show-output | tee "$log"
+          cargo test --release --locked -p lohuwika-studio \
+            --test library -- --show-output | tee -a "$log"
+          scripts/check-skips.sh "$log"
+
+  # The 5 #[ignore] tests against the real LoHuWiKa engine (studio#032).
+  # Branch dev, so a change there shows at the next run here.
+  engine:
+    name: Test with the real engine (LoHuWiKa dev)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Check out the simulator (LoHuWiKa dev)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: H-Held/lohuwika
+          ref: dev
+          path: lohuwika
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - name: Build lohuwika and lohuwika-libcheck
+        working-directory: lohuwika
+        run: cargo build --release --locked -p lohuwika-cli -p lohuwika-libcheck
+      - name: Test (ignored tests with the real engine)
+        run: |
+          export LOHUWIKA_REPO="$GITHUB_WORKSPACE/lohuwika"
+          export LOHUWIKA_BIN="$LOHUWIKA_REPO/target/release/lohuwika"
+          test -x "$LOHUWIKA_BIN"
+          test -x "$LOHUWIKA_REPO/target/release/lohuwika-libcheck"
+          log="$RUNNER_TEMP/engine.log"
+          cargo test --release --locked -p studio-core --test library \
+            --test project_tests --test run --test run_report -- --ignored | tee "$log"
+          # Exactly the 5 ignored tests must run. A new ignored test needs a
+          # new number here.
+          passed=$(awk '/^test result: ok\./ { n += $4 } END { print n + 0 }' "$log")
+          echo "passed with the real engine: $passed of 5"
+          test "$passed" -eq 5
 
   deny:
     name: Dependencies and licences
