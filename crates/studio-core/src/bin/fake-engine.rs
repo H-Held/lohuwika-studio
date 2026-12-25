@@ -32,6 +32,10 @@
 //! `fake_args_log = "<file>"`: every call appends its arguments, tab
 //! separated, as one line.
 //!
+//! Also (studio#007): `--version --json` prints the default line of
+//! LoHuWiKa#020 (API 0.1), or runs the script `fake-version.txt` next to the
+//! program; see `src/fake_version.rs`.
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
@@ -41,12 +45,20 @@ use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
 
+#[path = "../fake_version.rs"]
+mod fake_version;
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("--help") => return help(),
         Some("check") => return check(args.get(2)),
         Some("test") => return test(&args),
+        Some("--version") => {
+            return fake_version::main(
+                r#"{"api":"0.1","library_format":"0.2","name":"lohuwika","protocol":0,"version":"0.1.0"}"#,
+            );
+        }
         _ => {}
     }
     let value = |flag: &str, skip: usize| {

@@ -7,6 +7,13 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Version check with LoHuWiKa and lohuwika-emu (studio#007): `--version
+  --json` of both programs at start, before each run and on "Check again",
+  time limit 5 s; dialog, status-bar message and Details; Run disabled while
+  the engine is incompatible or its version cannot be read; about box shows
+  the real engine and emu versions; emu found through `LOHUWIKA_EMU_BIN` or
+  `PATH`; errors `STU060` to `STU063`. Supported: engine API 0.1, protocol 0. (Y)
+
 - Shared agent workflow, product plan, ticket and decision system. (Z)
 - Rust workspace: empty window with menus and about dialog, state model and
   version check. (Y)
