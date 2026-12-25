@@ -1,10 +1,10 @@
 # 033 - Engine test pins report 1.1, LoHuWiKa dev writes 1.4
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (one assertion of one ignored test, test change with evidence)
 - Task: none
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1 (Claude Code)
 - Base: dev
 - Branch: ticket/033-report-version-pin
 - Merge into: dev

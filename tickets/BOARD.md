@@ -16,7 +16,7 @@ counts.
 | 021 | [Report view: choose checks, export PDF, regenerate automatically](021-report-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#096 done) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
-| 033 | [Engine test pins report 1.1, LoHuWiKa dev writes 1.4](033-report-version-pin/rd.md) | ready | easy | - | dev | none |
+| 033 | [Engine test pins report 1.1, LoHuWiKa dev writes 1.4](033-report-version-pin/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 
 ## Releases
 
