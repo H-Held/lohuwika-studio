@@ -19,6 +19,7 @@ mod run;
 mod run_report;
 mod settings;
 mod state;
+mod threads;
 mod version;
 mod wave;
 mod workspace;
@@ -65,6 +66,10 @@ pub use run_report::{
 };
 pub use settings::{SETTINGS_FILE, Settings, settings_file};
 pub use state::{Action, State};
+pub use threads::{
+    CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores, THREADS_KEY, THREADS_OPTION,
+    Threads,
+};
 pub use version::Version;
 pub use wave::{
     DEFAULT_SHOWN, LoadedResult, NO_DATA, Signal, TimeView, Waveform, format_value, nice_ticks,

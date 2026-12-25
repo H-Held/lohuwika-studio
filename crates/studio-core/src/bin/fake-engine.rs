@@ -14,6 +14,9 @@
 //!   `<text>` to stderr, exit `<code>`.
 //! - `tick <file>`: append a line to `<file>` every 20 ms, forever.
 //!
+//! Also (studio#006): a later line `args <file>` appends all arguments after
+//! the program name, tab separated, as one line to `<file>`.
+//!
 //! Also (studio#015): `--help` prints a usage text; it lists `lohuwika check`
 //! only if the environment variable `FAKE_ENGINE_CHECK` is set.
 //! `check <case>`: with `fail <code> <text>` as above (no CSV), else exit 0.
@@ -70,6 +73,18 @@ fn main() -> ExitCode {
         .unwrap_or("")
         .split_whitespace()
         .collect();
+    for log in command
+        .lines()
+        .filter_map(|line| line.strip_prefix("args "))
+    {
+        if let Ok(mut f) = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log.trim())
+        {
+            let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+        }
+    }
     let partial = "time,v(a)\n0,0\n";
     match words.as_slice() {
         ["ok"] => write(result, "time,v(a)\n0,0\n1e-06,1\n"),
