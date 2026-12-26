@@ -103,9 +103,16 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
   test job fails on `skipped: file writable (root?)`
   (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
+- Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
+  `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
+  `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
 
 ### Fixed
 
+- Windows: a message about an included file with a drive letter
+  (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
+  the case in the netlist editor (studio#036). A location of the case itself
+  with a drive letter still marks its line. (Z)
 - Check results: a click on a measurement whose time is outside the zoomed
   waveform view now moves the view to the time, with the same span; a time
   inside the view keeps the range (studio#038). (Z)

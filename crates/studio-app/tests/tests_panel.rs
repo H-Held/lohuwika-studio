@@ -16,11 +16,12 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
+use eframe::egui::epaint::{Shape, TextShape};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use lohuwika_studio::{
-    App, FOCUS_SPAN, NAME_LABEL, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON,
-    TESTS_HEADING, duration_text,
+    App, FOCUS_SPAN, NAME_LABEL, OPEN_AT_FAILURE, PASS_COLOR, RUN_ALL, RUN_SELECTED, STOP_TESTS,
+    TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING, duration_text,
 };
 use studio_core::{
     CaseChecker, CheckOutcome, Error, FolderDialog, NO_TESTS, RunEvent, RunHandle, RunRequest,
@@ -551,4 +552,104 @@ fn close_project_stops_tests() {
 fn duration_texts() {
     assert_eq!(duration_text(Duration::from_millis(12)), "0.012 s");
     assert_eq!(duration_text(Duration::from_millis(1234)), "1.23 s");
+}
+
+// ---- hover text and row colours (studio#039) -----------------------------
+
+/// Steps until `text` is shown; the number of steps. Fails after 10 s.
+fn steps_until_shown(harness: &mut Harness<'_, App>, text: &str) -> usize {
+    let start = Instant::now();
+    let mut steps = 0;
+    while harness.query_by_label(text).is_none() {
+        assert!(start.elapsed() < Duration::from_secs(10), "no {text:?}");
+        harness.step();
+        steps += 1;
+    }
+    steps
+}
+
+/// C4 (R3): hover on the failing row: `OPEN_AT_FAILURE`. Hover on a passing
+/// row for twice as many frames: no such text.
+#[test]
+fn failing_row_hover_text() {
+    let mut s = setup(Some(&THREE), None);
+    run_three(&mut s);
+    assert!(s.harness.query_by_label(OPEN_AT_FAILURE).is_none());
+    s.harness.get_by_label("output limit").hover();
+    let steps = steps_until_shown(&mut s.harness, OPEN_AT_FAILURE);
+    s.harness.get_by_label("supply ok").hover();
+    for _ in 0..(2 * steps).max(20) {
+        s.harness.step();
+        assert!(
+            s.harness.query_by_label(OPEN_AT_FAILURE).is_none(),
+            "hover text on a passing row"
+        );
+    }
+}
+
+/// Colour of the painted status text `status` (first match).
+fn status_color(harness: &Harness<'_, App>, status: &str) -> eframe::egui::Color32 {
+    fn find(shape: &Shape, status: &str) -> Option<eframe::egui::Color32> {
+        match shape {
+            Shape::Vec(inner) => inner.iter().find_map(|s| find(s, status)),
+            Shape::Text(TextShape { galley, .. }) if galley.text() == status => {
+                Some(galley.job.sections.first()?.format.color)
+            }
+            _ => None,
+        }
+    }
+    harness
+        .output()
+        .shapes
+        .iter()
+        .find_map(|c| find(&c.shape, status))
+        .unwrap_or_else(|| panic!("{status:?} not painted"))
+}
+
+fn visuals(harness: &Harness<'_, App>) -> eframe::egui::Visuals {
+    harness.ctx.global_style().visuals.clone()
+}
+
+/// C5 (R4): `error` row in the error colour, not in the pass colour.
+#[test]
+fn error_row_color() {
+    let mut s = setup(Some(&THREE), None);
+    set_ends(
+        &s,
+        vec![
+            ("supply ok", pass("supply ok")),
+            ("output limit", crash(101)),
+            ("start up", pass("start up")),
+        ],
+    );
+    click(&mut s.harness, RUN_ALL);
+    wait_until(&mut s.harness, "tests done", |app| {
+        !app.tests().session().is_running()
+    });
+    let v = visuals(&s.harness);
+    assert_eq!(status_color(&s.harness, "error"), v.error_fg_color);
+    assert_eq!(status_color(&s.harness, "pass"), PASS_COLOR);
+    assert_ne!(v.error_fg_color, PASS_COLOR);
+}
+
+/// C5 (R4): `queued` rows in the normal text colour while a test runs;
+/// `stopped` and `not run` weak after Stop.
+#[test]
+fn queued_and_stopped_row_colors() {
+    let mut s = setup(Some(&THREE), None);
+    click(&mut s.harness, RUN_ALL);
+    assert_eq!(
+        statuses(s.harness.state()),
+        [TestStatus::Running, TestStatus::Queued, TestStatus::Queued]
+    );
+    let v = visuals(&s.harness);
+    assert_eq!(status_color(&s.harness, "queued"), v.text_color());
+    assert_eq!(status_color(&s.harness, "running"), v.text_color());
+    click(&mut s.harness, STOP_TESTS);
+    wait_until(&mut s.harness, "stopped", |app| {
+        !app.tests().session().is_running()
+    });
+    assert_eq!(status_color(&s.harness, "stopped"), v.weak_text_color());
+    assert_eq!(status_color(&s.harness, "not run"), v.weak_text_color());
+    assert_ne!(v.weak_text_color(), v.text_color());
 }
