@@ -42,4 +42,5 @@
 | 020 | Device and stimulus editor | done | 2026-12-26 | dev | [020](020-stimulus-editor/SUMMARY.md) |
 | 043 | Run test race: a short fake run can end before the first poll | done | 2026-12-26 | dev | [043](043-run-after-finish-race/SUMMARY.md) |
 | 045 | Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN | done | 2026-12-26 | dev | [045](045-windows-live-test-crash/SUMMARY.md) |
+| 046 | Tests panel: pass the part library to `lohuwika test` for projects with devices | done | 2026-12-26 | dev | [046](046-tests-panel-library/SUMMARY.md) |
 | 009 | Start lohuwika-emu with a run, firmware co-simulation from Studio | done | 2026-12-26 | dev | [009](009-emu-process/SUMMARY.md) |

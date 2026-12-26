@@ -39,8 +39,15 @@ code: `crates/studio-core/src/project_tests.rs` only.
 One process per test, one at a time:
 
 ```sh
-lohuwika test <project file> --test <name> --json -o <project>/results/test-<name>-<UTC>.csv
+lohuwika test <project file> --test <name> [--library <dir>]... --json -o <project>/results/test-<name>-<UTC>.csv
 ```
+
+- `--library` (studio#046): the libraries of the stimulus editor
+  ([STIMULI.md](STIMULI.md#check)), the LoHuWiKa `library/` next to the
+  programs and the project folder `libraries/` with a `library.toml`. Devices
+  of the project file need them. Passed whenever found, also for projects
+  without devices (same verdicts, checked with LoHuWiKa `dev`). None found and
+  the project has devices: row `exit code 1: ... error E1516: ...`.
 
 - One call per test, not one for all: `-o` needs exactly one `--test`
   (E1443), and the waveform needs a CSV per test. Also Stop ends exactly one
