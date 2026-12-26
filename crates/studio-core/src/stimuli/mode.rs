@@ -324,13 +324,17 @@ pub fn preview(text: &str, context: &PreviewContext) -> Preview {
         }
         Mode::Profile => {
             let name = form.fields[0].trim();
-            let found = context
-                .libraries
-                .iter()
-                .map(|dir| dir.join("profiles").join(format!("{name}.csv")))
-                .find(|file| file.is_file());
+            let found = (!name.is_empty())
+                .then(|| {
+                    context
+                        .libraries
+                        .iter()
+                        .map(|dir| dir.join("profiles").join(format!("{name}.csv")))
+                        .find(|file| file.is_file())
+                })
+                .flatten();
             match found {
-                Some(file) if !name.is_empty() => table(&file, ""),
+                Some(file) => table(&file, ""),
                 _ => Preview::note(format!(
                     "No preview: profile '{name}' is in no part library"
                 )),
