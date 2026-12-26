@@ -257,7 +257,7 @@ impl StimuliPanel {
         // While the field has focus it shows what was typed, not the text
         // of the document: a separator typed at the end ("1 2 " before the
         // next value) would be gone in the next frame (studio#049).
-        let draft_id = ui.id().with(("field_draft", key));
+        let draft_id = ui.scope_id().with(("field_draft", key));
         let mut edited = ui
             .data(|d| d.get_temp::<String>(draft_id))
             .unwrap_or_else(|| text.to_string());
