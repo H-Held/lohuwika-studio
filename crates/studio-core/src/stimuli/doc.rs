@@ -487,9 +487,7 @@ impl ProjectDoc {
             .doc
             .get_mut("tolerance")
             .and_then(Item::as_table_like_mut)
-            .ok_or_else(|| Error::ProjectFileForm {
-                key: "tolerance".to_string(),
-            })?;
+            .ok_or_else(|| form_error("tolerance"))?;
         set_or_remove(table, "n", &tolerance.runs);
         set_or_remove(table, "seed", &tolerance.seed);
         if tolerance.worst_case {
@@ -507,9 +505,7 @@ impl ProjectDoc {
         let items = table
             .get_mut("items")
             .and_then(Item::as_array_mut)
-            .ok_or_else(|| Error::ProjectFileForm {
-                key: "tolerance.items".to_string(),
-            })?;
+            .ok_or_else(|| form_error("tolerance.items"))?;
         while items.len() > tolerance.items.len() {
             items.remove(items.len() - 1);
         }
@@ -534,22 +530,17 @@ impl ProjectDoc {
     /// `Ok` when `[tolerance]` is missing, or a table whose `items` is
     /// missing or an array of inline tables.
     fn check_tolerance_form(&self) -> Result<(), Error> {
-        let refused = |key: &str| {
-            Err(Error::ProjectFileForm {
-                key: key.to_string(),
-            })
-        };
         let Some(item) = self.doc.get("tolerance") else {
             return Ok(());
         };
         let Some(table) = item.as_table_like() else {
-            return refused("tolerance");
+            return Err(form_error("tolerance"));
         };
         match table.get("items") {
             None => Ok(()),
             Some(items) => match items.as_array() {
                 Some(list) if list.iter().all(|v| v.as_inline_table().is_some()) => Ok(()),
-                _ => refused("tolerance.items"),
+                _ => Err(form_error("tolerance.items")),
             },
         }
     }
@@ -567,9 +558,14 @@ impl ProjectDoc {
         self.doc
             .get_mut(key)
             .and_then(Item::as_array_of_tables_mut)
-            .ok_or_else(|| Error::ProjectFileForm {
-                key: key.to_string(),
-            })
+            .ok_or_else(|| form_error(key))
+    }
+}
+
+/// `STU206`: `key` has a form the editor does not change.
+fn form_error(key: &str) -> Error {
+    Error::ProjectFileForm {
+        key: key.to_string(),
     }
 }
 
