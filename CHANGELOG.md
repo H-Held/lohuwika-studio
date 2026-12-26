@@ -80,6 +80,14 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   regeneration line and ends the process at once when turned off; no results:
   `Run the project first`; errors `STU210` to `STU212`. Needs LoHuWiKa with
   `lohuwika report` (LoHuWiKa#096). See [docs/REPORT.md](docs/REPORT.md). (Y)
+- Live Monte Carlo view (studio#022): panel "Live" starts `lohuwika run --mc
+  <n> --live stdout` of the selected case or attaches to a stream on
+  `127.0.0.1:<port>`; per measurement a histogram of 20 bins and min, max,
+  mean, σ, the yield as number and bar, the 10 worst runs; a click on a run
+  runs it again with its seed (`-o <dir>/`) and opens its waveform; at most
+  10 updates per second; lines of an older `board_rev` ignored; errors
+  `STU220` to `STU222`. Needs LoHuWiKa with `--live` (LoHuWiKa#112). Layout
+  lines: studio#041. See [docs/LIVE.md](docs/LIVE.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer
@@ -95,6 +103,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
   test job fails on `skipped: file writable (root?)`
   (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
+- Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
+  `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
+  `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
 
 ### Fixed
 
