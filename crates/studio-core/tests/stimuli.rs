@@ -1,0 +1,948 @@
+// SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
+// Copyright 2026 The LoHuWiKa Authors
+
+//! Device and stimulus editor (studio#020): project file model, round trip,
+//! stimulus forms and previews, placement of `check-project` problems. The
+//! checker is `fake-engine` or an in-process fake here; the `#[ignore]` tests
+//! at the end use the real `lohuwika check-project` (LoHuWiKa#335).
+
+// Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
+#![cfg(test)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use studio_core::{
+    CHECK_COPY_PREFIX, CliProjectChecker, Error, Mode, NO_PREVIEW_VALUE, PreviewContext, Problem,
+    ProjectChecker, ProjectDoc, RANDOM_NOTE, StimulusEditor, StimulusForm, Sweep, SweepKind,
+    TolItem, TolTarget, Tolerance, check_project_args, parse_check_json, preview, tests_file,
+};
+
+const FAKE: &str = env!("CARGO_BIN_EXE_fake-engine");
+const WAIT: Duration = Duration::from_secs(10);
+
+fn data(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/data/stimuli")
+        .join(name)
+}
+
+/// Copy of the fan-board example in a new folder; returns the folder and
+/// the project file.
+fn fan_board() -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["board.cir", "fan-board.net", "fan-board.lohuwika.toml"] {
+        fs::copy(data(name), dir.path().join(name)).unwrap();
+    }
+    let file = dir.path().join("fan-board.lohuwika.toml");
+    (dir, file)
+}
+
+fn project_with(text: &str) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("p.lohuwika.toml");
+    fs::write(&file, text).unwrap();
+    (dir, file)
+}
+
+/// In-process checker: answers `problems` and records each checked text.
+#[derive(Default)]
+struct FakeChecker {
+    problems: Mutex<Vec<Problem>>,
+    texts: Mutex<Vec<String>>,
+}
+
+impl ProjectChecker for FakeChecker {
+    fn check(&self, file: &Path, _libraries: &[PathBuf]) -> Result<Vec<Problem>, Error> {
+        self.texts
+            .lock()
+            .unwrap()
+            .push(fs::read_to_string(file).unwrap());
+        Ok(self.problems.lock().unwrap().clone())
+    }
+}
+
+fn problem(code: &str, key: &str, message: &str) -> Problem {
+    Problem {
+        code: code.to_string(),
+        message: message.to_string(),
+        line: 1,
+        key: key.to_string(),
+    }
+}
+
+// ----- R1: devices -----
+
+// C1 (R1): all devices of the example sidecar are listed with their keys.
+#[test]
+fn example_lists_all_devices() {
+    let doc = ProjectDoc::open(&data("fan-board.lohuwika.toml")).unwrap();
+    let devices = doc.devices();
+    let names: Vec<&str> = devices.iter().map(|d| d.name.as_str()).collect();
+    assert_eq!(names, ["battery", "fan", "strip"]);
+    assert_eq!(devices[0].part, "generic_battery_li_lfp");
+    assert_eq!(
+        devices[0].nodes,
+        [
+            ("p".to_string(), "J1.1".to_string()),
+            ("n".to_string(), "J1.2".to_string())
+        ]
+    );
+    assert_eq!(
+        devices[0].params,
+        [
+            ("cells_series".to_string(), "4".to_string()),
+            ("soc_init".to_string(), "0.9".to_string())
+        ]
+    );
+    assert_eq!(devices[1].nodes.len(), 4);
+    assert_eq!(
+        devices[2].stimulus,
+        [("dim".to_string(), "steps 0:1 1.5:0.5".to_string())]
+    );
+    assert_eq!(doc.netlist().as_deref(), Some("board.cir"));
+}
+
+// R1 negative: `devices` in another form than [[devices]] gives no devices,
+// and adding one is refused with STU206; the text stays.
+#[test]
+fn devices_in_other_form_are_not_changed() {
+    let text = "format_version = \"1.0\"\ndevices = [ { name = \"x\" } ]\n";
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+    assert!(doc.devices().is_empty());
+    let error = doc.add_device("y", "generic_resistor", &[]).unwrap_err();
+    assert_eq!(error.code(), "STU206");
+    assert_eq!(
+        error.to_string(),
+        "'devices' has a form the editor does not change; edit it in the file"
+    );
+    assert_eq!(doc.text(), text);
+}
+
+// R1: add, edit and remove change only their own lines.
+#[test]
+fn add_edit_remove_device() {
+    let (_dir, file) = fan_board();
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    let before = doc.text();
+    doc.set_node(1, "pwm", "net:pwm");
+    doc.set_param(2, "length", "5 m");
+    doc.set_param(0, "cells_series", "8");
+    doc.remove_param(0, "soc_init");
+    doc.set_stimulus(0, "cell_temp", "constant 40");
+    doc.add_device(
+        "load",
+        "generic_resistor",
+        &["p".to_string(), "n".to_string()],
+    )
+    .unwrap();
+    let expected = before
+        .replace(
+            "params = { cells_series = 4, soc_init = 0.9 }",
+            "params = { cells_series = 8 }\nstimulus = { cell_temp = \"constant 40\" }",
+        )
+        .replace("pwm = \"J2.4\"", "pwm = \"net:pwm\"")
+        .replace("length = \"2 m\"", "length = \"5 m\"")
+        .replace(
+            "stimulus = { dim = \"steps 0:1 1.5:0.5\" }\n",
+            "stimulus = { dim = \"steps 0:1 1.5:0.5\" }\n\n[[devices]]\nname = \"load\"\npart = \"generic_resistor\"\nnodes = { p = \"\", n = \"\" }\n",
+        );
+    assert_eq!(doc.text(), expected);
+    doc.remove_device(3);
+    doc.remove_stimulus(0, "cell_temp");
+    assert_eq!(
+        doc.text(),
+        before
+            .replace(
+                "params = { cells_series = 4, soc_init = 0.9 }",
+                "params = { cells_series = 8 }"
+            )
+            .replace("pwm = \"J2.4\"", "pwm = \"net:pwm\"")
+            .replace("length = \"2 m\"", "length = \"5 m\"")
+    );
+}
+
+// C8 (R1): removing a device and cancelling the dialog keeps it; the file
+// is unchanged and nothing is modified.
+#[test]
+fn cancelled_removal_keeps_device() {
+    let (dir, file) = fan_board();
+    let before = fs::read(&file).unwrap();
+    let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+    editor.load(Some(dir.path()), Vec::new());
+    editor.request_remove(1);
+    assert_eq!(editor.pending_remove(), Some(1));
+    editor.cancel_remove();
+    assert_eq!(editor.pending_remove(), None);
+    let doc = editor.doc().unwrap();
+    assert_eq!(doc.devices().len(), 3);
+    assert_eq!(doc.devices()[1].name, "fan");
+    assert!(!doc.is_modified());
+    assert_eq!(fs::read(&file).unwrap(), before);
+    // Confirmed, it goes.
+    editor.request_remove(1);
+    editor.confirm_remove(Instant::now());
+    let names: Vec<String> = editor
+        .doc()
+        .unwrap()
+        .devices()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(names, ["battery", "strip"]);
+    assert_eq!(fs::read(&file).unwrap(), before);
+}
+
+// ----- R4: round trip -----
+
+// C5 (R4): open, save, reload without change gives a byte-identical file.
+#[test]
+fn unchanged_save_is_byte_identical() {
+    let (_dir, file) = fan_board();
+    let before = fs::read(&file).unwrap();
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    assert_eq!(doc.text().as_bytes(), before.as_slice());
+    assert!(!doc.is_modified());
+    doc.save().unwrap();
+    assert_eq!(fs::read(&file).unwrap(), before);
+    let again = ProjectDoc::open(&file).unwrap();
+    assert_eq!(again.text().as_bytes(), before.as_slice());
+}
+
+// R4: an edit and its undo give the same bytes again; comments, order and
+// [[tests]] stay.
+#[test]
+fn edit_and_undo_gives_same_bytes() {
+    let (_dir, file) = fan_board();
+    let before = fs::read_to_string(&file).unwrap();
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    doc.set_stimulus(2, "dim", "ramp 0 1 0 1");
+    assert!(doc.is_modified());
+    doc.set_stimulus(2, "dim", "steps 0:1 1.5:0.5");
+    assert_eq!(doc.text(), before);
+    assert!(!doc.is_modified());
+}
+
+// C6 (R4): unknown keys (`foo = 1` at the top, `bar = 2` in a device) stay
+// after another field is edited and saved; only the edited line changes.
+#[test]
+fn unknown_keys_stay_after_save() {
+    let (_dir, file) = fan_board();
+    let original = fs::read_to_string(&file)
+        .unwrap()
+        .replace(
+            "netlist = \"board.cir\"",
+            "netlist = \"board.cir\"\nfoo = 1",
+        )
+        .replace(
+            "params = { length = \"2 m\" }",
+            "params = { length = \"2 m\" }\nbar = 2 # kept",
+        );
+    fs::write(&file, &original).unwrap();
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    doc.set_param(2, "length", "3 m");
+    doc.save().unwrap();
+    let saved = fs::read_to_string(&file).unwrap();
+    assert!(saved.contains("\nfoo = 1\n"), "{saved}");
+    assert!(saved.contains("\nbar = 2 # kept\n"), "{saved}");
+    assert_eq!(
+        saved,
+        original.replace("length = \"2 m\"", "length = \"3 m\"")
+    );
+    // The previous version is the backup.
+    assert_eq!(
+        fs::read_to_string(studio_core::backup_path(&file)).unwrap(),
+        original
+    );
+}
+
+// C7: a sidecar with a syntax error is STU200 with line and column; there is
+// no document, so the editor is read-only.
+#[test]
+fn syntax_error_is_stu200_and_read_only() {
+    let (dir, file) = project_with("format_version = \"1.0\"\n[[devices]\nname = \"x\"\n");
+    let error = ProjectDoc::open(&file).unwrap_err();
+    assert_eq!(error.code(), "STU200");
+    let text = error.to_string();
+    let prefix = format!("cannot read '{}': 2:", file.display());
+    assert!(text.starts_with(&prefix), "{text}");
+    assert_eq!(
+        text,
+        format!("{prefix}11: unclosed array table, expected `]`")
+    );
+    let before = fs::read(&file).unwrap();
+    let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+    editor.load(Some(dir.path()), Vec::new());
+    assert!(editor.doc().is_none());
+    assert_eq!(editor.error().map(Error::code), Some("STU200"));
+    editor.edit(Instant::now(), |doc| doc.set_stimulus(0, "x", "constant 1"));
+    assert!(!editor.can_save());
+    assert_eq!(editor.save_blocker().as_deref(), Some("read-only"));
+    assert_eq!(fs::read(&file).unwrap(), before);
+}
+
+// STU207: a project without a project file.
+#[test]
+fn no_project_file_is_stu207() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+    editor.load(Some(dir.path()), Vec::new());
+    let error = editor.error().unwrap();
+    assert_eq!(error.code(), "STU207");
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "no project file (*.lohuwika.toml) in '{}'",
+            dir.path().display()
+        )
+    );
+}
+
+// STU205: the file changed on disk after reading; saving is refused and the
+// other version stays.
+#[test]
+fn changed_on_disk_is_not_overwritten() {
+    let (_dir, file) = fan_board();
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    doc.set_param(2, "length", "3 m");
+    fs::write(&file, "format_version = \"1.0\"\n").unwrap();
+    let error = doc.save().unwrap_err();
+    assert_eq!(error.code(), "STU205");
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "'{}' changed on disk since it was read; reload it first",
+            file.display()
+        )
+    );
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        "format_version = \"1.0\"\n"
+    );
+}
+
+// ----- R3: sweep and tolerance -----
+
+fn sweep_r1() -> Sweep {
+    Sweep {
+        param: "rval".to_string(),
+        kind: SweepKind::Linear,
+        values: Vec::new(),
+        start: "1k".to_string(),
+        stop: "10k".to_string(),
+        step: "1k".to_string(),
+    }
+}
+
+// C4 (R3): sweep R1 1k..10k in 10 steps gives exactly this entry.
+#[test]
+fn sweep_entry_text() {
+    let (_dir, file) = project_with(&fs::read_to_string(data("sweep/rc.lohuwika.toml")).unwrap());
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    doc.add_sweep(&sweep_r1()).unwrap();
+    assert_eq!(
+        doc.text(),
+        "# Sweep and tolerance setup of the RC low-pass (studio#020 test data).\n\
+         format_version = \"1.0\"\n\
+         netlist = \"rc.cir\"\n\
+         \n\
+         [[sweep]]\n\
+         param = \"rval\"\n\
+         start = \"1k\"\n\
+         stop = \"10k\"\n\
+         step = \"1k\"\n"
+    );
+    assert_eq!(doc.sweeps(), [sweep_r1()]);
+}
+
+// R3: another form replaces the keys of the old one; unknown keys stay.
+#[test]
+fn sweep_form_change_keeps_unknown_keys() {
+    let text = "[[sweep]]\nparam = \"rval\"\nstart = 1\nstop = 10\nstep = 1\nnote = \"x\"\n";
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+    let mut sweep = doc.sweeps().remove(0);
+    assert_eq!(sweep.kind, SweepKind::Linear);
+    assert_eq!(sweep.step, "1");
+    sweep.kind = SweepKind::List;
+    sweep.values = vec!["1k".to_string(), "2.2k".to_string(), "4700".to_string()];
+    doc.set_sweep(0, &sweep);
+    assert_eq!(
+        doc.text(),
+        "[[sweep]]\nparam = \"rval\"\nnote = \"x\"\nvalues = [\"1k\", \"2.2k\", 4700]\n"
+    );
+    let mut sweep = doc.sweeps().remove(0);
+    sweep.kind = SweepKind::Decade;
+    sweep.start = "1".to_string();
+    sweep.stop = "1k".to_string();
+    sweep.step = "5".to_string();
+    doc.set_sweep(0, &sweep);
+    assert_eq!(
+        doc.text(),
+        "[[sweep]]\nparam = \"rval\"\nnote = \"x\"\nstart = 1\nstop = \"1k\"\nper_decade = 5\n"
+    );
+    doc.remove_sweep(0);
+    assert_eq!(doc.text(), "");
+}
+
+// R3: Monte Carlo setup with items, read back the same.
+#[test]
+fn tolerance_text_and_read_back() {
+    let (_dir, file) = project_with(&fs::read_to_string(data("sweep/rc.lohuwika.toml")).unwrap());
+    let mut doc = ProjectDoc::open(&file).unwrap();
+    let tolerance = Tolerance {
+        runs: "100".to_string(),
+        seed: "1".to_string(),
+        worst_case: false,
+        items: vec![
+            TolItem {
+                target: TolTarget::Type,
+                name: "r".to_string(),
+                percent: "1".to_string(),
+                dist: String::new(),
+            },
+            TolItem {
+                target: TolTarget::Element,
+                name: "C1".to_string(),
+                percent: "20".to_string(),
+                dist: "gauss".to_string(),
+            },
+        ],
+    };
+    doc.set_tolerance(&tolerance).unwrap();
+    assert!(
+        doc.text().ends_with(
+            "netlist = \"rc.cir\"\n\n[tolerance]\nn = 100\nseed = 1\nitems = [\n  { type = \"r\", percent = 1 },\n  { element = \"C1\", percent = 20, dist = \"gauss\" },\n]\n"
+        ),
+        "{}",
+        doc.text()
+    );
+    assert_eq!(doc.tolerance(), Some(tolerance.clone()));
+    // Worst case instead: n and seed go, wc is written.
+    let wc = Tolerance {
+        runs: String::new(),
+        seed: String::new(),
+        worst_case: true,
+        items: tolerance.items[..1].to_vec(),
+    };
+    doc.set_tolerance(&wc).unwrap();
+    assert_eq!(doc.tolerance(), Some(wc));
+    assert!(
+        doc.text()
+            .contains("[tolerance]\nitems = [\n  { type = \"r\", percent = 1 },\n]\nwc = true\n"),
+        "{}",
+        doc.text()
+    );
+    doc.remove_tolerance();
+    assert_eq!(doc.tolerance(), None);
+}
+
+// ----- R2: stimulus modes -----
+
+// R2: every mode splits into its fields and joins back to the same text.
+#[test]
+fn every_mode_round_trips() {
+    let texts = [
+        ("constant 40", Mode::Constant),
+        ("steps 0:1 1.5:0.5", Mode::Steps),
+        ("ramp 0 1 1m 2m", Mode::Ramp),
+        ("pwl file=meas/run1.csv col=sun", Mode::Pwl),
+        ("pwl file=meas/run1.csv", Mode::Pwl),
+        ("sine 0 1 1k", Mode::Sine),
+        ("sine 0 1 1k 90", Mode::Sine),
+        ("profile day_irradiance", Mode::Profile),
+        ("random 8 2 1 seed=7", Mode::Random),
+    ];
+    assert_eq!(Mode::ALL.len(), 7);
+    for (text, mode) in texts {
+        let form = StimulusForm::parse(text).unwrap();
+        assert_eq!(form.mode, mode, "{text}");
+        assert_eq!(form.fields.len(), mode.fields().len(), "{text}");
+        assert_eq!(form.text(), text);
+    }
+    // Steps keep a space at the end, so a next pair can be typed.
+    let form = StimulusForm::parse("steps 0:1 ").unwrap();
+    assert_eq!(form.fields, ["0:1 "]);
+    assert_eq!(form.text(), "steps 0:1 ");
+    let form = StimulusForm::parse("random 8 2 1 seed=7").unwrap();
+    assert_eq!(form.fields, ["8", "2", "1", "7"]);
+}
+
+// R2 negative: unknown mode words and too many words are no form.
+#[test]
+fn unknown_mode_is_no_form() {
+    assert_eq!(StimulusForm::parse("mains 230 50"), None);
+    assert_eq!(StimulusForm::parse("constant 1 2"), None);
+    assert_eq!(StimulusForm::parse("pwl data.csv"), None);
+    assert_eq!(StimulusForm::parse(""), None);
+    let note = preview("mains 230 50", &PreviewContext::default()).note;
+    assert_eq!(note, "No preview: 'mains 230 50' is no stimulus mode");
+}
+
+// C2 (R2): sine 1 kHz 1 V: the preview has 1 kHz and 1 V peak within 1 %.
+#[test]
+fn sine_preview_1khz_1v() {
+    let form = StimulusForm {
+        mode: Mode::Sine,
+        fields: vec!["0".into(), "1".into(), "1k".into(), String::new()],
+    };
+    assert_eq!(form.text(), "sine 0 1 1k");
+    let p = preview(&form.text(), &PreviewContext::default());
+    assert!(p.note.is_empty(), "{}", p.note);
+    let peak = p.points.iter().map(|q| q.1.abs()).fold(0.0, f64::max);
+    assert!((peak - 1.0).abs() <= 0.01, "peak {peak}");
+    // Rising zero crossings, linear between the points.
+    let rising: Vec<f64> = p
+        .points
+        .windows(2)
+        .filter(|w| w[0].1 < 0.0 && w[1].1 >= 0.0)
+        .map(|w| w[0].0 + (w[1].0 - w[0].0) * (-w[0].1) / (w[1].1 - w[0].1))
+        .collect();
+    assert!(rising.len() >= 2, "{rising:?}");
+    let period = (rising[rising.len() - 1] - rising[0]) / (rising.len() - 1) as f64;
+    let freq = 1.0 / period;
+    assert!((freq - 1000.0).abs() <= 10.0, "frequency {freq}");
+    // A wrong amplitude is seen.
+    let half = preview("sine 0 0.5 1k", &PreviewContext::default());
+    let peak = half.points.iter().map(|q| q.1.abs()).fold(0.0, f64::max);
+    assert!((peak - 1.0).abs() > 0.01);
+}
+
+// C3 (R2) in the preview: a ramp with negative duration has no curve.
+#[test]
+fn ramp_preview_and_negative_duration() {
+    let p = preview("ramp 0 5 1 2", &PreviewContext::default());
+    assert_eq!(p.points, [(0.0, 0.0), (1.0, 0.0), (2.0, 5.0), (2.5, 5.0)]);
+    // Before 0 s nothing counts: halfway at 0 s.
+    let p = preview("ramp 0 4 -1 1", &PreviewContext::default());
+    assert_eq!(p.points, [(0.0, 2.0), (1.0, 4.0), (1.25, 4.0)]);
+    let bad = preview("ramp 0 5 1 0", &PreviewContext::default());
+    assert!(bad.points.is_empty());
+    assert_eq!(
+        bad.note,
+        "No preview: the end time must be after the start time"
+    );
+    assert_eq!(
+        preview("ramp 0 {x} 1 2", &PreviewContext::default()).note,
+        NO_PREVIEW_VALUE
+    );
+}
+
+// R2: steps hold their value; the drive default comes before the first time.
+#[test]
+fn steps_preview() {
+    let context = PreviewContext {
+        default: Some(0.2),
+        ..PreviewContext::default()
+    };
+    let p = preview("steps 1m:1 2m:3", &context);
+    assert_eq!(
+        p.points,
+        [
+            (0.0, 0.2),
+            (1e-3, 0.2),
+            (1e-3, 1.0),
+            (2e-3, 1.0),
+            (2e-3, 3.0),
+            (2.5e-3, 3.0)
+        ]
+    );
+    let p = preview("steps 0:1 1.5:0.5", &PreviewContext::default());
+    assert_eq!(p.points, [(0.0, 1.0), (1.5, 1.0), (1.5, 0.5), (1.875, 0.5)]);
+    assert_eq!(
+        preview("steps 2:1 1:0", &PreviewContext::default()).note,
+        "No preview: the times must increase"
+    );
+}
+
+// R2: curve (table) from a measurement file, profile from a library, random
+// as a band; missing files give a note.
+#[test]
+fn table_profile_and_random_previews() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join("meas")).unwrap();
+    fs::write(
+        dir.path().join("meas/run1.csv"),
+        "# Source: test\ntime[ms],sun[W/m2],wind[m/s]\n0,100,1\n500,800,2\n1000,600,3\n",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.path().join("lib/profiles")).unwrap();
+    fs::write(
+        dir.path().join("lib/profiles/gusty.csv"),
+        "time[s],speed[m/s]\n0,8\n10,9\n",
+    )
+    .unwrap();
+    let context = PreviewContext {
+        project_dir: dir.path().to_path_buf(),
+        libraries: vec![dir.path().join("lib")],
+        default: None,
+    };
+    let p = preview("pwl file=meas/run1.csv col=wind", &context);
+    assert_eq!(p.points, [(0.0, 1.0), (0.5, 2.0), (1.0, 3.0)]);
+    assert_eq!(p.note, "Values in m/s, as in the file");
+    let p = preview("pwl file=meas/run1.csv", &context);
+    assert_eq!(p.points[1], (0.5, 800.0));
+    assert_eq!(
+        preview("pwl file=meas/run1.csv col=rain", &context).note,
+        "No preview: no column 'rain'"
+    );
+    assert!(
+        preview("pwl file=missing.csv", &context)
+            .note
+            .starts_with("No preview: cannot read '")
+    );
+    let p = preview("profile gusty", &context);
+    assert_eq!(p.points, [(0.0, 8.0), (10.0, 9.0)]);
+    assert_eq!(
+        preview("profile calm", &context).note,
+        "No preview: profile 'calm' is in no part library"
+    );
+    let p = preview("random 8 2 1 seed=7", &context);
+    assert_eq!(p.band, Some((6.0, 10.0)));
+    assert_eq!(p.points, [(0.0, 8.0), (100.0, 8.0)]);
+    assert_eq!(p.note, RANDOM_NOTE);
+}
+
+// ----- validator: check-project -----
+
+// R2/R3: problems are placed by key; unknown keys never block saving.
+#[test]
+fn problem_placement() {
+    let p = problem("E0269", "devices[2].stimulus.dim", "ramp: t_end <= t_start");
+    assert!(p.is_in("devices[2]"));
+    assert!(p.is_in("devices[2].stimulus"));
+    assert!(p.is_in("devices[2].stimulus.dim"));
+    assert!(!p.is_in("devices[2].stimulus.di"));
+    assert!(!p.is_in("devices[1]"));
+    assert!(!p.is_in("devices[20]"));
+    assert!(p.blocks_save());
+    assert_eq!(p.text(), "E0269: ramp: t_end <= t_start");
+    assert!(problem("E1534", "sweep[0].step", "x").blocks_save());
+    assert!(problem("E1544", "tolerance", "x").blocks_save());
+    assert!(!problem("E1500", "devices[0].bar", "unknown key").blocks_save());
+    assert!(!problem("E1500", "foo", "unknown key").blocks_save());
+    assert!(!problem("E1442", "tests[0].expect[0].probe", "x").blocks_save());
+    assert!(!problem("E1012", "", "x").blocks_save());
+}
+
+#[test]
+fn check_json_is_read() {
+    let text = r#"{"project_check_version": "1.0", "project_format": "1.0", "project": "p.lohuwika.toml",
+ "errors": [{"code": "E1512", "message": "connector 'J1' has no pin '7' (pins: 1, 2)",
+             "file": "p.lohuwika.toml", "line": 8, "key": "devices[0].nodes.p"}]}"#;
+    assert_eq!(
+        parse_check_json(text).unwrap(),
+        [Problem {
+            code: "E1512".to_string(),
+            message: "connector 'J1' has no pin '7' (pins: 1, 2)".to_string(),
+            line: 8,
+            key: "devices[0].nodes.p".to_string(),
+        }]
+    );
+    // A newer MINOR with more fields is read.
+    let newer = r#"{"project_check_version":"1.3","errors":[],"extra":1}"#;
+    assert_eq!(parse_check_json(newer).unwrap(), []);
+}
+
+#[test]
+fn check_json_wrong_version_or_garbage() {
+    let error = parse_check_json(r#"{"project_check_version":"2.0","errors":[]}"#).unwrap_err();
+    assert_eq!(error.code(), "STU203");
+    assert_eq!(
+        error.to_string(),
+        "project check version '2.0' is not supported; Studio reads 1.x"
+    );
+    let error = parse_check_json("check-project: ok").unwrap_err();
+    assert_eq!(error.code(), "STU202");
+    assert!(
+        error
+            .to_string()
+            .starts_with("lohuwika check-project failed: unreadable answer: ")
+    );
+    let error = parse_check_json(r#"{"project_check_version":"1.0"}"#).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "lohuwika check-project failed: unreadable answer: no errors list"
+    );
+}
+
+#[test]
+fn check_args() {
+    let args = check_project_args(
+        Path::new("p.lohuwika.toml"),
+        &[PathBuf::from("lib1"), PathBuf::from("lib2")],
+    );
+    assert_eq!(
+        args,
+        [
+            "check-project",
+            "p.lohuwika.toml",
+            "--library",
+            "lib1",
+            "--library",
+            "lib2",
+            "--json"
+        ]
+    );
+}
+
+// The real process: `fake-engine check-project` answers; the check copy is
+// gone afterwards and the project file is not changed.
+#[test]
+fn cli_checker_runs_engine_on_a_copy() {
+    let answer = r#"{"project_check_version":"1.0","project_format":"1.0","project":"x","errors":[{"code":"E0269","message":"ramp: t_end <= t_start","file":"x","line":5,"key":"devices[0].stimulus.dim"}]}"#;
+    let log = tempfile::tempdir().unwrap();
+    let log_file = log.path().join("args.txt");
+    let text = format!(
+        "fake_check = '{answer}'\nfake_args_log = '{}'\n",
+        log_file.display()
+    );
+    let (dir, file) = project_with(&text);
+    let checker = CliProjectChecker::new(Some(PathBuf::from(FAKE)));
+    let mut editor = StimulusEditor::new(Arc::new(checker));
+    editor.load(Some(dir.path()), vec![PathBuf::from("lib")]);
+    editor.wait_for_check(WAIT);
+    let problems = match editor.current_check() {
+        Some(Ok(problems)) => problems.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].key, "devices[0].stimulus.dim");
+    let logged = fs::read_to_string(&log_file).unwrap();
+    let words: Vec<&str> = logged.trim_end().split('\t').collect();
+    assert_eq!(words[0], "check-project");
+    let copy = Path::new(words[1]);
+    assert_eq!(copy.parent(), Some(dir.path()));
+    let name = copy.file_name().unwrap().to_string_lossy().into_owned();
+    assert!(name.starts_with(CHECK_COPY_PREFIX), "{name}");
+    assert!(name.ends_with(".lohuwika.toml"), "{name}");
+    assert_eq!(&words[2..], ["--library", "lib", "--json"]);
+    assert!(!copy.exists());
+    assert_eq!(fs::read_to_string(&file).unwrap(), text);
+    // Only the project file counts as the project's file.
+    assert_eq!(tests_file(dir.path()).unwrap(), Some(file));
+}
+
+// A LoHuWiKa without check-project: STU202 with the error line; saving waits.
+#[test]
+fn cli_checker_old_engine_is_stu202() {
+    let (dir, _file) = project_with("fake_old = true\n");
+    let checker = CliProjectChecker::new(Some(PathBuf::from(FAKE)));
+    let mut editor = StimulusEditor::new(Arc::new(checker));
+    editor.load(Some(dir.path()), Vec::new());
+    editor.wait_for_check(WAIT);
+    let error = match editor.current_check() {
+        Some(Err(error)) => error.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(error.code(), "STU202");
+    assert_eq!(
+        error.to_string(),
+        "lohuwika check-project failed: exit code 2: lohuwika: error: unknown command 'check-project'"
+    );
+    editor.edit(Instant::now(), |doc| {
+        doc.add_device("x", "p", &[]).unwrap();
+    });
+    editor.wait_for_check(WAIT);
+    assert!(!editor.can_save());
+    assert!(editor.save_blocker().unwrap().starts_with("STU202: "));
+}
+
+// The check copy is skipped when Studio looks for the project file.
+#[test]
+fn check_copy_is_no_project_file() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join(".studio-check-1-0.lohuwika.toml"), "").unwrap();
+    assert_eq!(tests_file(dir.path()).unwrap(), None);
+    fs::write(dir.path().join("a.lohuwika.toml"), "").unwrap();
+    assert_eq!(
+        tests_file(dir.path()).unwrap(),
+        Some(dir.path().join("a.lohuwika.toml"))
+    );
+}
+
+// ----- editor: save only without field errors -----
+
+// C3 (R2): a field error of the validator disables saving; fixed, saving
+// works. An unknown key elsewhere does not block.
+#[test]
+fn field_error_disables_save() {
+    let (dir, file) = fan_board();
+    let checker = Arc::new(FakeChecker::default());
+    let mut editor = StimulusEditor::new(Arc::clone(&checker) as Arc<dyn ProjectChecker>);
+    editor.load(Some(dir.path()), Vec::new());
+    editor.wait_for_check(WAIT);
+    assert_eq!(editor.save_blocker().as_deref(), Some("no changes"));
+    *checker.problems.lock().unwrap() = vec![
+        problem("E0269", "devices[2].stimulus.dim", "ramp: t_end <= t_start"),
+        problem("E1500", "foo", "unknown key 'foo'"),
+    ];
+    editor.edit(Instant::now(), |doc| {
+        doc.set_stimulus(2, "dim", "ramp 0 1 1 0");
+    });
+    assert_eq!(editor.save_blocker().as_deref(), Some("checking"));
+    editor.wait_for_check(WAIT);
+    assert_eq!(editor.save_blocker().as_deref(), Some("1 field error"));
+    assert_eq!(
+        editor.problems_at("devices[2].stimulus.dim")[0].text(),
+        "E0269: ramp: t_end <= t_start"
+    );
+    assert_eq!(editor.other_problems().len(), 1);
+    let before = fs::read(&file).unwrap();
+    let error = editor.save().unwrap_err();
+    assert_eq!(error.code(), "STU204");
+    assert_eq!(fs::read(&file).unwrap(), before);
+    // The checked text is the edited one.
+    assert!(
+        checker
+            .texts
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .contains("dim = \"ramp 0 1 1 0\"")
+    );
+    *checker.problems.lock().unwrap() = vec![problem("E1500", "foo", "unknown key 'foo'")];
+    editor.edit(Instant::now(), |doc| {
+        doc.set_stimulus(2, "dim", "ramp 0 1 0 1");
+    });
+    editor.wait_for_check(WAIT);
+    assert!(editor.can_save(), "{:?}", editor.save_blocker());
+    editor.save().unwrap();
+    assert!(
+        fs::read_to_string(&file)
+            .unwrap()
+            .contains("dim = \"ramp 0 1 0 1\"")
+    );
+}
+
+// C9 (R3): a sweep with 0 steps gets the field error of the validator and
+// saving is disabled.
+#[test]
+fn zero_step_sweep_disables_save() {
+    let (dir, file) = project_with(&fs::read_to_string(data("sweep/rc.lohuwika.toml")).unwrap());
+    let checker = Arc::new(FakeChecker::default());
+    *checker.problems.lock().unwrap() = vec![problem(
+        "E1534",
+        "sweep[0].step",
+        "step does not lead from start to stop",
+    )];
+    let mut editor = StimulusEditor::new(Arc::clone(&checker) as Arc<dyn ProjectChecker>);
+    editor.load(Some(dir.path()), Vec::new());
+    let mut sweep = sweep_r1();
+    sweep.step = "0".to_string();
+    editor
+        .try_edit(Instant::now(), |doc| doc.add_sweep(&sweep))
+        .unwrap();
+    editor.wait_for_check(WAIT);
+    assert!(!editor.can_save());
+    assert_eq!(
+        editor.problems_at("sweep[0].step")[0].text(),
+        "E1534: step does not lead from start to stop"
+    );
+    assert!(!fs::read_to_string(&file).unwrap().contains("[[sweep]]"));
+}
+
+// ----- with the real engine (LoHuWiKa#335) -----
+
+fn real_engine() -> (CliProjectChecker, Vec<PathBuf>) {
+    let bin = std::env::var_os("LOHUWIKA_BIN").expect("LOHUWIKA_BIN");
+    let repo = std::env::var_os("LOHUWIKA_REPO").expect("LOHUWIKA_REPO");
+    (
+        CliProjectChecker::new(Some(PathBuf::from(bin))),
+        vec![PathBuf::from(repo).join("library")],
+    )
+}
+
+fn real_problems(editor: &mut StimulusEditor) -> Vec<Problem> {
+    editor.wait_for_check(Duration::from_secs(60));
+    match editor.current_check() {
+        Some(Ok(problems)) => problems.clone(),
+        other => panic!("{other:?}"),
+    }
+}
+
+// C1, C3, C6 with the real `lohuwika check-project`: the example is clean;
+// a ramp with negative duration is E0269 at its field and blocks saving; an
+// unknown key is reported and does not block.
+#[test]
+#[ignore = "needs LOHUWIKA_BIN and LOHUWIKA_REPO (LoHuWiKa with check-project, #335)"]
+fn needs_engine_stimulus_field_errors() {
+    let (checker, libraries) = real_engine();
+    let (dir, file) = fan_board();
+    let text = fs::read_to_string(&file).unwrap().replace(
+        "netlist = \"board.cir\"",
+        "netlist = \"board.cir\"\nfoo = 1",
+    );
+    fs::write(&file, &text).unwrap();
+    let mut editor = StimulusEditor::new(Arc::new(checker));
+    editor.load(Some(dir.path()), libraries);
+    let problems = real_problems(&mut editor);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].code, "E1500");
+    assert_eq!(problems[0].key, "foo");
+    editor.edit(Instant::now(), |doc| {
+        doc.set_stimulus(2, "dim", "ramp 0 1 1 0")
+    });
+    let problems = real_problems(&mut editor);
+    let at = editor.problems_at("devices[2].stimulus.dim");
+    assert_eq!(at.len(), 1, "{problems:?}");
+    assert_eq!(at[0].code, "E0269");
+    assert!(!editor.can_save());
+    editor.edit(Instant::now(), |doc| doc.set_param(2, "length", "3 m"));
+    editor.edit(Instant::now(), |doc| {
+        doc.set_stimulus(2, "dim", "sine 0.5 0.5 1k")
+    });
+    let problems = real_problems(&mut editor);
+    assert!(problems.iter().all(|p| !p.blocks_save()), "{problems:?}");
+    assert!(editor.can_save());
+    editor.save().unwrap();
+    let saved = fs::read_to_string(&file).unwrap();
+    assert!(saved.contains("\nfoo = 1\n"));
+    assert!(saved.contains("dim = \"sine 0.5 0.5 1k\""));
+}
+
+// C4, C9 with the real engine: the C4 sweep is accepted, 0 steps is E1534.
+#[test]
+#[ignore = "needs LOHUWIKA_BIN and LOHUWIKA_REPO (LoHuWiKa with check-project, #335)"]
+fn needs_engine_sweep_and_tolerance() {
+    let (checker, libraries) = real_engine();
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["rc.cir", "rc.lohuwika.toml"] {
+        fs::copy(data(&format!("sweep/{name}")), dir.path().join(name)).unwrap();
+    }
+    let mut editor = StimulusEditor::new(Arc::new(checker));
+    editor.load(Some(dir.path()), libraries);
+    editor
+        .try_edit(Instant::now(), |doc| doc.add_sweep(&sweep_r1()))
+        .unwrap();
+    assert_eq!(real_problems(&mut editor), []);
+    let mut zero = sweep_r1();
+    zero.step = "0".to_string();
+    editor.edit(Instant::now(), |doc| doc.set_sweep(0, &zero));
+    let problems = real_problems(&mut editor);
+    let at = editor.problems_at("sweep[0].step");
+    assert_eq!(at.len(), 1, "{problems:?}");
+    assert_eq!(at[0].code, "E1534");
+    assert!(!editor.can_save());
+    // Tolerance instead of the sweep: accepted.
+    editor.edit(Instant::now(), |doc| doc.remove_sweep(0));
+    editor
+        .try_edit(Instant::now(), |doc| {
+            doc.set_tolerance(&Tolerance {
+                runs: "10".to_string(),
+                seed: "1".to_string(),
+                worst_case: false,
+                items: vec![TolItem {
+                    target: TolTarget::Element,
+                    name: "C1".to_string(),
+                    percent: "20".to_string(),
+                    dist: "gauss".to_string(),
+                }],
+            })
+        })
+        .unwrap();
+    assert_eq!(real_problems(&mut editor), []);
+    assert!(editor.can_save());
+}

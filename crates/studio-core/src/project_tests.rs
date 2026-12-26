@@ -69,7 +69,9 @@ pub fn tests_file(project_dir: &Path) -> Result<Option<PathBuf>, Error> {
         .filter(|path| {
             path.file_name().is_some_and(|n| {
                 let n = n.to_string_lossy();
-                n.ends_with(TESTS_FILE_SUFFIX) || n.ends_with(TESTS_FILE_SUFFIX_OLD)
+                // The check copy of the stimulus editor (studio#020) is no project file.
+                !n.starts_with(crate::CHECK_COPY_PREFIX)
+                    && (n.ends_with(TESTS_FILE_SUFFIX) || n.ends_with(TESTS_FILE_SUFFIX_OLD))
             })
         })
         .collect();
