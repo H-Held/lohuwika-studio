@@ -11,7 +11,6 @@ counts.
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#335 (sidecar devices, stimulus, sweep, check) |
 | 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
-| 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | in-progress | easy | dennisclaude1 | dev | none (studio#032 done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 042 | [Cleanup after 005, 022, 032, 037, 038](042-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | ready | easy | - | dev | none |
@@ -32,7 +31,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - **042: cleanup, due after the merge of 022 (2026-12-26). Takes priority over new feature tickets.**
 - 035 done (2026-12-26): `dev` green on Windows again.
 - 043, 044: found by cleanup 042 (2026-12-26), `Needs: none`.
-- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040: 032 done (2026-12-26).
+- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.

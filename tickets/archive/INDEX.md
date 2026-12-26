@@ -35,3 +35,4 @@
 | 022 | Live Monte Carlo and layout view (layout part: 041) | done | 2026-12-26 | dev | [022](022-live-monte-carlo-view/SUMMARY.md) |
 | 039 | Missing tests for waveform panes, test runner and editor details | done | 2026-12-26 | dev | [039](039-missing-panel-tests/SUMMARY.md) |
 | 035 | Windows CI red: report tests expect a path with `/` | done | 2026-12-26 | dev | [035](035-windows-report-path/SUMMARY.md) |
+| 040 | Wall-time redraw test fails in local full runs under load | done | 2026-12-26 | dev | [040](040-wall-time-full-run/SUMMARY.md) |
