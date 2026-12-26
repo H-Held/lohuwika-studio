@@ -33,3 +33,4 @@
 | 005 | Live progress bar with pattern and cache status | done | 2026-12-26 | dev | [005](005-progress-display/SUMMARY.md) |
 | 038 | Check results: click on a time outside the zoomed view shows no cursor | done | 2026-12-26 | dev | [038](038-checks-cursor-out-of-view/SUMMARY.md) |
 | 022 | Live Monte Carlo and layout view (layout part: 041) | done | 2026-12-26 | dev | [022](022-live-monte-carlo-view/SUMMARY.md) |
+| 039 | Missing tests for waveform panes, test runner and editor details | done | 2026-12-26 | dev | [039](039-missing-panel-tests/SUMMARY.md) |
