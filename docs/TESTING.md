@@ -60,6 +60,15 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test project_tests -- --ignored
 ```
 
+`crates/studio-core/tests/threads.rs` has one `#[ignore]` test
+`needs_engine_threads` (studio#006): a run with `--threads 2` gives the same
+bytes as one with `--threads auto`. Needs a LoHuWiKa build with LoHuWiKa#008.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test threads -- --ignored
+```
+
 ## Report with the real LoHuWiKa
 
 `crates/studio-core/tests/report.rs` has one `#[ignore]` test
