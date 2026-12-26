@@ -499,3 +499,87 @@ fn add_stimulus_for_free_drive() {
     settle(&mut s.harness);
     assert!(doc_text(&s.harness).contains("dim = \"steps 0:1 1.5:0.5\", dim2 = \"constant 0\""));
 }
+
+// ----- studio#054 R5: "Add stimulus" pre-filled (cleanup 047 F26) -----
+
+mod missing_054 {
+    use super::*;
+
+    const DIMMER_PROJECT: &str = "format_version = \"1.0\"\n\n\
+        [[devices]]\nname = \"lamp\"\npart = \"test_dimmer\"\nnodes = { a = \"n1\" }\n\
+        stimulus = { dim = \"steps 0:1 1.5:0.5\" }\n\n\
+        [[devices]]\nname = \"full\"\npart = \"test_dimmer\"\nnodes = { a = \"n2\" }\n\
+        stimulus = { dim = \"constant 1\", level = \"constant 2\", mode = \"constant 0\" }\n\n\
+        [[devices]]\nname = \"other\"\npart = \"unknown_part\"\nnodes = { a = \"n3\" }\n";
+
+    /// Project with `libraries/`: part `test_dimmer` with the drives `dim`,
+    /// `level` and `mode`. The panel is opened again, so it finds the library.
+    fn dimmer_setup() -> Setup {
+        let mut s = setup(DIMMER_PROJECT);
+        let own = s.file.parent().unwrap().join("libraries");
+        fs::create_dir_all(&own).unwrap();
+        fs::write(own.join("library.toml"), "").unwrap();
+        fs::write(
+            own.join("dimmer.toml"),
+            "[part]\nid = \"test_dimmer\"\n\n[[pins]]\nname = \"a\"\n\n\
+             [[drives]]\nname = \"dim\"\ndefault = 0\n\n\
+             [[drives]]\nname = \"level\"\ndefault = 0\n\n\
+             [[drives]]\nname = \"mode\"\ndefault = 0\n",
+        )
+        .unwrap();
+        click(&mut s.harness, STIMULI_BUTTON);
+        click(&mut s.harness, STIMULI_BUTTON);
+        assert!(
+            s.harness
+                .state()
+                .stimuli()
+                .editor()
+                .part("test_dimmer")
+                .is_some()
+        );
+        s
+    }
+
+    /// Text of the "drive" field of device `n`.
+    fn drive_field(harness: &Harness<'_, App>, n: usize) -> String {
+        harness
+            .get_all_by_role_and_label(Role::TextInput, "drive")
+            .nth(n)
+            .unwrap()
+            .value()
+            .unwrap_or_default()
+    }
+
+    // R5 positive: the field holds the first drive of the part without a
+    // stimulus (`level`, not `dim`); after "Add stimulus" the next one.
+    #[test]
+    fn add_stimulus_prefilled_with_first_free_drive() {
+        let mut s = dimmer_setup();
+        assert_eq!(drive_field(&s.harness, 0), "level");
+        assert!(!add_stimulus_disabled(&s.harness, 0));
+        s.harness
+            .get_all_by_role_and_label(Role::Button, ADD_STIMULUS)
+            .next()
+            .unwrap()
+            .click();
+        settle(&mut s.harness);
+        assert!(
+            doc_text(&s.harness)
+                .contains("stimulus = { dim = \"steps 0:1 1.5:0.5\", level = \"constant 0\" }")
+        );
+        assert_eq!(drive_field(&s.harness, 0), "mode");
+    }
+
+    // R5 negative: every drive has a stimulus, or the part is unknown: the
+    // field stays empty and "Add stimulus" is disabled; nothing is written.
+    #[test]
+    fn add_stimulus_empty_without_free_drive() {
+        let s = dimmer_setup();
+        for n in [1, 2] {
+            assert_eq!(drive_field(&s.harness, n), "", "device {n}");
+            assert!(add_stimulus_disabled(&s.harness, n), "device {n}");
+        }
+        assert_eq!(doc_text(&s.harness), DIMMER_PROJECT);
+        assert!(save_disabled(&s.harness));
+    }
+}
