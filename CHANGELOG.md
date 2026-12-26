@@ -103,6 +103,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
   test job fails on `skipped: file writable (root?)`
   (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
+- Local full run `scripts/full-test.sh` (studio#040): all tests except
+  `speed_slow` in parallel, then `speed_slow` alone, as in CI;
+  `scripts/check-skips.sh --list` fails on a test without a result line
+  (`missing test in full run: <test>`). See [docs/TESTING.md](docs/TESTING.md). (none)
 - Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
   `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
   `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
@@ -113,6 +117,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   reason (studio#044). No case: `Select a case first`. A running stream: `A
   Monte Carlo stream is running. Stop it first`. A blocked engine: the engine
   message of the version check (studio#007). (Z)
+- Report tests expect the PDF path with the separators of the OS; Windows CI
+  was red (studio#035, TC-035-1). (none)
 - Windows: a message about an included file with a drive letter
   (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
   the case in the netlist editor (studio#036). A location of the case itself
