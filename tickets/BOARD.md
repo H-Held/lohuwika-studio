@@ -13,6 +13,7 @@ counts.
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
+| 045 | [Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN](045-windows-live-test-crash/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -26,7 +27,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- 035 done (2026-12-26): `dev` green on Windows again.
+- **045: `dev` red on Windows since 022 (`tests/live.rs` crash, 2026-12-26). Fix first.** 035 done (report tests), but Windows CI stops at `live.rs`.
 - 043, 044: found by cleanup 042 (2026-12-26), `Needs: none`.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
