@@ -11,8 +11,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use eframe::egui;
-use studio_core::{NO_TESTS, TestEngine, TestRow, TestSession, TestStatus, format_value};
+use studio_core::{NO_TESTS, TestEngine, TestRow, TestSession, TestStatus};
 
+use crate::checks::significant;
 use crate::{PASS_COLOR, WaveformPanel, error_label, short_value};
 
 /// Menu bar button that opens and closes the panel.
@@ -226,9 +227,5 @@ fn cells(ui: &mut egui::Ui, row: &TestRow) {
 
 /// Duration in s with 3 significant digits, e.g. `0.012 s`.
 pub fn duration_text(duration: Duration) -> String {
-    let s = duration.as_secs_f64();
-    format!(
-        "{} s",
-        format_value(format!("{s:.2e}").parse().unwrap_or(s))
-    )
+    format!("{} s", significant(duration.as_secs_f64(), 3))
 }

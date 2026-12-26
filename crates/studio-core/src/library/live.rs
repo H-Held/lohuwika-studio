@@ -160,7 +160,7 @@ impl LiveCheck {
 }
 
 /// Checks a copy of the part in a new temporary folder, then removes it.
-pub fn run_job(checker: &dyn PartChecker, job: &CheckJob) -> Result<CheckReport, Error> {
+fn run_job(checker: &dyn PartChecker, job: &CheckJob) -> Result<CheckReport, Error> {
     let copy_error = |error: std::io::Error| Error::LibcheckFailed {
         reason: format!("cannot make a temporary copy: {error}"),
     };

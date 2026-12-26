@@ -19,7 +19,9 @@ use std::sync::{Arc, Mutex};
 use eframe::egui::{self, TexturesDelta, Vec2, accesskit::Role};
 use egui_kittest::kittest::Queryable as _;
 use egui_kittest::{Harness, TestRenderer};
-use lohuwika_studio::{App, CURSOR_LABELS, NAME_LABEL, SoftwareRenderer, image_bytes, print_error};
+use lohuwika_studio::{
+    App, CURSOR_LABELS, NAME_LABEL, SoftwareRenderer, TITLE, image_bytes, print_error,
+};
 use studio_core::{
     CoreCount, Error, FolderDialog, RunEvent, RunHandle, RunRequest, Runner, write_png,
 };
@@ -293,7 +295,7 @@ fn social_preview(shot: &Picture) -> Result<Picture, String> {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);
                 ui.label(
-                    egui::RichText::new("LoHuWiKa Studio")
+                    egui::RichText::new(TITLE)
                         .size(56.0)
                         .strong()
                         .color(egui::Color32::WHITE),
