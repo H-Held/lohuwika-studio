@@ -4,13 +4,13 @@ Updated: 2026-12-26 00:00 UTC
 
 ## State
 
-Core part done and pushed (`threads` in `studio-project.toml`, runner passes
-`--threads`, `STU050`, `STU051`). GUI slider and GUI tests written, being
-tested. CHANGELOG, `crates/README.md`, `docs/TESTING.md` updated.
+All requirements done. `origin/dev` e219226 merged (conflicts with 007 and
+021 in `lib.rs`, `gui.rs`, `error.rs`, `run.rs`, `TESTING.md`: both sides
+kept). Full run done; pictures regenerated with 8 cores fixed.
 
 ## Next step
 
-GUI tests green, then full run under the machine lock, SUMMARY, archive, merge.
+SUMMARY, archive, merge into `dev`.
 
 ## Decisions and assumptions
 
@@ -48,6 +48,10 @@ GUI tests green, then full run under the machine lock, SUMMARY, archive, merge.
 | Command | Result (summary line) |
 |---|---|
 | `cargo test -p studio-core --release --locked --test threads` | `test result: ok. 11 passed; 0 failed; 1 ignored` |
+| `cargo test -p lohuwika-studio --release --locked --test gui threads::` | `test result: ok. 7 passed; 0 failed` |
+| `cargo test --workspace --release --locked --no-fail-fast` (after merge 2e77c81) | 452 passed, 1 failed, 8 ignored; failed: `speed_slow::waveform_redraw_wall_time` (median 21.2 ms, load 15 on 8 cores) |
+| same test alone, 20 tries in 10 min | failed at load 9 to 16, passed 7 of 7 in a row at load 4.6 to 8.7 |
+| `cargo test --release --locked -p lohuwika-studio --test images` (after new pictures) | `test result: ok. 7 passed; 0 failed` |
 | `LOHUWIKA_BIN=<engine> cargo test -p studio-core --release --locked --test threads --test run -- --ignored` | `needs_engine_threads ... ok`, `needs_engine_equals_cli ... ok` |
 
 ## Test changes
