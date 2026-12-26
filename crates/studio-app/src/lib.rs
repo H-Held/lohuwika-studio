@@ -9,6 +9,7 @@ mod library;
 mod live_panel;
 mod report_panel;
 mod screenshot;
+mod stimuli_panel;
 mod tests_panel;
 mod waveform;
 
@@ -26,7 +27,7 @@ use studio_core::{
 use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
 use studio_core::{
     CaseChecker, CliCaseChecker, CliLiveEngine, CliReportEngine, CliTestEngine, LiveEngine,
-    ReportEngine, TestEngine,
+    ProjectChecker, ReportEngine, TestEngine,
 };
 
 pub use checks::{
@@ -49,6 +50,12 @@ pub use report_panel::{
     SystemOpener,
 };
 pub use screenshot::{SoftwareRenderer, image_bytes};
+pub use stimuli_panel::{
+    ADD_DEVICE, ADD_STIMULUS, ADD_SWEEP, ADD_TOL_ITEM, ADD_TOLERANCE, CANCEL_REMOVE,
+    CONFIRM_REMOVE, NEW_NAME_LABEL, NEW_PART_LABEL, OTHER_PROBLEMS, RELOAD_STIMULI, REMOVE_DEVICE,
+    REMOVE_STIMULUS, REMOVE_SWEEP, REMOVE_TOLERANCE, SAVE_STIMULI, STIMULI_BUTTON, STIMULI_HEADING,
+    StimuliPanel, confirm_remove_text,
+};
 pub use tests_panel::{
     OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
     TestsPanel, duration_text,
@@ -127,6 +134,7 @@ pub struct App {
     waveform: WaveformPanel,
     checks: ChecksPanel,
     tests: TestsPanel,
+    stimuli: StimuliPanel,
     /// Logical cores of this machine for the core slider (studio#006).
     cores: Box<dyn CoreCount>,
     /// Save error of the core setting (`STU014`) and its project folder;
@@ -166,6 +174,7 @@ impl App {
             Compat::CURRENT,
             Arc::new(CliProber::new(settings.lohuwika_path.clone())),
         );
+        let settings_path = settings.lohuwika_path.clone();
         let mut app = Self {
             workspace: Workspace::new(recent_file),
             dialog,
@@ -182,6 +191,7 @@ impl App {
             waveform: WaveformPanel::default(),
             checks: ChecksPanel::default(),
             tests,
+            stimuli: StimuliPanel::new(settings_path.clone()),
             cores: Box::new(SystemCores),
             threads_error: None,
             report,
@@ -290,6 +300,16 @@ impl App {
     }
 
     /// Project tests (studio#019).
+    pub const fn stimuli(&self) -> &StimuliPanel {
+        &self.stimuli
+    }
+
+    /// Checker of the stimulus editor (tests: a fake).
+    pub fn with_project_checker(mut self, checker: Arc<dyn ProjectChecker>) -> Self {
+        self.stimuli.set_checker(checker);
+        self
+    }
+
     pub const fn tests(&self) -> &TestsPanel {
         &self.tests
     }
@@ -384,6 +404,13 @@ impl App {
                     self.tests.toggle(project.as_deref());
                 }
                 if ui
+                    .selectable_label(self.stimuli.is_open(), STIMULI_BUTTON)
+                    .clicked()
+                {
+                    let project = self.project_dir();
+                    self.stimuli.toggle(project.as_deref());
+                }
+                if ui
                     .selectable_label(self.report.is_open(), REPORT_BUTTON)
                     .clicked()
                 {
@@ -425,6 +452,8 @@ impl App {
             .show(ui, self.dialog.as_mut(), project_dir.as_deref());
         self.tests.update(ui.ctx(), project_dir.as_deref());
         self.tests.show(ui, &mut self.waveform);
+        self.stimuli.update(ui.ctx(), project_dir.as_deref());
+        self.stimuli.show(ui);
         if let RunEvent::Finished { result } = self.run.state() {
             let result = result.clone();
             self.waveform.open_after_run(&result);
@@ -813,6 +842,8 @@ impl App {
                     self.library
                         .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.tests.set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.stimuli
+                        .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.report
                         .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.live.set_lohuwika_path(settings.lohuwika_path.clone());

@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
+// Copyright 2026 The LoHuWiKa Authors
+
+//! GUI tests of the panel "Stimuli" (studio#020). The checker is an
+//! in-process fake; `studio-core` tests the file model and the real
+//! `lohuwika check-project` (`tests/stimuli.rs`).
+
+// Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
+#![cfg(test)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use eframe::egui::Vec2;
+use eframe::egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
+use lohuwika_studio::{
+    App, CANCEL_REMOVE, CONFIRM_REMOVE, NAME_LABEL, REMOVE_DEVICE, SAVE_STIMULI, STIMULI_BUTTON,
+    STIMULI_HEADING, confirm_remove_text,
+};
+use studio_core::{
+    CaseChecker, CheckOutcome, Error, FolderDialog, Problem, ProjectChecker, RunEvent, RunHandle,
+    RunRequest, Runner,
+};
+
+struct FakeDialog {
+    answer: Option<PathBuf>,
+}
+
+impl FolderDialog for FakeDialog {
+    fn pick_folder(&mut self, _title: &str) -> Option<PathBuf> {
+        self.answer.clone()
+    }
+}
+
+struct NoRunner;
+
+impl Runner for NoRunner {
+    fn start(&mut self, _request: RunRequest) -> Result<RunHandle, Error> {
+        Err(Error::RunActive)
+    }
+
+    fn stop(&mut self) {}
+
+    fn poll(&mut self) -> RunEvent {
+        RunEvent::Idle
+    }
+}
+
+struct NoCheck;
+
+impl CaseChecker for NoCheck {
+    fn offered(&self) -> bool {
+        false
+    }
+
+    fn check(&self, _case: &Path) -> Result<CheckOutcome, Error> {
+        Ok(CheckOutcome {
+            success: true,
+            stderr: String::new(),
+        })
+    }
+}
+
+/// Answers as `lohuwika check-project` would for the texts of these tests:
+/// a ramp with its end before its start is E0269 at that stimulus.
+struct RampChecker;
+
+impl ProjectChecker for RampChecker {
+    fn check(&self, file: &Path, _libraries: &[PathBuf]) -> Result<Vec<Problem>, Error> {
+        let text = fs::read_to_string(file).unwrap();
+        Ok(if text.contains("dim = \"ramp 0 1 1 0\"") {
+            vec![Problem {
+                code: "E0269".to_string(),
+                message: "ramp: t_end <= t_start".to_string(),
+                line: 23,
+                key: "devices[2].stimulus.dim".to_string(),
+            }]
+        } else {
+            Vec::new()
+        })
+    }
+}
+
+const PROJECT_FILE: &str = "fan-board.lohuwika.toml";
+
+fn example() -> String {
+    fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../studio-core/tests/data/stimuli")
+            .join(PROJECT_FILE),
+    )
+    .unwrap()
+}
+
+struct Setup {
+    _parent: tempfile::TempDir,
+    harness: Harness<'static, App>,
+    file: PathBuf,
+}
+
+/// Project "Stim" with `text` as its project file; panel "Stimuli" open.
+fn setup(text: &str) -> Setup {
+    let parent = tempfile::tempdir().unwrap();
+    let app = App::new(
+        Box::new(FakeDialog {
+            answer: Some(parent.path().to_path_buf()),
+        }),
+        None,
+        None,
+        Box::new(NoRunner),
+    )
+    .with_case_checker(Arc::new(NoCheck))
+    .with_project_checker(Arc::new(RampChecker));
+    let mut harness = Harness::new_ui_state(|ui, app: &mut App| app.show(ui), app);
+    harness.set_size(Vec2::new(1600.0, 1400.0));
+    harness.run();
+    click(&mut harness, "New project");
+    let field = harness.get_by_role_and_label(Role::TextInput, NAME_LABEL);
+    field.focus();
+    field.type_text("Stim");
+    harness.run();
+    click(&mut harness, "Create");
+    let file = parent.path().join("Stim").join(PROJECT_FILE);
+    fs::write(&file, text).unwrap();
+    click(&mut harness, STIMULI_BUTTON);
+    settle(&mut harness);
+    Setup {
+        _parent: parent,
+        harness,
+        file,
+    }
+}
+
+fn click(harness: &mut Harness<'_, App>, label: &str) {
+    harness.get_by_role_and_label(Role::Button, label).click();
+    settle(harness);
+}
+
+/// Steps frames until no check runs, at most 10 s.
+fn settle(harness: &mut Harness<'_, App>) {
+    let start = Instant::now();
+    harness.run();
+    while harness.state().stimuli().editor().is_checking() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "check did not end"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+        harness.step();
+    }
+    harness.run();
+}
+
+fn save_disabled(harness: &Harness<'_, App>) -> bool {
+    harness
+        .get_by_role_and_label(Role::Button, SAVE_STIMULI)
+        .accesskit_node()
+        .is_disabled()
+}
+
+// C1 (R1): the panel lists every device of the example sidecar.
+#[test]
+fn panel_lists_all_devices() {
+    let s = setup(&example());
+    s.harness.get_by_label(STIMULI_HEADING);
+    for title in [
+        "battery (generic_battery_li_lfp)",
+        "fan (generic_fan_4pin)",
+        "strip (generic_led_strip)",
+    ] {
+        s.harness.get_by_label(title);
+    }
+    assert_eq!(
+        s.harness
+            .get_all_by_role_and_label(Role::Button, REMOVE_DEVICE)
+            .count(),
+        3
+    );
+    // Nothing changed: nothing to save.
+    assert!(save_disabled(&s.harness));
+    s.harness.get_by_label("save: no changes");
+}
+
+// C8 (R1): Remove, then Cancel: the device stays, the file is unchanged.
+#[test]
+fn cancelled_removal_keeps_device_and_file() {
+    let text = example();
+    let mut s = setup(&text);
+    s.harness
+        .get_all_by_role_and_label(Role::Button, REMOVE_DEVICE)
+        .nth(1)
+        .unwrap()
+        .click();
+    settle(&mut s.harness);
+    s.harness.get_by_label(&confirm_remove_text("fan"));
+    click(&mut s.harness, CANCEL_REMOVE);
+    assert!(
+        s.harness
+            .query_by_label(&confirm_remove_text("fan"))
+            .is_none()
+    );
+    s.harness.get_by_label("fan (generic_fan_4pin)");
+    assert_eq!(fs::read_to_string(&s.file).unwrap(), text);
+    assert!(save_disabled(&s.harness));
+    // Confirmed: gone from the list; the file changes only on Save.
+    s.harness
+        .get_all_by_role_and_label(Role::Button, REMOVE_DEVICE)
+        .nth(1)
+        .unwrap()
+        .click();
+    settle(&mut s.harness);
+    click(&mut s.harness, CONFIRM_REMOVE);
+    assert!(s.harness.query_by_label("fan (generic_fan_4pin)").is_none());
+    assert_eq!(fs::read_to_string(&s.file).unwrap(), text);
+    assert!(!save_disabled(&s.harness));
+    click(&mut s.harness, SAVE_STIMULI);
+    let saved = fs::read_to_string(&s.file).unwrap();
+    assert!(!saved.contains("generic_fan_4pin"));
+    assert!(saved.contains("generic_led_strip"));
+}
+
+// C3 (R2): a ramp end before its start gets the validator's field error at
+// the stimulus, and Save is disabled; fixed, Save works.
+#[test]
+fn field_error_shown_and_save_disabled() {
+    let text = example().replace("\"steps 0:1 1.5:0.5\"", "\"ramp 0 1 1 2\"");
+    let mut s = setup(&text);
+    let field = s
+        .harness
+        .get_by_role_and_label(Role::TextInput, "end time (s)");
+    field.focus();
+    field.set_text_value_accesskit("0");
+    settle(&mut s.harness);
+    s.harness.get_by_label("E0269: ramp: t_end <= t_start");
+    s.harness.get_by_label("save: 1 field error");
+    assert!(save_disabled(&s.harness));
+    s.harness
+        .get_by_label("No preview: the end time must be after the start time");
+    assert_eq!(fs::read_to_string(&s.file).unwrap(), text);
+    let field = s
+        .harness
+        .get_by_role_and_label(Role::TextInput, "end time (s)");
+    field.focus();
+    field.set_text_value_accesskit("3");
+    settle(&mut s.harness);
+    assert!(
+        s.harness
+            .query_by_label("E0269: ramp: t_end <= t_start")
+            .is_none()
+    );
+    assert!(!save_disabled(&s.harness));
+    click(&mut s.harness, SAVE_STIMULI);
+    assert_eq!(
+        fs::read_to_string(&s.file).unwrap(),
+        text.replace("\"ramp 0 1 1 2\"", "\"ramp 0 1 1 3\"")
+    );
+}
+
+// C2 (R2): the sine preview shows its range, 1 V peak over 3 periods of 1 kHz.
+#[test]
+fn sine_preview_range() {
+    let text = example().replace("\"steps 0:1 1.5:0.5\"", "\"sine 0 1 1k\"");
+    let s = setup(&text);
+    s.harness.get_by_label("-1 .. 1 | 0 .. 0.003 s");
+}
+
+// C7: a sidecar with a syntax error shows STU200; the editor is read-only.
+#[test]
+fn syntax_error_is_read_only() {
+    let text = "format_version = \"1.0\"\n[[devices]\nname = \"x\"\n";
+    let s = setup(text);
+    let file = s.file.display().to_string();
+    s.harness.get_by_label(&format!(
+        "error STU200: cannot read '{file}': 2:11: unclosed array table, expected `]`"
+    ));
+    assert!(
+        s.harness
+            .query_by_role_and_label(Role::Button, REMOVE_DEVICE)
+            .is_none()
+    );
+    assert!(save_disabled(&s.harness));
+    s.harness.get_by_label("save: read-only");
+    assert_eq!(fs::read_to_string(&s.file).unwrap(), text);
+}
