@@ -5,6 +5,7 @@
 
 mod checks;
 mod editor;
+mod firmware;
 mod library;
 mod screenshot;
 mod tests_panel;
@@ -19,7 +20,7 @@ use eframe::egui;
 use studio_core::{
     Action, CliProber, Compat, CompatCheck, CompatState, Error, FileChooser, FolderDialog,
     IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
-    Settings, Status, Workspace, about_lines, cases, results,
+    Settings, Status, Workspace, about_lines, cases, emu_program, read_case_firmware, results,
 };
 use studio_core::{CaseChecker, CliCaseChecker, CliTestEngine, TestEngine};
 
@@ -33,6 +34,10 @@ pub use editor::{
     token_color, tokens,
 };
 
+pub use firmware::{
+    FIRMWARE_CHECKBOX, FIRMWARE_FILE_LABEL, FIRMWARE_HEADING, FirmwarePanel, PINS_LABEL,
+    RELOAD_TARGETS, SAVE_FIRMWARE, TARGET_LABEL, case_name,
+};
 pub use screenshot::{SoftwareRenderer, image_bytes};
 pub use tests_panel::{
     OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
@@ -112,6 +117,7 @@ pub struct App {
     waveform: WaveformPanel,
     checks: ChecksPanel,
     tests: TestsPanel,
+    firmware: FirmwarePanel,
     compat: CompatCheck,
     engine: Status,
     emu: Status,
@@ -156,6 +162,7 @@ impl App {
             waveform: WaveformPanel::default(),
             checks: ChecksPanel::default(),
             tests,
+            firmware: FirmwarePanel::new(emu_program()),
             compat,
             engine: Status::not_found(Program::Engine),
             emu: Status::not_found(Program::Emu),
@@ -198,6 +205,19 @@ impl App {
     /// lohuwika-emu state of the last check (studio#007).
     pub const fn emu_status(&self) -> &Status {
         &self.emu
+    }
+
+    /// lohuwika-emu for the target list of the firmware setting (tests: a
+    /// fake). Default: `LOHUWIKA_EMU_BIN`, then `PATH`.
+    #[must_use]
+    pub fn with_emu_program(mut self, emu: Option<PathBuf>) -> Self {
+        self.firmware.set_emu(emu);
+        self
+    }
+
+    /// Firmware setting of the selected case (studio#009).
+    pub const fn firmware(&self) -> &FirmwarePanel {
+        &self.firmware
     }
 
     /// Replaces the file dialog of the import buttons (tests: a fixed list).
@@ -351,6 +371,11 @@ impl App {
             let report = self.run.report();
             self.checks
                 .after_run(&result, report.as_deref(), self.run.case());
+        }
+        // Firmware stopped (studio#009): the samples up to the stop.
+        if let RunEvent::Partial { result, .. } = self.run.state() {
+            let result = result.clone();
+            self.waveform.open_after_run(&result);
         }
         self.checks.follow(self.waveform.file());
         self.checks.show(ui, &mut self.waveform);
@@ -559,6 +584,11 @@ impl App {
         {
             self.case = Some(case);
         }
+        match &self.case {
+            Some(case) => self.firmware.select(dir, case),
+            None => self.firmware.clear(),
+        }
+        self.firmware.show(ui);
         let running = self.run.is_running();
         ui.horizontal(|ui| {
             // Incompatible or unreadable engine: no run (R4, R6).
@@ -566,8 +596,13 @@ impl App {
             if ui.add_enabled(can_run, egui::Button::new("Run")).clicked()
                 && let Some(case) = self.case.clone()
                 && self.editor.save_for_run(&case)
+                && let Some(firmware) = self.firmware_for_run(dir, &case)
             {
+                self.run.set_firmware(firmware);
                 self.run.run(&case, &results_dir);
+                if let Some(status) = self.run.emu_status() {
+                    self.emu = status.clone();
+                }
                 if let Some(status) = self.run.engine_status() {
                     self.engine = status.clone();
                     self.compat_dialog |= self.engine.state == CompatState::Incompatible;
@@ -604,6 +639,28 @@ impl App {
             let open = self.waveform.file() == Some(result.as_path());
             if ui.selectable_label(open, file_name(&result)).clicked() {
                 self.waveform.open(&result);
+            }
+        }
+    }
+
+    /// Saves the firmware fields and reads them back for the run (studio#009).
+    /// `None`: the setting is wrong; the error is shown, no run.
+    fn firmware_for_run(
+        &mut self,
+        dir: &Path,
+        case: &Path,
+    ) -> Option<Option<studio_core::CaseFirmware>> {
+        self.firmware.save();
+        if let Some(error) = self.firmware.error() {
+            print_error(&error_line(error));
+            return None;
+        }
+        match read_case_firmware(dir, &case_name(case)) {
+            Ok(firmware) => Some(firmware.map(|firmware| firmware.resolved(dir))),
+            Err(error) => {
+                print_error(&error_line(&error));
+                self.firmware.set_error(error);
+                None
             }
         }
     }
@@ -755,7 +812,8 @@ impl eframe::App for App {
 }
 
 /// State line of the run: `Idle`, `Running: <case>`, `Finished: <result>`,
-/// `Stopped` or `Failed: error STU031: ...`.
+/// `Stopped`, `Failed: error STU031: ...` or `Partial: <result> (error
+/// STU083: ...)`.
 pub fn state_line(run: &RunControl) -> String {
     match run.state() {
         RunEvent::Idle => "Idle".to_string(),
@@ -763,6 +821,9 @@ pub fn state_line(run: &RunControl) -> String {
         RunEvent::Finished { result } => format!("Finished: {}", file_name(result)),
         RunEvent::Stopped => "Stopped".to_string(),
         RunEvent::Failed { error } => format!("Failed: {}", error_line(error)),
+        RunEvent::Partial { result, error } => {
+            format!("Partial: {} ({})", file_name(result), error_line(error))
+        }
     }
 }
 

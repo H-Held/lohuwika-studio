@@ -11,8 +11,14 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread::JoinHandle;
+use std::time::Instant;
 
+use crate::cosim::{
+    CaseFirmware, EMU_END_GRACE, EmuProcess, Listen, cosim_path, cosim_toml, events_path,
+    firmware_stop_line,
+};
 use crate::library::exe_name;
+use crate::probe::find_emu;
 use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
 use crate::{CompatCheck, Error, Status};
@@ -81,6 +87,12 @@ pub enum RunEvent {
     Failed {
         error: Error,
     },
+    /// The firmware simulation stopped during the run (studio#009, `STU083`):
+    /// `result` holds the samples up to the stop.
+    Partial {
+        result: PathBuf,
+        error: Error,
+    },
 }
 
 /// Starts, stops and watches one run at a time. Never blocks the caller.
@@ -100,6 +112,13 @@ pub trait Runner {
     /// Check report of the last finished run, if the runner asks for one
     /// (studio#014). `None` before, and after `Stopped` or `Failed`.
     fn report(&self) -> Option<PathBuf> {
+        None
+    }
+    /// Firmware of the next runs (studio#009); `None`: circuit only (R4).
+    fn set_firmware(&mut self, _firmware: Option<CaseFirmware>) {}
+    /// Pin events file of the last firmware run with a result (`Finished`
+    /// or `Partial`), for studio#010. `None` otherwise.
+    fn events(&self) -> Option<PathBuf> {
         None
     }
 }
@@ -185,6 +204,25 @@ struct Active {
     result: PathBuf,
     stderr: Option<JoinHandle<String>>,
     stopping: bool,
+    /// Firmware run: the emu process (studio#009).
+    emu: Option<EmuProcess>,
+}
+
+/// Firmware run before the engine starts: the emu is starting.
+struct Starting {
+    emu: EmuProcess,
+    engine: PathBuf,
+    case: PathBuf,
+    result: PathBuf,
+    firmware: CaseFirmware,
+    stopping: bool,
+}
+
+/// Firmware run after the engine ended: the emu has [`EMU_END_GRACE`] to end.
+struct Ending {
+    emu: EmuProcess,
+    deadline: Instant,
+    event: RunEvent,
 }
 
 /// [`Runner`] that starts the `lohuwika` program.
@@ -196,6 +234,11 @@ pub struct CliRunner {
     last: RunEvent,
     last_stderr: String,
     last_report: Option<PathBuf>,
+    emu_env: Option<OsString>,
+    firmware: Option<CaseFirmware>,
+    starting: Option<Starting>,
+    ending: Option<Ending>,
+    last_events: Option<PathBuf>,
 }
 
 impl CliRunner {
@@ -203,6 +246,14 @@ impl CliRunner {
     /// are read now.
     pub fn new(setting: Option<PathBuf>) -> Self {
         Self::with_lookup(setting, engine_env(), std::env::var_os("PATH"))
+            .with_emu(std::env::var_os(crate::EMU_ENV))
+    }
+
+    /// Value of `LOHUWIKA_EMU_BIN` (studio#009); `None`: `PATH` only.
+    #[must_use]
+    pub fn with_emu(mut self, emu: Option<OsString>) -> Self {
+        self.emu_env = emu;
+        self
     }
 
     /// As [`Self::new`] with given values of `LOHUWIKA_BIN` and `PATH`.
@@ -219,6 +270,11 @@ impl CliRunner {
             last: RunEvent::Idle,
             last_stderr: String::new(),
             last_report: None,
+            emu_env: None,
+            firmware: None,
+            starting: None,
+            ending: None,
+            last_events: None,
         }
     }
 
@@ -244,46 +300,50 @@ impl Runner for CliRunner {
         if !request.case.is_file() {
             return Err(Error::CaseNotFound { path: request.case });
         }
+        if self.starting.is_some() || self.ending.is_some() {
+            return Err(Error::RunActive);
+        }
         let engine = self.engine()?;
-        let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
-        let spawned = Command::new(&engine)
-            .arg("run")
-            .arg("-o")
-            .arg(&result)
-            .args(["--report", "json"])
-            .arg(report_path(&result))
-            .arg(&request.case)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn();
-        let mut child = match spawned {
-            Ok(child) => child,
-            Err(error) => {
-                let _ = fs::remove_file(&result);
-                return Err(Error::CannotStartEngine {
-                    path: engine,
-                    reason: error.to_string(),
-                });
+        if let Some(firmware) = self.firmware.clone() {
+            // R2: the engine starts once the emu listens (`poll`).
+            let emu = find_emu(self.emu_env.as_deref(), self.path_var.as_deref())
+                .ok_or(Error::EmuNotFound)?;
+            let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
+            let process = match EmuProcess::spawn(&emu, &firmware.target, &firmware.file) {
+                Ok(process) => process,
+                Err(error) => {
+                    let _ = fs::remove_file(&result);
+                    return Err(error);
+                }
+            };
+            self.starting = Some(Starting {
+                emu: process,
+                engine,
+                case: request.case.clone(),
+                result: result.clone(),
+                firmware,
+                stopping: false,
+            });
+        } else {
+            let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
+            match spawn_engine(&engine, &result, &request.case, &[]) {
+                Ok(active) => self.active = Some(active),
+                Err(error) => {
+                    let _ = fs::remove_file(&result);
+                    return Err(error);
+                }
             }
-        };
-        // Read standard error on its own thread: a full pipe would stop the engine.
-        let stderr = child.stderr.take().map(|mut pipe| {
-            std::thread::spawn(move || {
-                let mut bytes = Vec::new();
-                let _ = pipe.read_to_end(&mut bytes);
-                String::from_utf8_lossy(&bytes).into_owned()
-            })
-        });
-        self.active = Some(Active {
-            child,
-            result: result.clone(),
-            stderr,
-            stopping: false,
-        });
+        }
+        let result = self
+            .active
+            .as_ref()
+            .map(|active| active.result.clone())
+            .or_else(|| self.starting.as_ref().map(|s| s.result.clone()))
+            .unwrap_or_default();
         self.last = RunEvent::Running;
         self.last_stderr.clear();
         self.last_report = None;
+        self.last_events = None;
         Ok(RunHandle {
             case: request.case,
             result,
@@ -295,9 +355,21 @@ impl Runner for CliRunner {
             && !active.stopping
         {
             // Ends the process at once (also a hanging one); the next `poll` sees it gone.
+            // The emu loses its connection and ends; `poll` kills it after 2 s.
             let _ = active.child.kill();
             active.stopping = true;
         }
+        if let Some(starting) = self.starting.as_mut() {
+            starting.stopping = true;
+        }
+    }
+
+    fn set_firmware(&mut self, firmware: Option<CaseFirmware>) {
+        self.firmware = firmware;
+    }
+
+    fn events(&self) -> Option<PathBuf> {
+        self.last_events.clone()
     }
 
     fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
@@ -313,6 +385,20 @@ impl Runner for CliRunner {
     }
 
     fn poll(&mut self) -> RunEvent {
+        if let Some(event) = self.poll_starting() {
+            return event;
+        }
+        if let Some(ending) = self.ending.as_mut() {
+            if !ending.emu.exited() && Instant::now() < ending.deadline {
+                return RunEvent::Running;
+            }
+            // R3: what is left after 2 s is killed.
+            ending.emu.kill();
+            if let Some(ending) = self.ending.take() {
+                self.last = ending.event;
+            }
+            return self.last.clone();
+        }
         let Some(active) = self.active.as_mut() else {
             return self.last.clone();
         };
@@ -330,29 +416,163 @@ impl Runner for CliRunner {
             .unwrap_or_default();
         self.last_stderr.clone_from(&stderr);
         let report = report_path(&active.result);
+        let firmware = active.emu.is_some();
         // Exit 3: run ok, a check failed; the report says which (R4).
         let finished = status
             .is_some_and(|status| status.success() || status.code() == Some(EXIT_CHECKS_FAILED));
-        self.last = if active.stopping {
-            let _ = fs::remove_file(&active.result);
-            let _ = fs::remove_file(&report);
+        let remove_all = |result: &Path| {
+            let _ = fs::remove_file(result);
+            let _ = fs::remove_file(report_path(result));
+            if firmware {
+                let _ = fs::remove_file(cosim_path(result));
+                let _ = fs::remove_file(events_path(result));
+            }
+        };
+        let event = if active.stopping {
+            remove_all(&active.result);
             RunEvent::Stopped
         } else if finished {
             self.last_report = Some(report);
+            if firmware {
+                self.last_events = Some(events_path(&active.result));
+            }
             RunEvent::Finished {
                 result: active.result,
             }
-        } else {
-            let _ = fs::remove_file(&active.result);
+        } else if let Some(line) = firmware_stop_line(&stderr).filter(|_| firmware) {
+            // The CSV holds the samples up to the stop (LoHuWiKa cosim.md).
             let _ = fs::remove_file(&report);
+            self.last_events = Some(events_path(&active.result));
+            RunEvent::Partial {
+                result: active.result,
+                error: Error::FirmwareStopped { line },
+            }
+        } else {
+            remove_all(&active.result);
             RunEvent::Failed {
                 error: Error::RunFailed {
                     line: first_line(&stderr),
                 },
             }
         };
-        self.last.clone()
+        match active.emu {
+            Some(emu) => {
+                self.ending = Some(Ending {
+                    emu,
+                    deadline: Instant::now() + EMU_END_GRACE,
+                    event,
+                });
+                self.poll()
+            }
+            None => {
+                self.last = event;
+                self.last.clone()
+            }
+        }
     }
+}
+
+impl CliRunner {
+    /// Firmware run while the emu starts: `None` when there is none.
+    fn poll_starting(&mut self) -> Option<RunEvent> {
+        let starting = self.starting.as_mut()?;
+        let listen = if starting.stopping {
+            None
+        } else {
+            match starting.emu.poll_listen() {
+                Listen::Waiting => return Some(RunEvent::Running),
+                Listen::Ready(address) => Some(Ok(address)),
+                Listen::Failed(error) => Some(Err(error)),
+            }
+        };
+        let mut starting = self.starting.take()?;
+        let event = match listen {
+            None => RunEvent::Stopped,
+            Some(Ok(address)) => match start_cosim(&starting, &address) {
+                Ok(mut active) => {
+                    active.emu = Some(starting.emu);
+                    self.active = Some(active);
+                    return Some(RunEvent::Running);
+                }
+                Err(error) => RunEvent::Failed { error },
+            },
+            Some(Err(error)) => RunEvent::Failed { error },
+        };
+        starting.emu.kill();
+        let _ = fs::remove_file(&starting.result);
+        let _ = fs::remove_file(cosim_path(&starting.result));
+        self.last = event;
+        Some(self.last.clone())
+    }
+}
+
+/// Writes the cosim file next to the result and starts
+/// `lohuwika run --cosim <file> --events <file>` (R2).
+fn start_cosim(starting: &Starting, address: &str) -> Result<Active, Error> {
+    let pins = match &starting.firmware.pins {
+        Some(path) => Some((
+            path.as_path(),
+            fs::read_to_string(path).map_err(|error| Error::PinMapUnreadable {
+                path: path.clone(),
+                reason: error.to_string(),
+            })?,
+        )),
+        None => None,
+    };
+    let text = cosim_toml(
+        pins.as_ref().map(|(path, text)| (*path, text.as_str())),
+        address,
+        &starting.firmware.target,
+    )?;
+    let cosim = cosim_path(&starting.result);
+    fs::write(&cosim, text).map_err(|error| Error::cannot_write(&cosim, &error))?;
+    let extra = [
+        OsString::from("--cosim"),
+        cosim.into_os_string(),
+        OsString::from("--events"),
+        events_path(&starting.result).into_os_string(),
+    ];
+    spawn_engine(&starting.engine, &starting.result, &starting.case, &extra)
+}
+
+/// Starts `lohuwika run -o <result> --report json <report> [extra] <case>`.
+fn spawn_engine(
+    engine: &Path,
+    result: &Path,
+    case: &Path,
+    extra: &[OsString],
+) -> Result<Active, Error> {
+    let spawned = Command::new(engine)
+        .arg("run")
+        .arg("-o")
+        .arg(result)
+        .args(["--report", "json"])
+        .arg(report_path(result))
+        .args(extra)
+        .arg(case)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn();
+    let mut child = spawned.map_err(|error| Error::CannotStartEngine {
+        path: engine.to_path_buf(),
+        reason: error.to_string(),
+    })?;
+    // Read standard error on its own thread: a full pipe would stop the engine.
+    let stderr = child.stderr.take().map(|mut pipe| {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = pipe.read_to_end(&mut bytes);
+            String::from_utf8_lossy(&bytes).into_owned()
+        })
+    });
+    Ok(Active {
+        child,
+        result: result.to_path_buf(),
+        stderr,
+        stopping: false,
+        emu: None,
+    })
 }
 
 impl Drop for CliRunner {
@@ -363,7 +583,16 @@ impl Drop for CliRunner {
             let _ = active.child.wait();
             let _ = fs::remove_file(&active.result);
             let _ = fs::remove_file(report_path(&active.result));
+            if active.emu.is_some() {
+                let _ = fs::remove_file(cosim_path(&active.result));
+                let _ = fs::remove_file(events_path(&active.result));
+            }
         }
+        if let Some(starting) = self.starting.take() {
+            let _ = fs::remove_file(&starting.result);
+        }
+        // Dropping `EmuProcess` kills the emu and its children.
+        self.ending = None;
     }
 }
 
@@ -378,6 +607,9 @@ pub struct RunControl {
     /// Engine check before each run (studio#007 R3); `None`: no check.
     check: Option<CompatCheck>,
     engine_status: Option<Status>,
+    /// Firmware of the next run (studio#009).
+    firmware: Option<CaseFirmware>,
+    emu_status: Option<Status>,
 }
 
 impl RunControl {
@@ -390,7 +622,26 @@ impl RunControl {
             error: None,
             check: None,
             engine_status: None,
+            firmware: None,
+            emu_status: None,
         }
+    }
+
+    /// Firmware of the next runs (studio#009, R1); `None`: circuit only (R4).
+    /// Paths must be absolute or relative to the working folder.
+    pub fn set_firmware(&mut self, firmware: Option<CaseFirmware>) {
+        self.firmware.clone_from(&firmware);
+        self.runner.set_firmware(firmware);
+    }
+
+    /// lohuwika-emu state of the check before the last firmware run.
+    pub const fn emu_status(&self) -> Option<&Status> {
+        self.emu_status.as_ref()
+    }
+
+    /// Pin events file of the last firmware run with a result (studio#010).
+    pub fn events(&self) -> Option<PathBuf> {
+        self.runner.events()
     }
 
     /// Checks the engine version before each run; an `Incompatible` or
@@ -427,6 +678,15 @@ impl RunControl {
             self.engine_status = Some(status);
             if blocked {
                 return;
+            }
+            // studio#007 R3: check before each emu connection.
+            if self.firmware.is_some() {
+                let (status, error) = check.emu_connect();
+                self.emu_status = Some(status);
+                if error.is_some() {
+                    self.error = error;
+                    return;
+                }
             }
         }
         match self.runner.start(RunRequest {

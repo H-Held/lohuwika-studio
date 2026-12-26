@@ -178,6 +178,37 @@ pub enum Error {
         reason: Option<String>,
         first_line: String,
     },
+    // Firmware co-simulation (studio#009): STU080 to STU087.
+    EmuNotFound,
+    EmuProtocol {
+        /// Found version, e.g. `0.0.0`.
+        version: String,
+        /// Found protocol range as shown: `<min>` or `<min>..<max>`.
+        protocol: String,
+        /// Supported protocol as shown.
+        supported: String,
+    },
+    EmuNoListen {
+        line: String,
+    },
+    FirmwareStopped {
+        line: String,
+    },
+    TargetsUnreadable {
+        line: String,
+    },
+    InvalidFirmwareSetting {
+        case: String,
+        reason: String,
+    },
+    CannotStartEmu {
+        path: PathBuf,
+        reason: String,
+    },
+    PinMapUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
 }
 
 impl Error {
@@ -236,6 +267,14 @@ impl Error {
             Self::EmuIncompatible { .. } => "STU061",
             Self::ProgramNotFound { .. } => "STU062",
             Self::VersionUnreadable { .. } => "STU063",
+            Self::EmuNotFound => "STU080",
+            Self::EmuProtocol { .. } => "STU081",
+            Self::EmuNoListen { .. } => "STU082",
+            Self::FirmwareStopped { .. } => "STU083",
+            Self::TargetsUnreadable { .. } => "STU084",
+            Self::InvalidFirmwareSetting { .. } => "STU085",
+            Self::CannotStartEmu { .. } => "STU086",
+            Self::PinMapUnreadable { .. } => "STU087",
         }
     }
 }
@@ -448,6 +487,32 @@ impl fmt::Display for Error {
                     None => write!(f, "{program} gave no readable version: {ended}.")?,
                 }
                 write!(f, " First output line: \"{first_line}\".")
+            }
+            Self::EmuNotFound => f.write_str(
+                "lohuwika-emu not found. Firmware simulation is not available; circuit simulation still works.",
+            ),
+            Self::EmuProtocol {
+                version,
+                protocol,
+                supported,
+            } => write!(
+                f,
+                "lohuwika-emu {version} uses protocol {protocol}; this Studio needs {supported}.x."
+            ),
+            Self::EmuNoListen { line } => {
+                write!(f, "lohuwika-emu did not start within 5 s: {line}")
+            }
+            Self::FirmwareStopped { line } => write!(f, "firmware simulation stopped: {line}"),
+            Self::TargetsUnreadable { line } => write!(f, "cannot read targets: {line}"),
+            Self::InvalidFirmwareSetting { case, reason } => write!(
+                f,
+                "invalid firmware setting of case '{case}' in studio-project.toml: {reason}"
+            ),
+            Self::CannotStartEmu { path, reason } => {
+                write!(f, "cannot start lohuwika-emu '{}': {reason}", path.display())
+            }
+            Self::PinMapUnreadable { path, reason } => {
+                write!(f, "cannot read pin map '{}': {reason}", path.display())
             }
         }
     }

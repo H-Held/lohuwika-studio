@@ -36,11 +36,22 @@
 //! LoHuWiKa#020 (API 0.1), or runs the script `fake-version.txt` next to the
 //! program; see `src/fake_version.rs`.
 //!
+//! Also (studio#009): `run ... --cosim <toml> --events <file> <case>`
+//! stands in for a co-simulation (LoHuWiKa `docs/api/cosim.md`): reads
+//! `address` (`tcp:<host>:<port>`), `name` and `timeout_ms` of the first
+//! `[[endpoint]]`, connects (else E1020, no CSV), sends `advance 1` to
+//! `advance 10` as text lines, 20 ms apart, writes one CSV row and one
+//! event line per answer `ok <k>`, then `bye`. No answer within
+//! `timeout_ms`: E1022; connection closed: E1023; both with the CSV up to
+//! the stop and `# stopped at <t> s`, exit 1. Top-level `fake_args_log =
+//! "<file>"` in the cosim file: the arguments are appended, tab separated.
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
 use std::fs;
-use std::io::Write as _;
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::net::TcpStream;
 use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
@@ -75,6 +86,9 @@ fn main() -> ExitCode {
         );
         return ExitCode::from(2);
     };
+    if let Some(cosim) = value("--cosim", 0) {
+        return cosim_run(&args, cosim, value("--events", 0), result);
+    }
     let command = fs::read_to_string(case).unwrap_or_default();
     let words: Vec<&str> = command
         .lines()
@@ -333,4 +347,100 @@ fn test(args: &[String]) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// Fake co-simulation run (studio#009).
+fn cosim_run(args: &[String], cosim: &str, events: Option<&String>, result: &str) -> ExitCode {
+    let table: toml::Table = fs::read_to_string(cosim)
+        .unwrap_or_default()
+        .parse()
+        .unwrap_or_default();
+    if let Some(log) = table.get("fake_args_log").and_then(toml::Value::as_str)
+        && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
+    {
+        let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    let endpoint = table
+        .get("endpoint")
+        .and_then(toml::Value::as_array)
+        .and_then(|list| list.first())
+        .cloned()
+        .unwrap_or_else(|| toml::Value::Table(toml::Table::new()));
+    let text = |key: &str| {
+        endpoint
+            .get(key)
+            .and_then(toml::Value::as_str)
+            .unwrap_or("")
+    };
+    let name = text("name").to_string();
+    let address = text("address").to_string();
+    let timeout = endpoint
+        .get("timeout_ms")
+        .and_then(toml::Value::as_integer)
+        .and_then(|ms| u64::try_from(ms).ok())
+        .unwrap_or(10_000);
+    let error = |line: String| {
+        let _ = writeln!(std::io::stderr(), "lohuwika: error {line}");
+        ExitCode::from(1)
+    };
+    let connected = address
+        .strip_prefix("tcp:")
+        .ok_or_else(|| "not a tcp address".to_string())
+        .and_then(|host| TcpStream::connect(host).map_err(|e| e.to_string()));
+    let stream = match connected {
+        Ok(stream) => stream,
+        Err(reason) => {
+            return error(format!(
+                "E1020: endpoint {name}: cannot connect to {address}: {reason}"
+            ));
+        }
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(timeout)));
+    let Ok(mut writer) = stream.try_clone() else {
+        return ExitCode::from(1);
+    };
+    let mut reader = BufReader::new(stream);
+    let mut csv = String::from("time,v(a)\n");
+    let mut lines = String::new();
+    for k in 1..=10_u32 {
+        sleep(Duration::from_millis(20));
+        let t = f64::from(k) * 1e-4;
+        let sent = writeln!(writer, "advance {k}").is_ok();
+        let mut answer = String::new();
+        let read = reader.read_line(&mut answer);
+        let stop = match read {
+            Ok(n) if n > 0 && sent && answer.trim() == format!("ok {k}") => None,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                let _ = writeln!(writer, "bye P0006");
+                Some(format!(
+                    "E1022: endpoint {name}: no reply within {timeout} ms"
+                ))
+            }
+            _ => Some(format!("E1023: endpoint {name} stopped: done")),
+        };
+        if let Some(line) = stop {
+            let _ = writeln!(csv, "# stopped at {:e} s", f64::from(k - 1) * 1e-4);
+            let _ = fs::write(result, &csv);
+            if let Some(events) = events {
+                let _ = fs::write(events, &lines);
+            }
+            return error(line);
+        }
+        let _ = writeln!(csv, "{t:e},{}", k % 2);
+        let _ = writeln!(
+            lines,
+            "{{\"endpoint\":\"{name}\",\"kind\":\"edge\",\"pin\":\"LED\",\"t\":{t},\"value\":{}}}",
+            k % 2
+        );
+    }
+    let _ = writeln!(writer, "bye");
+    if let Some(events) = events {
+        let _ = fs::write(events, &lines);
+    }
+    write(result, &csv)
 }

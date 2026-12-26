@@ -389,9 +389,10 @@ impl CaseEditor {
         self.run_state = state.clone();
         match state {
             RunEvent::Running => self.messages.clear(),
-            RunEvent::Finished { .. } | RunEvent::Failed { .. } => {
+            RunEvent::Finished { .. } | RunEvent::Failed { .. } | RunEvent::Partial { .. } => {
                 if let Some(case) = run.case() {
-                    let failed = matches!(state, RunEvent::Failed { .. });
+                    let failed =
+                        matches!(state, RunEvent::Failed { .. } | RunEvent::Partial { .. });
                     self.messages = line_messages(&run.stderr(), case, failed);
                     self.messages_case = Some(case.to_path_buf());
                 }

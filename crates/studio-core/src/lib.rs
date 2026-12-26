@@ -8,6 +8,7 @@ mod about;
 mod case_check;
 mod case_doc;
 mod compat;
+mod cosim;
 mod engine_messages;
 mod error;
 mod import;
@@ -34,6 +35,12 @@ pub use case_doc::{
     line_range, new_case,
 };
 pub use compat::{Compat, CompatCheck, CompatState, Program, ProtocolRange, Status};
+pub use cosim::{
+    CaseFirmware, DEFAULT_ENDPOINT, EMU_END_GRACE, EMU_START_TIMEOUT, EmuTarget, FIRMWARE_TABLE,
+    LISTEN_ANY, LISTENING_PREFIX, PARTIAL_CODES, TARGETS_TIMEOUT, TargetList, cosim_path,
+    cosim_toml, emu_program, events_path, firmware_stop_line, list_targets, parse_targets,
+    read_case_firmware, serve_args, write_case_firmware,
+};
 pub use engine_messages::{LineMessage, line_messages, line_number};
 pub use error::Error;
 pub use import::{
