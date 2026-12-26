@@ -71,6 +71,9 @@ fn wait_end(runner: &mut dyn Runner, limit: Duration) -> RunEvent {
     }
 }
 
+// TC-043-2: the `Running` check right after `start` moved to
+// `running_while_engine_runs`. The `sleep 200` fake can end before the first
+// `poll` on a busy machine; there the engine is alive for sure.
 #[test]
 fn fake_runs_ok() {
     let f = Folder::new();
@@ -78,7 +81,6 @@ fn fake_runs_ok() {
     let mut runner = fake_runner();
     assert_eq!(runner.poll(), RunEvent::Idle);
     let handle = runner.start(f.request(&case)).unwrap();
-    assert_eq!(runner.poll(), RunEvent::Running);
     assert_eq!(
         wait_end(&mut runner, Duration::from_secs(10)),
         RunEvent::Finished {
@@ -93,6 +95,29 @@ fn fake_runs_ok() {
     assert!(name.starts_with("rc-") && name.ends_with("Z.csv"), "{name}");
     // The end state stays.
     assert!(matches!(runner.poll(), RunEvent::Finished { .. }));
+}
+
+/// TC-043-2: `Running` while the engine process is alive. `hang` writes its
+/// partial file and then waits until it is killed, so once the file has
+/// content the process runs for sure.
+#[test]
+fn running_while_engine_runs() {
+    let f = Folder::new();
+    let case = f.case("rc.cir", "hang");
+    let mut runner = fake_runner();
+    let result = runner.start(f.request(&case)).unwrap().result;
+    let start = Instant::now();
+    while fs::read(&result).map_or(true, |b| b.is_empty()) {
+        assert!(start.elapsed() < Duration::from_secs(10), "no partial file");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(runner.poll(), RunEvent::Running);
+    assert_eq!(runner.poll(), RunEvent::Running);
+    runner.stop();
+    assert_eq!(
+        wait_end(&mut runner, Duration::from_secs(3)),
+        RunEvent::Stopped
+    );
 }
 
 /// Dependencies on engine crates in a `Cargo.toml` text or Rust source.
