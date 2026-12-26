@@ -4,12 +4,11 @@ Updated: 2026-12-26 UTC
 
 ## State
 
-Locked. Review done (findings below). Refactor of the `fixed` findings next. Base commit: `e219226` (`dev` at lock time).
+Locked. Review done, `fixed` findings refactored (commits `995f523`, `bbe7c33`). Report `docs/reviews/2026-12-26-034-cleanup.md`. Base commit: `e219226` (`dev` at lock time).
 
 ## Next step
 
-Review the code of 008, 013, 014, 015, 019, 025, 026, 027, 028, 029, 030,
-031, 033. Findings list below.
+Fast tests, then full run under the machine lock, SUMMARY, archive, merge.
 
 ## Decisions and assumptions
 
@@ -22,6 +21,11 @@ Review the code of 008, 013, 014, 015, 019, 025, 026, 027, 028, 029, 030,
   `lib.rs` (run panel, case settings, messages), `tests/gui.rs`;
   `crates/studio-core/tests/`; `crates/README.md`, `CHANGELOG.md`,
   `docs/TESTING.md`, `.github/`.
+
+- 2026-12-26: F1 is the only performance change. Benchmark in the review
+  report: median 5065 ms before, 6.69 ms after (5550-line netlist).
+- 2026-12-26: new tickets 035 to 038 (next free numbers; 034 is the highest
+  on `dev`).
 
 ## Findings
 
