@@ -67,3 +67,4 @@ Entries stay after archiving.
 - 029: TC-029-1, redraw test measures CPU time of the drawing thread (limit 16 ms kept); wall time as `speed_slow::waveform_redraw_wall_time`. Row in `docs/TEST_CHANGES.md`.
 - 033: TC-033-1, `needs_engine_report_1_1` accepts report 1.x from 1.1 on (LoHuWiKa `dev` writes 1.4). Row in `docs/TEST_CHANGES.md`.
 - 035: TC-035-1, report tests build the expected PDF path with OS separators (`pdf_path`); line still exact. Row in `docs/TEST_CHANGES.md`.
+- 045: TC-045-1, live GUI test builds the expected case path with OS separators; its fake engine tolerates a poisoned mutex, so a failure no longer aborts the binary. Row in `docs/TEST_CHANGES.md`.

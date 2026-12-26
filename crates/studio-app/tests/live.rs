@@ -11,7 +11,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use cpu_time::ThreadTime;
@@ -79,9 +79,18 @@ struct Calls {
 
 struct FakeEngine(Arc<Mutex<Calls>>);
 
+impl FakeEngine {
+    /// The calls, also after a failed check poisoned the mutex. The app ends
+    /// the stream in `Drop` while a failing test unwinds; a second panic
+    /// there would abort the whole test binary (TC-045-1).
+    fn calls(&self) -> MutexGuard<'_, Calls> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 impl LiveEngine for FakeEngine {
     fn start(&mut self, job: LiveJob, args: &[OsString]) -> Result<(), Error> {
-        let mut calls = self.0.lock().unwrap();
+        let mut calls = self.calls();
         if job == LiveJob::Rerun {
             // `-o <dir>/` and `--mc <run>`: the file of the run.
             let at = args.iter().position(|a| a == "-o").unwrap();
@@ -95,18 +104,18 @@ impl LiveEngine for FakeEngine {
     }
 
     fn stop(&mut self, job: LiveJob) {
-        self.0.lock().unwrap().running.retain(|j| *j != job);
+        self.calls().running.retain(|j| *j != job);
     }
 
     fn lines(&mut self, job: LiveJob) -> Vec<String> {
         if job == LiveJob::Analysis {
-            return std::mem::take(&mut self.0.lock().unwrap().lines);
+            return std::mem::take(&mut self.calls().lines);
         }
         Vec::new()
     }
 
     fn poll(&mut self, job: LiveJob) -> Option<LiveEnd> {
-        let mut calls = self.0.lock().unwrap();
+        let mut calls = self.calls();
         if !calls.running.contains(&job) {
             return None;
         }
@@ -227,7 +236,10 @@ fn start_shows_stats_yield_and_worst_runs() {
         let calls = setup.calls.lock().unwrap();
         let (job, args) = &calls.started[0];
         assert_eq!(*job, LiveJob::Analysis);
-        let case = setup.project.join("cases/a.cir");
+        // TC-045-1: joined part by part, as Studio builds the case path
+        // (`cases(&dir.join("cases"))`); `join("cases/a.cir")` kept the `/`
+        // on Windows, and `OsString` compares bytes.
+        let case = setup.project.join("cases").join("a.cir");
         let expected: Vec<OsString> = ["run", "--mc", "1000", "--live", "stdout"]
             .iter()
             .map(OsString::from)
