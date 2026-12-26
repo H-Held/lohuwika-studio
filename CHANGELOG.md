@@ -103,6 +103,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
   test job fails on `skipped: file writable (root?)`
   (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
+- Local full run `scripts/full-test.sh` (studio#040): all tests except
+  `speed_slow` in parallel, then `speed_slow` alone, as in CI;
+  `scripts/check-skips.sh --list` fails on a test without a result line
+  (`missing test in full run: <test>`). See [docs/TESTING.md](docs/TESTING.md). (none)
 
 ### Fixed
 
