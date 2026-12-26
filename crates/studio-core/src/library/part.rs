@@ -322,10 +322,7 @@ fn field_lines(text: &str, count: usize) -> Vec<Range<u32>> {
     let mut headers = Vec::new();
     collect_headers(doc.as_item(), &mut headers);
     headers.sort_unstable();
-    let line_of = |offset: usize| {
-        let before = text.get(..offset).unwrap_or(text);
-        u32::try_from(before.matches('\n').count() + 1).unwrap_or(u32::MAX)
-    };
+    let line_of = |offset: usize| u32::try_from(crate::line_of(text, offset)).unwrap_or(u32::MAX);
     let total = u32::try_from(text.lines().count() + 1).unwrap_or(u32::MAX);
     let Some(tables) = doc.get("parameters").and_then(Item::as_array_of_tables) else {
         return Vec::new();

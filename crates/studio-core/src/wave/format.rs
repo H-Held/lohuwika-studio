@@ -16,10 +16,15 @@ pub fn format_value(v: f64) -> String {
 
 /// `<value> <unit>`, or only the value without a unit.
 pub fn with_unit(v: f64, unit: &str) -> String {
+    join(format_value(v), unit)
+}
+
+/// `number unit`, or only `number` without a unit.
+fn join(number: String, unit: &str) -> String {
     if unit.is_empty() {
-        format_value(v)
+        number
     } else {
-        format!("{} {unit}", format_value(v))
+        format!("{number} {unit}")
     }
 }
 
@@ -62,6 +67,14 @@ const PREFIXES: [(i32, &str); 10] = [
     (12, "T"),
 ];
 
+/// SI prefix of the power of ten `exp`; none for 0 or an unknown power.
+fn prefix(exp: i32) -> &'static str {
+    PREFIXES
+        .iter()
+        .find(|(e, _)| *e == exp)
+        .map_or("", |(_, p)| p)
+}
+
 /// Axis label of tick `v` with SI prefix, e.g. `1.5 ms`. The prefix follows
 /// `max_abs` (largest tick of the axis), the decimals follow `step`.
 pub fn si_label(v: f64, step: f64, max_abs: f64, unit: &str) -> String {
@@ -70,10 +83,6 @@ pub fn si_label(v: f64, step: f64, max_abs: f64, unit: &str) -> String {
     } else {
         0
     };
-    let prefix = PREFIXES
-        .iter()
-        .find(|(e, _)| *e == exp)
-        .map_or("", |(_, p)| p);
     let scale = 10f64.powi(exp);
     let scaled_step = step / scale;
     let decimals = if scaled_step > 0.0 && scaled_step.is_finite() {
@@ -86,12 +95,7 @@ pub fn si_label(v: f64, step: f64, max_abs: f64, unit: &str) -> String {
         scaled = 0.0;
     }
     let number = format!("{scaled:.decimals$}");
-    let unit = format!("{prefix}{unit}");
-    if unit.is_empty() {
-        number
-    } else {
-        format!("{number} {unit}")
-    }
+    join(number, &format!("{}{unit}", prefix(exp)))
 }
 
 /// `v` with 4 significant digits and an SI prefix, e.g. `666.7 Hz`,
@@ -111,16 +115,7 @@ pub fn si_value(v: f64, unit: &str) -> String {
         .clamp(0.0, 3.0) as usize;
     let decimals = 3 - digits;
     let number = format!("{scaled:.decimals$}");
-    let prefix = PREFIXES
-        .iter()
-        .find(|(e, _)| *e == exp)
-        .map_or("", |(_, p)| p);
-    let unit = format!("{prefix}{unit}");
-    if unit.is_empty() {
-        number
-    } else {
-        format!("{number} {unit}")
-    }
+    join(number, &format!("{}{unit}", prefix(exp)))
 }
 
 #[cfg(test)]

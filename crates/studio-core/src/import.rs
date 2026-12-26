@@ -15,7 +15,7 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
 use crate::kicad_sexpr::{KicadKind, read_kicad};
-use crate::{Error, LIBRARY_MANIFEST};
+use crate::{Error, LIBRARY_MANIFEST, TESTS_FILE_SUFFIX, TESTS_FILE_SUFFIX_OLD};
 
 /// Largest file (and largest library folder) that is imported.
 pub const IMPORT_LIMIT: u64 = 256 * 1024 * 1024;
@@ -116,9 +116,9 @@ impl FileKind {
     /// Project folder of this kind.
     pub const fn folder(self) -> &'static str {
         match self {
-            Self::Kicad(_) => "kicad",
-            Self::LibraryFolder | Self::SpiceLibrary => "libraries",
-            Self::SpiceCase | Self::LoHuWiKaCase => "cases",
+            Self::Kicad(_) => ImportButton::Kicad.folder(),
+            Self::LibraryFolder | Self::SpiceLibrary => ImportButton::Library.folder(),
+            Self::SpiceCase | Self::LoHuWiKaCase => ImportButton::Case.folder(),
         }
     }
 }
@@ -173,7 +173,7 @@ pub fn classify(path: &Path, button: ImportButton) -> Result<FileKind, Error> {
             }
         }
         ImportButton::Case => {
-            if name.ends_with(".lohuwika.toml") || name.ends_with(OLD_CASE_SUFFIX) {
+            if name.ends_with(TESTS_FILE_SUFFIX) || name.ends_with(TESTS_FILE_SUFFIX_OLD) {
                 Some(FileKind::LoHuWiKaCase)
             } else if matches!(extension.as_str(), "cir" | "sp" | "net" | "spice") {
                 Some(FileKind::SpiceCase)
@@ -329,24 +329,14 @@ fn read_limited(path: &Path) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
-/// Old case file suffix, still accepted by the case button.
-const OLD_CASE_SUFFIX: &str = ".mspice.toml"; // alter-name-fallback
-
 /// `name` split into stem and extension. `x.lohuwika.toml` keeps
 /// `.lohuwika.toml` as extension; `.hidden` has no extension.
 fn split_name(name: &str) -> (&str, &str) {
     let lower = name.to_lowercase();
-    if lower.len() == name.len()
-        && lower.ends_with(".lohuwika.toml")
-        && name.len() > ".lohuwika.toml".len()
-    {
-        return name.split_at(name.len() - ".lohuwika.toml".len());
-    }
-    if lower.len() == name.len()
-        && lower.ends_with(OLD_CASE_SUFFIX)
-        && name.len() > OLD_CASE_SUFFIX.len()
-    {
-        return name.split_at(name.len() - OLD_CASE_SUFFIX.len());
+    for suffix in [TESTS_FILE_SUFFIX, TESTS_FILE_SUFFIX_OLD] {
+        if lower.len() == name.len() && lower.ends_with(suffix) && name.len() > suffix.len() {
+            return name.split_at(name.len() - suffix.len());
+        }
     }
     match name.rfind('.') {
         Some(index) if index > 0 => name.split_at(index),

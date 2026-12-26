@@ -42,10 +42,14 @@ pub fn verdict_color(verdict: Verdict, visuals: &egui::Visuals) -> egui::Color32
 
 /// Value with 6 significant digits, as the table of `lohuwika run`.
 pub fn short_value(value: Option<f64>) -> String {
-    value.map_or_else(
-        || UNDEFINED.to_string(),
-        |v| format_value(format!("{v:.5e}").parse().unwrap_or(v)),
-    )
+    value.map_or_else(|| UNDEFINED.to_string(), |v| significant(v, 6))
+}
+
+/// `v` rounded to `digits` significant digits (at least 1), shown with
+/// `format_value`.
+pub(crate) fn significant(v: f64, digits: usize) -> String {
+    let decimals = digits.saturating_sub(1);
+    format_value(format!("{v:.decimals$e}").parse().unwrap_or(v))
 }
 
 /// Check report of the shown result.

@@ -14,6 +14,7 @@ use studio_core::{
 };
 
 use crate::error_label;
+use crate::screenshot::clamp_px;
 
 /// Button that opens a result file.
 pub const OPEN_RESULT: &str = "Open result";
@@ -597,7 +598,7 @@ impl WaveformPanel {
 /// RGBA bytes without premultiplied alpha.
 fn crop(image: &egui::ColorImage, rect: Rect, ppp: f32) -> (u32, u32, Vec<u8>) {
     let [w, h] = image.size;
-    let px = |v: f32, max: usize| ((v * ppp).round().max(0.0) as usize).min(max);
+    let px = |v: f32, max: usize| clamp_px(v * ppp, max);
     let (x0, x1) = (px(rect.left(), w), px(rect.right(), w));
     let (y0, y1) = (px(rect.top(), h), px(rect.bottom(), h));
     let mut rgba = Vec::with_capacity((x1 - x0) * (y1 - y0) * 4);
@@ -668,11 +669,10 @@ fn interact(
             .input(|i| i.pointer.press_origin())
             .map(|p| view.time_at(f64::from(p.x), left, width));
     }
-    if response.drag_stopped_by(egui::PointerButton::Secondary) {
-        if let (Some(start), Some(pos)) = (box_start.take(), response.interact_pointer_pos()) {
-            view.zoom_box(start, view.time_at(f64::from(pos.x), left, width));
-        }
-        *box_start = None;
+    if response.drag_stopped_by(egui::PointerButton::Secondary)
+        && let (Some(start), Some(pos)) = (box_start.take(), response.interact_pointer_pos())
+    {
+        view.zoom_box(start, view.time_at(f64::from(pos.x), left, width));
     }
     let snap = |pos: Pos2| {
         let t = view.time_at(f64::from(pos.x), left, width);
