@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 
 use studio_core::{
     CASE_TEMPLATE, CaseCheck, CaseChecker, CaseDoc, CheckOutcome, CliCaseChecker, CliRunner, Error,
-    LineMessage, RunEvent, RunRequest, Runner, line_count, line_messages, line_number, line_range,
-    new_case, offers_check,
+    LineMessage, RunEvent, RunRequest, Runner, UNDO_MAX, line_count, line_messages, line_number,
+    line_of, line_range, new_case, offers_check,
 };
 
 const FAKE: &str = env!("CARGO_BIN_EXE_fake-engine");
@@ -433,4 +433,69 @@ fn case_check_does_not_block() {
     assert_eq!(case, Path::new("a.cir"));
     assert!(result.unwrap().success);
     assert!(!yes.is_running());
+}
+
+// ---- studio#039: undo limit and `line_of` --------------------------------
+
+/// Undo steps until there is none; the texts after each step.
+fn undo_all(doc: &mut CaseDoc) -> Vec<String> {
+    let mut texts = Vec::new();
+    while doc.undo() {
+        texts.push(doc.text().to_string());
+    }
+    texts
+}
+
+/// R5 positive: `UNDO_MAX` edits are all kept; undo returns to the file.
+#[test]
+fn undo_keeps_undo_max_steps() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut doc = CaseDoc::open(&case(dir.path(), "orig\n")).unwrap();
+    for i in 0..UNDO_MAX {
+        doc.edit(format!("edit {i}\n"));
+    }
+    let texts = undo_all(&mut doc);
+    assert_eq!(texts.len(), UNDO_MAX);
+    assert_eq!(doc.text(), "orig\n");
+    assert!(!doc.can_undo());
+}
+
+/// C6 (R5) negative: `UNDO_MAX + 1` edits: `UNDO_MAX` steps, the oldest
+/// (the file text) is dropped; redo still reaches the last edit.
+#[test]
+fn undo_drops_oldest_after_undo_max() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut doc = CaseDoc::open(&case(dir.path(), "orig\n")).unwrap();
+    for i in 0..=UNDO_MAX {
+        doc.edit(format!("edit {i}\n"));
+    }
+    let texts = undo_all(&mut doc);
+    assert_eq!(texts.len(), UNDO_MAX);
+    assert_eq!(doc.text(), "edit 0\n");
+    assert!(!texts.iter().any(|t| t == "orig\n"));
+    assert!(!doc.undo());
+    assert_eq!(doc.text(), "edit 0\n");
+    while doc.redo() {}
+    assert_eq!(doc.text(), format!("edit {UNDO_MAX}\n"));
+}
+
+/// C7 (R6): first line, just after a line end, past the end.
+#[test]
+fn line_of_offsets() {
+    let text = "a\nbc\r\nd\n";
+    assert_eq!(line_of(text, 0), 1);
+    assert_eq!(line_of(text, 2), 2, "just after the first line end");
+    assert_eq!(line_of(text, 6), 3, "after \\r\\n");
+    assert_eq!(line_of(text, text.len()), 4);
+    assert_eq!(line_of(text, 999), 4, "past the end: line ends + 1");
+    assert_eq!(line_of("", 5), 1);
+}
+
+/// R6 negative: the line end itself still belongs to its line.
+#[test]
+fn line_of_line_end_is_same_line() {
+    let text = "a\nbc\nd";
+    assert_eq!(line_of(text, 1), 1);
+    assert_eq!(line_of(text, 4), 2);
+    assert_ne!(line_of(text, 1), line_of(text, 2));
 }

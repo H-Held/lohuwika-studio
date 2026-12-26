@@ -24,6 +24,14 @@ const FAKE: &str = env!("CARGO_BIN_EXE_fake-engine");
 
 const LIST: &str = "ripple\tresults/a-20261225T100000Z.json\nvmax\tresults/a-20261225T100000Z.json\nlayout.drc\tboard.json\n";
 
+/// Expected report path with the separators of the OS, as Studio passes it to
+/// `--pdf` and LoHuWiKa echoes it in `report: wrote <file>`.
+/// TC-035-1: was `join("results/report.pdf")`; on Windows `display()` kept the
+/// `/` (`C:\\...\\results/report.pdf`) and the exact line check failed.
+fn pdf_path(project_dir: &Path) -> PathBuf {
+    project_dir.join("results").join("report.pdf")
+}
+
 /// Studio-like project: `cases/a.cir`, one run report, project file `P.lohuwika.toml`.
 struct Project {
     dir: tempfile::TempDir,
@@ -395,7 +403,7 @@ fn export_writes_pdf_and_status_shows_path() {
     session.export();
     assert_eq!(session.export_state(), &ExportState::Running);
     wait(&mut session, |s| s.export_state() != &ExportState::Running);
-    let pdf = project.path().join("results/report.pdf");
+    let pdf = pdf_path(project.path());
     assert_eq!(session.pdf(), Some(pdf.clone()));
     assert!(fs::read_to_string(&pdf).unwrap().starts_with("%PDF-1.7"));
     assert_eq!(
@@ -508,7 +516,7 @@ fn watch_shows_new_regeneration_line() {
     let project = Project::new(&keys(""));
     let mut session = listed(&project);
     session.set_watch(true);
-    let pdf = project.path().join("results/report.pdf");
+    let pdf = pdf_path(project.path());
     let wrote = format!("report: wrote {} (3 checks, 0 FAIL)", pdf.display());
     wait(&mut session, |s| {
         s.watch_state()
@@ -637,7 +645,7 @@ fn needs_engine_report() {
     session.set_selected(&names(&["vmin"]), false);
     session.export();
     wait(&mut session, |s| s.export_state() != &ExportState::Running);
-    let pdf = dir.path().join("results/report.pdf");
+    let pdf = pdf_path(dir.path());
     assert_eq!(
         session.export_state(),
         &ExportState::Done {
