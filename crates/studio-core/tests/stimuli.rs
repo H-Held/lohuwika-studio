@@ -11,6 +11,8 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::Ordering::SeqCst;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -801,6 +803,88 @@ fn cli_checker_old_engine_is_stu202() {
     editor.wait_for_check(WAIT);
     assert!(!editor.can_save());
     assert!(editor.save_blocker().unwrap().starts_with("STU202: "));
+}
+
+/// Checker that panics on its first `panics` calls, after it has seen the
+/// check copy; later calls answer no problems. Records every copy path.
+#[derive(Default)]
+struct PanicChecker {
+    panics: AtomicUsize,
+    copies: Mutex<Vec<PathBuf>>,
+}
+
+impl ProjectChecker for PanicChecker {
+    fn check(&self, file: &Path, _libraries: &[PathBuf]) -> Result<Vec<Problem>, Error> {
+        assert!(file.exists(), "no check copy");
+        self.copies.lock().unwrap().push(file.to_path_buf());
+        let left = self.panics.load(SeqCst);
+        if left > 0 {
+            self.panics.store(left - 1, SeqCst);
+            panic!("checker failed (test of studio#051)");
+        }
+        Ok(Vec::new())
+    }
+}
+
+/// Files in `dir` whose name starts with `CHECK_COPY_PREFIX`.
+fn check_copies(dir: &Path) -> Vec<String> {
+    fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(CHECK_COPY_PREFIX))
+        .collect()
+}
+
+// studio#051 C1, C2 (R1, R2) negative: a checker that panics gives STU202
+// for the current text at once, and its check copy is removed.
+#[test]
+fn panicking_checker_is_stu202_and_leaves_no_copy() {
+    let (dir, _file) = project_with("format_version = \"1.0\"\n");
+    let checker = Arc::new(PanicChecker {
+        panics: AtomicUsize::new(usize::MAX),
+        ..PanicChecker::default()
+    });
+    let mut editor = StimulusEditor::new(Arc::clone(&checker) as Arc<dyn ProjectChecker>);
+    editor.load(Some(dir.path()), Vec::new());
+    editor.wait_for_check(WAIT);
+    assert!(!editor.is_checking());
+    let error = match editor.current_check() {
+        Some(Err(error)) => error.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(error.code(), "STU202");
+    assert_eq!(
+        error.to_string(),
+        "lohuwika check-project failed: check stopped unexpectedly"
+    );
+    assert!(!editor.can_save());
+    let copies = checker.copies.lock().unwrap().clone();
+    assert_eq!(copies.len(), 1);
+    assert!(!copies[0].exists(), "check copy left after a panic");
+    assert_eq!(check_copies(dir.path()), Vec::<String>::new());
+}
+
+// studio#051 C3 (R3) positive: after a failed check the next edit is checked
+// as before: no problems, saving allowed, no copy left.
+#[test]
+fn check_after_a_panic_works_again() {
+    let (dir, _file) = project_with("format_version = \"1.0\"\n");
+    let checker = Arc::new(PanicChecker {
+        panics: AtomicUsize::new(1),
+        ..PanicChecker::default()
+    });
+    let mut editor = StimulusEditor::new(Arc::clone(&checker) as Arc<dyn ProjectChecker>);
+    editor.load(Some(dir.path()), Vec::new());
+    editor.wait_for_check(WAIT);
+    assert!(matches!(editor.current_check(), Some(Err(_))));
+    editor.edit(Instant::now(), |doc| {
+        doc.add_device("x", "p", &[]).unwrap();
+    });
+    editor.wait_for_check(WAIT);
+    assert_eq!(editor.current_check(), Some(&Ok(Vec::new())));
+    assert!(editor.can_save());
+    assert_eq!(checker.copies.lock().unwrap().len(), 2);
+    assert_eq!(check_copies(dir.path()), Vec::<String>::new());
 }
 
 // The check copy is skipped when Studio looks for the project file.
