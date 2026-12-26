@@ -11,8 +11,10 @@
   `scripts/check-skips.sh` (`silent skip in CI: <test>`; also fails without any
   `test result:` line).
 - R3: `docs/TESTING.md` sections "Real engine in CI", "No silent skips in CI".
-- Green run: https://github.com/H-Held/lohuwika-studio/actions/runs/51863153165
-  (all 5 jobs, `passed with the real engine: 5 of 5`).
+- Green runs: https://github.com/H-Held/lohuwika-studio/actions/runs/51863153165
+  and, after merge of `dev` with studio#007,
+  https://github.com/H-Held/lohuwika-studio/actions/runs/51868811317 (all 5
+  jobs, `passed with the real engine: 5 of 5`).
 
 ## Decisions
 
@@ -46,7 +48,7 @@
 | R2 local | 3 core test binaries as root in a user namespace (`unshare -r`) | exit 1, 4 skip lines; as normal user exit 0 |
 | R2 local | empty log | exit 1, `no test result in the log: no test ran` |
 | R1 local | engine job command, LoHuWiKa `dev` 2300731c, after merge of 033 | 5 passed; log without one result: `passed 4 of 5`, exit 1 |
-| full | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check`, `flock ... cargo test --workspace --release --locked -j 4` (all time classes, dev 0f2ec69 merged) | ok; `advisories ok, bans ok, licenses ok, sources ok`; 30 binaries, 361 passed, 0 failed, 5 ignored |
+| full | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check`, `flock ... cargo test --workspace --release --locked -j 4` (all time classes) | dev 0f2ec69 merged: 30 binaries, 361 passed, 0 failed, 5 ignored. Again after merge of dev 6bc7c2a (studio#007): fmt, clippy ok, `advisories ok, bans ok, licenses ok, sources ok`, 33 binaries, 400 passed, 0 failed, 6 ignored; engine command 5 of 5; skip check exit 0 |
 
 Temp branches `ticket/032-ci-real-engine--neg-engine` and `--neg-root` deleted
 after the runs; the run logs stay on GitHub.
@@ -57,10 +59,10 @@ None here. TC-033-1 in studio#033.
 
 ## Open points
 
-- studio#007 (merged 2026-12-26, during this ticket) added a 6th \`#[ignore]\`
-  test in \`studio-core\`: \`probe.rs\` \`needs_real_programs\`. It needs
-  \`LOHUWIKA_EMU_BIN\` too, so it is not in the job (R1 names 5 tests). Candidate
-  for a follow-up ticket (build lohuwika-emu \`dev\` in the job).
+- studio#007 (merged 2026-12-26, during this ticket) added a 6th `#[ignore]`
+  test in `studio-core`: `probe.rs` `needs_real_programs`. It needs
+  `LOHUWIKA_EMU_BIN` too, so it is not in the job (R1 names 5 tests). Candidate
+  for a follow-up ticket (build lohuwika-emu `dev` in the job).
 - Engine job runs on every push and takes the engine build time (no cache).
   Cache with `actions/cache` possible later (new action, pinned SHA).
 
