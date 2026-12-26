@@ -51,6 +51,7 @@ None.
 ## Open decisions
 
 - [2026-12-26-040-agents-full-run-command](../decisions/open/2026-12-26-040-agents-full-run-command.md): `AGENTS.md` names `scripts/full-test.sh` for all tests? Blocks nothing (studio#040).
+- [2026-12-26-058-ci-wall-time-step](../decisions/open/2026-12-26-058-ci-wall-time-step.md): CI wall-time step also runs `progress_rate_wall_time` (`.github/` protected)? Blocks nothing (studio#058).
 
 ## Test changes
 
