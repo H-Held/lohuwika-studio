@@ -122,6 +122,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Live panel: the hover text of a disabled "Start Monte Carlo" names the real
+  reason (studio#044). No case: `Select a case first`. A running stream: `A
+  Monte Carlo stream is running. Stop it first`. A blocked engine: the engine
+  message of the version check (studio#007). (Z)
 - Report tests expect the PDF path with the separators of the OS; Windows CI
   was red (studio#035, TC-035-1). (none)
 - Windows: a message about an included file with a drive letter

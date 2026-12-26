@@ -46,8 +46,9 @@ pub use firmware::{
     RELOAD_TARGETS, SAVE_FIRMWARE, TARGET_LABEL, case_name,
 };
 pub use live_panel::{
-    ATTACH, LIVE_BUTTON, LIVE_HEADING, LivePanel, PORT_LABEL, RUNS_LABEL, SELECT_CASE, START_MC,
-    STOP_STREAM, WAITING_FIRST, WAVEFORM_NEEDS_START, WORST_HEADING,
+    ATTACH, ENGINE_BLOCKED, LIVE_BUTTON, LIVE_HEADING, LivePanel, PORT_LABEL, RUNS_LABEL,
+    SELECT_CASE, START_MC, STOP_STREAM, STREAM_RUNNING, WAITING_FIRST, WAVEFORM_NEEDS_START,
+    WORST_HEADING, start_hover_text,
 };
 pub use report_panel::{
     AUTO_REGENERATE, EXPORT_PDF, OPEN_PDF, PdfOpener, READING_CHECKS, REFRESH_CHECKS,
@@ -474,11 +475,16 @@ impl App {
         self.report.show(ui);
         self.live.update(ui.ctx());
         let results_dir = project_dir.as_ref().map(|dir| dir.join("results"));
+        let engine_block = self.engine.blocks().then(|| {
+            self.engine
+                .message()
+                .unwrap_or_else(|| ENGINE_BLOCKED.to_string())
+        });
         self.live.show(
             ui,
             self.case.as_deref(),
             results_dir.as_deref(),
-            self.engine.blocks(),
+            engine_block.as_deref(),
             &mut self.waveform,
         );
         self.checks.follow(self.waveform.file());
