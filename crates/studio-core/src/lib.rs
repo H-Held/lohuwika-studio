@@ -25,6 +25,7 @@ mod run;
 mod run_report;
 mod settings;
 mod state;
+mod stimuli;
 mod threads;
 mod version;
 mod wave;
@@ -100,6 +101,14 @@ pub use run_report::{
 };
 pub use settings::{SETTINGS_FILE, Settings, settings_file};
 pub use state::{Action, State};
+pub use stimuli::{
+    CHECK_COPY_PREFIX, CHECK_PROJECT_COMMAND, CheckedText, CliProjectChecker, DEVICE_KEYS, Device,
+    Mode, NO_PREVIEW_VALUE, OWNED_SECTIONS, PROJECT_CHECK_DELAY, PROJECT_CHECK_MAJOR, PartDrive,
+    Preview, PreviewContext, Problem, ProjectCheck, ProjectChecker, ProjectDoc, RANDOM_NOTE,
+    StimulusEditor, StimulusForm, Sweep, SweepKind, TolItem, TolTarget, Tolerance, UNKNOWN_KEY,
+    check_project_args, parse_check_json, part_drives, preview, project_libraries, typed_value,
+    value_text,
+};
 pub use threads::{
     CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores, THREADS_KEY, THREADS_OPTION,
     Threads,

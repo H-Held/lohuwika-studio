@@ -8,10 +8,10 @@ counts.
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | ready | medium | - | dev | none (studio#008, studio#009 done) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
-| 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | in-progress | hard | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 045 | [Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN](045-windows-live-test-crash/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
+| 046 | [Tests panel: pass the part library to `lohuwika test` for projects with devices](046-tests-panel-library/rd.md) | in-progress | easy | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
 
 ## Releases
 

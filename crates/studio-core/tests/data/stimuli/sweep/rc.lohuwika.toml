@@ -1,0 +1,3 @@
+# Sweep and tolerance setup of the RC low-pass (studio#020 test data).
+format_version = "1.0"
+netlist = "rc.cir"

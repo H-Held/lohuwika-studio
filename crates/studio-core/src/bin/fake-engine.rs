@@ -72,6 +72,13 @@
 //! stderr. Without `--live` (the rerun of one run, `--mc <k> -o <dir>/`):
 //! write `<dir>/1.csv` to `<dir>/<k>.csv`, exit 0.
 //!
+//! Also (studio#020): `check-project <project file> [--library <dir>]... --json`
+//! stands in for `lohuwika check-project` (LoHuWiKa `docs/api/project.md`).
+//! Keys of the project file: `fake_check = "<json>"`: printed on stdout,
+//! exit 1 (0 when it has no `"code"`); missing: a clean answer, exit 0.
+//! `fake_old = true`: usage error `unknown command 'check-project'`, exit 2.
+//! `fake_args_log` as for `test`.
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
@@ -92,6 +99,7 @@ fn main() -> ExitCode {
         Some("check") => return check(args.get(2)),
         Some("test") => return test(&args),
         Some("report") => return report(&args),
+        Some("check-project") => return check_project(&args),
         Some("--version") if args.len() == 2 => {
             println!("LoHuWiKa 0.0.9-fake");
             return ExitCode::SUCCESS;
@@ -456,6 +464,41 @@ fn test(args: &[String]) -> ExitCode {
 fn stamp(path: &str) -> Option<(u64, std::time::SystemTime)> {
     let meta = fs::metadata(path).ok()?;
     Some((meta.len(), meta.modified().ok()?))
+}
+
+fn check_project(args: &[String]) -> ExitCode {
+    let Some(project) = args.get(2) else {
+        return usage_error("check-project needs a project file or folder");
+    };
+    let table: toml::Table = fs::read_to_string(project)
+        .unwrap_or_default()
+        .parse()
+        .unwrap_or_default();
+    let text = |key: &str| table.get(key).and_then(toml::Value::as_str);
+    if let Some(log) = text("fake_args_log")
+        && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
+    {
+        let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    if table.get("fake_old").and_then(toml::Value::as_bool) == Some(true) {
+        return usage_error_plain("unknown command 'check-project'");
+    }
+    match text("fake_check") {
+        Some(answer) => {
+            println!("{answer}");
+            ExitCode::from(u8::from(answer.contains("\"code\"")))
+        }
+        None => {
+            let answer = serde_json::json!({
+                "project_check_version": "1.0",
+                "project_format": "1.0",
+                "project": project,
+                "errors": [],
+            });
+            println!("{answer}");
+            ExitCode::SUCCESS
+        }
+    }
 }
 
 fn report(args: &[String]) -> ExitCode {

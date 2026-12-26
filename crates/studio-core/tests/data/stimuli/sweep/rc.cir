@@ -1,0 +1,7 @@
+* RC low-pass with a swept resistor (studio#020)
+.param rval=1k
+V1 in 0 5
+R1 in out {rval}
+C1 out 0 1u
+.tran 10u 5m
+.end

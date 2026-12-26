@@ -16,6 +16,13 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   ([docs/FIRMWARE.md](docs/FIRMWARE.md)). Waveform reader skips the line
   `# stopped at <t> s`. (Y)
 
+- Device and stimulus editor (studio#020): panel "Stimuli" for `[[devices]]`
+  with their `stimulus`, `[[sweep]]` and `[tolerance]` of the project file
+  (LoHuWiKa#335, format 1.0); all seven stimulus modes with a preview; field
+  errors from `lohuwika check-project --json`, Save only without them; edits
+  keep all other bytes and unknown keys; errors `STU200` to `STU207`. See
+  [docs/STIMULI.md](docs/STIMULI.md). (Y)
+
 - Live progress of a run (studio#005): Studio passes `--progress=json
   --progress-interval 0.1` to `lohuwika run` and shows a bar with percent
   (`Waiting for engine...` before the first line), the pattern state and
