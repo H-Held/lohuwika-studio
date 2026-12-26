@@ -116,6 +116,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Report tests expect the PDF path with the separators of the OS; Windows CI
+  was red (studio#035, TC-035-1). (none)
 - Windows: a message about an included file with a drive letter
   (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
   the case in the netlist editor (studio#036). A location of the case itself

@@ -462,17 +462,24 @@ fn send_lines(
 ) -> Option<JoinHandle<()>> {
     pipe.map(|pipe| {
         std::thread::spawn(move || {
-            let mut reader = BufReader::new(pipe);
-            let mut bytes = Vec::new();
-            while reader.read_until(b'\n', &mut bytes).is_ok_and(|n| n > 0) {
-                let line = String::from_utf8_lossy(&bytes).trim_end().to_string();
-                if lines.send(line).is_err() {
-                    break;
-                }
-                bytes.clear();
-            }
+            let _ = each_line(pipe, |line| lines.send(line).is_ok());
         })
     })
+}
+
+/// Reads `reader` line by line, without the line end, until its end, a read
+/// error, or `each` gives `false`. `read_until` retries `Interrupted` itself.
+fn each_line(reader: impl Read, mut each: impl FnMut(String) -> bool) -> std::io::Result<()> {
+    let mut reader = BufReader::new(reader);
+    let mut bytes = Vec::new();
+    while reader.read_until(b'\n', &mut bytes)? > 0 {
+        let line = String::from_utf8_lossy(&bytes).trim_end().to_string();
+        bytes.clear();
+        if !each(line) {
+            break;
+        }
+    }
+    Ok(())
 }
 
 struct Process {
@@ -633,28 +640,9 @@ impl TcpFeed {
         let reader = stream.try_clone().map_err(|error| failed(&error))?;
         let (send, messages) = channel();
         let thread = std::thread::spawn(move || {
-            let mut reader = BufReader::new(reader);
-            let mut bytes = Vec::new();
-            loop {
-                match reader.read_until(b'\n', &mut bytes) {
-                    Ok(0) => {
-                        let _ = send.send(TcpMessage::End(None));
-                        return;
-                    }
-                    Ok(_) => {
-                        let line = String::from_utf8_lossy(&bytes).trim_end().to_string();
-                        bytes.clear();
-                        if send.send(TcpMessage::Line(line)).is_err() {
-                            return;
-                        }
-                    }
-                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-                    Err(error) => {
-                        let _ = send.send(TcpMessage::End(Some(error.to_string())));
-                        return;
-                    }
-                }
-            }
+            let read = each_line(reader, |line| send.send(TcpMessage::Line(line)).is_ok());
+            // Receiver gone: this send fails too, as nobody reads the end.
+            let _ = send.send(TcpMessage::End(read.err().map(|error| error.to_string())));
         });
         Ok(Self {
             stream,

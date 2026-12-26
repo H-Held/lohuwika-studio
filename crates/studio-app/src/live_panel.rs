@@ -172,11 +172,10 @@ impl LivePanel {
                 self.session.stop();
             }
         });
-        let status = self.status();
         if let LiveStatus::Failed(error) = self.session.status() {
             error_label(ui, error);
         } else {
-            ui.label(status);
+            ui.label(self.status());
         }
         ui.separator();
         self.results(ui);

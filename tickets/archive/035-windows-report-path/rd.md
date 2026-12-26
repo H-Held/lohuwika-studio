@@ -1,10 +1,10 @@
 # 035 - Windows CI red: report tests expect a path with `/`
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (two tests, path text on Windows)
 - Task: none
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/035-windows-report-path
 - Merge into: dev
