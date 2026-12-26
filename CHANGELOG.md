@@ -120,6 +120,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Tests panel: `lohuwika test` gets the part libraries as `--library`, the
+  same lookup as the stimulus editor, so projects with `[[devices]]` run
+  instead of failing with E1516 (studio#046). (Z)
+
 - Live panel: the hover text of a disabled "Start Monte Carlo" names the real
   reason (studio#044). No case: `Select a case first`. A running stream: `A
   Monte Carlo stream is running. Stop it first`. A blocked engine: the engine

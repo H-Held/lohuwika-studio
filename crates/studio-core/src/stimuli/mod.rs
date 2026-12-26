@@ -72,14 +72,26 @@ pub fn part_drives(file: &Path) -> Vec<PartDrive> {
 /// Part libraries for the check and the part list: the LoHuWiKa library
 /// next to the programs, and the project folder `libraries/` when it holds a
 /// `library.toml`.
+/// Used by the stimulus editor (studio#020) and the test runner (studio#046).
 pub fn project_libraries(project_dir: &Path, lohuwika_path: Option<&Path>) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = find_installed_library(
+    project_libraries_with(
+        project_dir,
         lohuwika_path,
         crate::engine_env().as_deref(),
         std::env::var_os("PATH").as_deref(),
     )
-    .into_iter()
-    .collect();
+}
+
+/// As [`project_libraries`] with given values of `LOHUWIKA_BIN` and `PATH`.
+pub fn project_libraries_with(
+    project_dir: &Path,
+    lohuwika_path: Option<&Path>,
+    env: Option<&std::ffi::OsStr>,
+    path_var: Option<&std::ffi::OsStr>,
+) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = find_installed_library(lohuwika_path, env, path_var)
+        .into_iter()
+        .collect();
     let own = project_dir.join("libraries");
     if own.join(LIBRARY_MANIFEST).is_file() {
         out.push(own);

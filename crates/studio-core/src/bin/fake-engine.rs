@@ -39,6 +39,11 @@
 //! `fake_args_log = "<file>"`: every call appends its arguments, tab
 //! separated, as one line.
 //!
+//! `test` also takes `--library <dir>` (repeatable, studio#046); with the
+//! top-level key `fake_needs_library = true` and no `--library` it writes
+//! `<file>:1: error E1516: devices: ...` to stderr and exits 1, as
+//! `lohuwika test` for a project with devices (LoHuWiKa#335).
+//!
 //! Also (studio#021): `--version` alone prints `LoHuWiKa 0.0.9-fake`.
 //! `report <project file> (--list-checks | --pdf <file> [--watch])` stands
 //! in for `lohuwika report` (LoHuWiKa `docs/api/report.md`). Keys of the
@@ -338,6 +343,7 @@ fn test(args: &[String]) -> ExitCode {
     let mut names: Vec<&String> = Vec::new();
     let mut output: Option<&String> = None;
     let mut json = false;
+    let mut libraries: Vec<&String> = Vec::new();
     let mut rest = args.iter().skip(3);
     while let Some(arg) = rest.next() {
         match arg.as_str() {
@@ -350,6 +356,10 @@ fn test(args: &[String]) -> ExitCode {
                 None => return usage_error("-o needs a file"),
             },
             "--json" => json = true,
+            "--library" => match rest.next() {
+                Some(dir) => libraries.push(dir),
+                None => return usage_error("option --library needs a directory"),
+            },
             other => return usage_error(&format!("unknown option '{other}'")),
         }
     }
@@ -361,6 +371,18 @@ fn test(args: &[String]) -> ExitCode {
         && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
     {
         let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    if table
+        .get("fake_needs_library")
+        .and_then(toml::Value::as_bool)
+        == Some(true)
+        && libraries.is_empty()
+    {
+        let _ = writeln!(
+            std::io::stderr(),
+            "{file}:1: error E1516: devices: devices need a part library: give --library <dir>"
+        );
+        return ExitCode::from(1);
     }
     let tests: Vec<(String, String)> = table
         .get("tests")
