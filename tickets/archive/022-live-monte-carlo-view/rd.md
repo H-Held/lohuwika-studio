@@ -1,10 +1,10 @@
 # 022 - Live Monte Carlo and layout view
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (reads the live stream; histograms and tables that update without blocking the GUI)
 - Task: none
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/022-live-monte-carlo-view
 - Merge into: dev

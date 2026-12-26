@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/041-live-layout-view
 - Merge into: dev
-- Needs: LoHuWiKa#113 (`lohuwika live` with `layout` and `board_rev` lines on LoHuWiKa `dev`); studio#022 (Live panel on `dev`)
+- Needs: LoHuWiKa#113 (`lohuwika live` with `layout` and `board_rev` lines on LoHuWiKa `dev`); studio#022 (done)
 - Related: studio#022 (split from it), eda#007 (panel in KiCad)
 - Decision: none
 - Version impact: Y
