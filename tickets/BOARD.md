@@ -6,7 +6,6 @@ counts.
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
 | 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; LoHuWiKa#019: `--progress=json` |
-| 006 | [CPU core slider, per project](006-core-slider/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#004, LoHuWiKa#008 done) |
 | 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | in-progress | hard | dennisclaude1 | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
@@ -28,14 +27,13 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 - 0.1.0 Must: **004 → 008**, 007, 013, 015, 016. Nice: 014, 003.
 - 0.2.0 Must: **009 → 010 → 011**. Nice: 012, 014.
-- Later: 005, 006, 012.
+- Later: 005, 012. Done: 006 (2026-12-26).
 
 ## Can start now
 
 - 034: cleanup, overdue (13 tickets since 024). Next free agent takes it before new feature tickets.
 - 035 to 038: found by cleanup 034 (2026-12-26), `Needs: none`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
-- 006: all needs done (2026-12-21).
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
