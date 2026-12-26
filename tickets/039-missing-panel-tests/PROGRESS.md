@@ -1,10 +1,10 @@
 # 039 - Progress
 
-Updated: 2026-12-26 04:40 UTC
+Updated: 2026-12-26 05:00 UTC
 
 ## State
 
-Branch created. Plan: tests only, no product code.
+Tests written and green (9d41711). No product code changed. No new test found a bug.
 
 - R1, R2: new module `crates/studio-app/tests/gui/panes.rs`. Panes and the
   `NO_SIGNAL` text are only painted, so the tests read the shapes of the last
@@ -16,7 +16,7 @@ Branch created. Plan: tests only, no product code.
 
 ## Next step
 
-Write the tests.
+Full run, then merge.
 
 ## Decisions and assumptions
 
@@ -27,6 +27,11 @@ Write the tests.
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p studio-core --test case_doc` | `test result: ok. 24 passed; 0 failed` |
+| `cargo test --release --locked -p lohuwika-studio --test gui panes` | `test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out` |
+| `cargo test --release --locked -p lohuwika-studio --test tests_panel` | `test result: ok. 16 passed; 0 failed` |
+| `cargo test --release --locked -p lohuwika-studio --test checks` | `test result: ok. 22 passed; 0 failed` |
+| Mutation check, `tests_panel.rs` source changed by hand and restored: `Queued` weak, hover on every row | `test result: FAILED. 14 passed; 2 failed` (`failing_row_hover_text`, `queued_and_stopped_row_colors`) |
 
 ## Test changes
 
