@@ -47,7 +47,7 @@ limit, the time class and the test code are unchanged. Both test steps use
 | C3 neg | `scripts/check-skips.sh --list list.log test.log` (C1 logs, without step 2) | `missing test in full run: waveform::speed_slow::waveform_redraw_wall_time`, exit 1; with `slow.log` exit 0 |
 | script | `check-skips.sh --list` on hand-made logs: missing name, doubled name, ignored with reason, doc test name | missing reported, exit 1; complete, exit 0; without `--list` unchanged |
 | req | `cargo test --release --locked -p lohuwika-studio --test gui -- speed_slow::waveform_redraw_wall_time --test-threads=1` | part of step 2, `ok. 1 passed` |
-| full | `flock ... scripts/full-test.sh -j 4` on the merged state | FINAL_RUN |
+| full | `flock ... scripts/full-test.sh -j 4` on 7d36a90 (dev 2ef3317 and studio#035 merged; later only `tickets/` changed) | `full run: ok`; step 1: 39 binaries, 518 passed, 0 failed, 10 ignored; step 2: wall time median 9.736 ms, `ok. 1 passed; 73 filtered out`; list 529 = 518 + 10 + 1 |
 | lint | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check` | ok |
 
 ## Test changes
