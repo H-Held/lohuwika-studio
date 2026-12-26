@@ -117,6 +117,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 - Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
   `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
   `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
+- Tests for stimulus editor paths without a test (studio#054, cleanup 047
+  F26): `STU206` for `sweep` in another form, `STU201` (file not UTF-8),
+  `STU204` for an IO error at save, `STU030` from `CliProjectChecker`,
+  "Reload" after `STU205`, `project_libraries` with `libraries/`, the steps
+  preview default from the part's `[[drives]]`, and "Add stimulus"
+  pre-filled with the first free drive. (none)
 
 ### Fixed
 
@@ -124,6 +130,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   measures the CPU time of the GUI thread per frame (50 ms unchanged); the
   wall-time check is kept as `speed_slow::progress_rate_wall_time`, run
   alone (studio#058, TC-058-1). (none)
+
+- Stimulus editor: a half-filled stimulus form (studio#049) no longer shows
+  up at another device with the same drive and text. It is dropped on
+  "Reload", when another project opens and with its device; it moves with its
+  device when an earlier device is removed (studio#057). (Z)
 
 - Stimulus editor, list sweep (studio#056): a value with a line break, a tab
   or another control character is shown with TOML escapes (`"a\nb"`), so an
