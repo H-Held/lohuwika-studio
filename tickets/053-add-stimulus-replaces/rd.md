@@ -1,10 +1,10 @@
 # 053 - Stimulus editor: "Add stimulus" replaces an existing stimulus without asking
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (a stimulus the user wrote is lost: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/053-add-stimulus-replaces
 - Merge into: dev
