@@ -98,6 +98,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Windows: a message about an included file with a drive letter
+  (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
+  the case in the netlist editor (studio#036). A location of the case itself
+  with a drive letter still marks its line. (Z)
 - Check results: a click on a measurement whose time is outside the zoomed
   waveform view now moves the view to the time, with the same span; a time
   inside the view keeps the range (studio#038). (Z)
