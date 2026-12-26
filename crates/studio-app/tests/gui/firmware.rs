@@ -155,7 +155,8 @@ fn enable(harness: &mut Harness<'_, App>) {
     harness
         .get_by_role_and_label(Role::CheckBox, FIRMWARE_CHECKBOX)
         .click();
-    harness.run();
+    // The target list starts loading: no settled run.
+    harness.step();
     wait_targets(harness);
 }
 
@@ -164,7 +165,8 @@ fn wait_targets(harness: &mut Harness<'_, App>) {
     while harness.state().firmware().targets().is_loading() {
         assert!(start.elapsed() < std::time::Duration::from_secs(10));
         std::thread::sleep(std::time::Duration::from_millis(10));
-        harness.run();
+        // The panel repaints every 50 ms while loading: step, do not settle.
+        harness.step();
     }
     harness.run();
 }
@@ -323,7 +325,8 @@ fn section_closed_without_firmware_open_with_it() {
     .unwrap();
     harness.run();
     harness.get_by_label("led.cir").click();
-    harness.run();
+    // The section opens and the target list starts loading: no settled run.
+    harness.step();
     wait_targets(&mut harness);
     harness.get_by_role_and_label(Role::CheckBox, FIRMWARE_CHECKBOX);
     assert_eq!(
