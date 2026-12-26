@@ -12,6 +12,13 @@ counts.
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 046 | [Tests panel: pass the part library to `lohuwika test` for projects with devices](046-tests-panel-library/rd.md) | in-progress | easy | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
 | 047 | [Cleanup after 035, 040, 044, 020, 043](047-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
+| 048 | [Stimulus editor: a tolerance edit deletes `[[tolerance.items]]` written as array of tables](048-tolerance-items-data-loss/rd.md) | ready | medium | - | dev | none |
+| 049 | [Stimulus editor: clearing a middle field moves the later values left](049-stimulus-form-empty-field-shift/rd.md) | ready | medium | - | dev | none |
+| 050 | [Stimulus editor: list sweep splits string values with spaces](050-sweep-values-with-spaces/rd.md) | ready | easy | - | dev | none |
+| 051 | [Stimulus editor: a dead check thread never shows STU202 and leaves the check copy](051-project-check-thread-death/rd.md) | ready | easy | - | dev | none |
+| 052 | [Stimulus preview: time label always starts at 0](052-preview-time-label/rd.md) | ready | easy | - | dev | none |
+| 053 | [Stimulus editor: "Add stimulus" replaces an existing stimulus without asking](053-add-stimulus-replaces/rd.md) | ready | easy | - | dev | none |
+| 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -26,6 +33,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - **047: cleanup, due after the merge of 043 (2026-12-26). Takes priority over new feature tickets.** Also review the files skipped by cleanup 042.
+- 048 to 054: found by cleanup 047 (2026-12-26), `Needs: none`. 048 loses project file data: first.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
