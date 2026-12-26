@@ -1000,3 +1000,117 @@ fn needs_engine_sweep_and_tolerance() {
     assert_eq!(real_problems(&mut editor), []);
     assert!(editor.can_save());
 }
+
+// ----- studio#048: tolerance items in other forms -----
+
+const TOL_HEAD: &str =
+    "format_version = \"1.0\"\nnetlist = \"rc.cir\"\n\n[tolerance]\nn = 100\nseed = 1\n";
+
+/// A change of runs, seed and worst case, items as read.
+fn changed(doc: &ProjectDoc) -> Tolerance {
+    let mut tolerance = doc.tolerance().unwrap();
+    tolerance.runs = "200".to_string();
+    tolerance.seed = "2".to_string();
+    tolerance.worst_case = false;
+    tolerance
+}
+
+// R1, R3: `[[tolerance.items]]`, `items = { ... }` and an entry that is no
+// inline table: every change is refused with STU206 at `tolerance.items`,
+// and the text stays byte for byte, also `n` and `seed`. Lost the items
+// before studio#048.
+#[test]
+fn tolerance_items_in_other_forms_are_kept() {
+    let forms = [
+        "\n[[tolerance.items]]\ntype = \"r\"\npercent = 1\n\n[[tolerance.items]]\nelement = \"C1\"\npercent = 20\n",
+        "items = { type = \"r\", percent = 1 }\n",
+        "items = [\"x\", { type = \"r\", percent = 1 }]\n",
+    ];
+    for form in forms {
+        let text = format!("{TOL_HEAD}{form}");
+        let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), &text).unwrap();
+        let tolerance = changed(&doc);
+        let error = doc.set_tolerance(&tolerance).unwrap_err();
+        assert_eq!(error.code(), "STU206", "{form}");
+        assert_eq!(
+            error.to_string(),
+            "'tolerance.items' has a form the editor does not change; edit it in the file"
+        );
+        assert_eq!(doc.text(), text, "{form}");
+        // Removing all items or adding one is refused the same way.
+        let mut more = tolerance.clone();
+        more.items.push(TolItem {
+            target: TolTarget::Type,
+            name: "c".to_string(),
+            percent: "5".to_string(),
+            dist: String::new(),
+        });
+        for attempt in [
+            Tolerance {
+                items: Vec::new(),
+                ..tolerance.clone()
+            },
+            more,
+        ] {
+            assert_eq!(doc.set_tolerance(&attempt).unwrap_err().code(), "STU206");
+            assert_eq!(doc.text(), text, "{form}");
+        }
+    }
+}
+
+// R1 in the editor: the refused edit leaves the document unmodified.
+#[test]
+fn tolerance_refusal_leaves_editor_unmodified() {
+    let text = format!("{TOL_HEAD}\n[[tolerance.items]]\ntype = \"r\"\npercent = 1\n");
+    let (dir, file) = project_with(&text);
+    let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+    editor.load(Some(dir.path()), Vec::new());
+    let tolerance = changed(editor.doc().unwrap());
+    let error = editor
+        .try_edit(Instant::now(), |doc| doc.set_tolerance(&tolerance))
+        .unwrap_err();
+    assert_eq!(error.code(), "STU206");
+    assert!(!editor.doc().unwrap().is_modified());
+    assert_eq!(fs::read_to_string(&file).unwrap(), text);
+}
+
+// R2: items as an array of inline tables: a change of runs and seed changes
+// only those lines; items and their unknown keys stay.
+#[test]
+fn tolerance_inline_items_still_edited() {
+    let items = "items = [\n  { type = \"r\", percent = 1, note = \"kept\" },\n  { element = \"C1\", percent = 20, dist = \"gauss\" },\n]\n";
+    let text = format!("{TOL_HEAD}{items}");
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), &text).unwrap();
+    let tolerance = changed(&doc);
+    assert_eq!(tolerance.items.len(), 2);
+    doc.set_tolerance(&tolerance).unwrap();
+    assert_eq!(
+        doc.text(),
+        text.replace("n = 100", "n = 200")
+            .replace("seed = 1", "seed = 2")
+    );
+    // No items key at all: written as before.
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), TOL_HEAD).unwrap();
+    let tolerance = changed(&doc);
+    doc.set_tolerance(&tolerance).unwrap();
+    assert_eq!(
+        doc.text(),
+        TOL_HEAD
+            .replace("n = 100", "n = 200")
+            .replace("seed = 1", "seed = 2")
+    );
+}
+
+// R1: `tolerance` itself no table: refused at `tolerance`, text unchanged.
+#[test]
+fn tolerance_not_a_table_is_refused() {
+    let text = "format_version = \"1.0\"\ntolerance = 5\n";
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+    let error = doc.set_tolerance(&Tolerance::default()).unwrap_err();
+    assert_eq!(error.code(), "STU206");
+    assert_eq!(
+        error.to_string(),
+        "'tolerance' has a form the editor does not change; edit it in the file"
+    );
+    assert_eq!(doc.text(), text);
+}
