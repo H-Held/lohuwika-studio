@@ -396,10 +396,16 @@ fn percent(fraction: f64) -> u32 {
 /// engine before LoHuWiKa#019. Its text is `lohuwika: error: unknown option
 /// '--progress=json'`.
 pub(crate) fn progress_unsupported(code: Option<i32>, stderr: &str) -> bool {
+    unknown_option(code, stderr, &format!("'{PROGRESS_OPTION}"))
+}
+
+/// `lohuwika run` rejected an option (exit code 2): a line of `stderr` has
+/// `unknown option` and `option`.
+pub(crate) fn unknown_option(code: Option<i32>, stderr: &str, option: &str) -> bool {
     code == Some(2)
-        && stderr.lines().any(|line| {
-            line.contains("unknown option") && line.contains(&format!("'{PROGRESS_OPTION}"))
-        })
+        && stderr
+            .lines()
+            .any(|line| line.contains("unknown option") && line.contains(option))
 }
 
 #[cfg(test)]

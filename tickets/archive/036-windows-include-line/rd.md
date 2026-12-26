@@ -1,10 +1,10 @@
 # 036 - Windows: line of an included file is marked in the case
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (one function, Windows paths)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#034)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/036-windows-include-line
 - Merge into: dev

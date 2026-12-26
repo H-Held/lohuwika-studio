@@ -263,6 +263,64 @@ fn line_numbers_not_guessed() {
     );
 }
 
+/// Windows paths as plain text (studio#036): the tests run on every OS.
+#[test]
+fn windows_line_of_case_with_drive_letter() {
+    let case = Path::new(r"C:\p\cases\rc.cir");
+    assert_eq!(
+        line_number(r"C:\p\cases\rc.cir:4: error: bad", case),
+        Some(4)
+    );
+    assert_eq!(line_number("rc.cir:3: warning: x", case), Some(3));
+    assert_eq!(
+        line_number(
+            "C:/p/cases/rc.cir:5: error: bad",
+            Path::new("C:/p/cases/rc.cir")
+        ),
+        Some(5)
+    );
+    assert_eq!(
+        line_number("error E1002: .meas x: bad (line 7)", case),
+        Some(7),
+        "no location"
+    );
+    assert_eq!(
+        line_number(r"C:\p\x.inc: error: bad (line 4)", case),
+        Some(4),
+        "drive without a line number is no location"
+    );
+    assert_eq!(
+        line_number("C: error: bad (line 4)", case),
+        Some(4),
+        "`C:` alone"
+    );
+}
+
+#[test]
+fn windows_line_of_included_file_not_marked() {
+    let case = Path::new(r"C:\p\cases\rc.cir");
+    assert_eq!(
+        line_number(r"C:\p\lib\models.inc:4: error: bad (line 4)", case),
+        None,
+        "another file"
+    );
+    assert_eq!(
+        line_number("C:/p/lib/models.inc:4: error: bad (line 4)", case),
+        None,
+        "another file, forward slashes"
+    );
+    assert_eq!(
+        line_number(r"D:\p\cases\rc.cir:4: error: bad (line 4)", case),
+        None,
+        "same name on another drive"
+    );
+    assert_eq!(
+        line_number(r"C:\p\cases\rc.cir:x: error: bad", case),
+        None,
+        "no number after the case"
+    );
+}
+
 #[test]
 fn line_messages_of_failed_and_finished_run() {
     let case = Path::new("/p/rc.cir");
