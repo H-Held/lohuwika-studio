@@ -1,10 +1,10 @@
 # 052 - Stimulus preview: time label always starts at 0
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (the label does not match the drawn axis: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/052-preview-time-label
 - Merge into: dev

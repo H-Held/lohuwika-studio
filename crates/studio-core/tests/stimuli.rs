@@ -612,6 +612,39 @@ fn steps_preview() {
     );
 }
 
+// studio#052 C1 (R1) negative: steps without a default start at the first
+// time; the label names that time, not 0. A pwl file that starts later too.
+#[test]
+fn range_text_starts_at_the_first_time() {
+    let p = preview("steps 1:5 2:6", &PreviewContext::default());
+    assert_eq!(p.time_range(), Some((1.0, 2.5)));
+    assert_eq!(p.range_text().as_deref(), Some("5 .. 6 | 1 .. 2.5 s"));
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("late.csv"), "time[s],v\n2,1\n3,4\n").unwrap();
+    let context = PreviewContext {
+        project_dir: dir.path().to_path_buf(),
+        ..PreviewContext::default()
+    };
+    let p = preview("pwl file=late.csv", &context);
+    assert_eq!(p.range_text().as_deref(), Some("1 .. 4 | 2 .. 3 s"));
+}
+
+// studio#052 C2 (R2) positive: previews from 0 keep their label; no points:
+// no label.
+#[test]
+fn range_text_from_zero_unchanged() {
+    let context = PreviewContext::default();
+    assert_eq!(
+        preview("sine 0 1 1k", &context).range_text().as_deref(),
+        Some("-1 .. 1 | 0 .. 0.003 s")
+    );
+    assert_eq!(
+        preview("ramp 0 5 0 1", &context).range_text().as_deref(),
+        Some("0 .. 5 | 0 .. 1.25 s")
+    );
+    assert_eq!(preview("steps 2:1 1:0", &context).range_text(), None);
+}
+
 // R2: curve (table) from a measurement file, profile from a library, random
 // as a band; missing files give a note.
 #[test]

@@ -14,8 +14,7 @@ use std::time::{Duration, Instant};
 use eframe::egui;
 use studio_core::{
     CliProjectChecker, Device, Mode, Preview, Problem, ProjectChecker, ProjectDoc, StimulusEditor,
-    StimulusForm, Sweep, SweepKind, TolItem, TolTarget, Tolerance, format_value, preview,
-    project_libraries,
+    StimulusForm, Sweep, SweepKind, TolItem, TolTarget, Tolerance, preview, project_libraries,
 };
 
 use crate::error_label;
@@ -741,12 +740,9 @@ fn plot(ui: &mut egui::Ui, preview: &Preview) {
             points,
             egui::Stroke::new(1.5, visuals.hyperlink_color),
         ));
-        ui.weak(format!(
-            "{} .. {} | 0 .. {} s",
-            format_value(low),
-            format_value(high),
-            format_value(t1)
-        ));
+        if let Some(text) = preview.range_text() {
+            ui.weak(text);
+        }
     }
     if !preview.note.is_empty() {
         ui.weak(&preview.note);
