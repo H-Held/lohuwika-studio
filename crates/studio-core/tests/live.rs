@@ -451,7 +451,7 @@ fn stop_keeps_last_state() {
     session.stop();
     assert_eq!(session.status(), &LiveStatus::Stopped);
     let runs = session.shown().runs;
-    assert!(runs >= 5 && runs < 200, "{runs}");
+    assert!((5..200).contains(&runs), "{runs}");
     sleep(Duration::from_millis(50));
     session.poll(Instant::now());
     assert_eq!(session.shown().runs, runs);
