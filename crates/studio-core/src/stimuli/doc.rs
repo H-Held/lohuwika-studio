@@ -93,14 +93,17 @@ pub struct Sweep {
 
 impl Sweep {
     /// `values` as one line of the form (studio#050): separated by spaces;
-    /// a value with a space, a quote or no text is a TOML basic string in
-    /// quotes (`"1 k"`, `\` and `"` escaped), so it stays one value.
+    /// a value with a space, a control character, a quote or no text is a
+    /// TOML basic string in quotes (`"1 k"`), so it stays one value. Escapes:
+    /// see `basic_string` (studio#056).
     pub fn values_text(&self) -> String {
         self.values
             .iter()
             .map(|text| {
-                if text.is_empty() || text.contains(|c: char| c.is_whitespace() || c == '"') {
-                    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+                if text.is_empty()
+                    || text.contains(|c: char| c.is_whitespace() || c.is_control() || c == '"')
+                {
+                    basic_string(text)
                 } else {
                     text.clone()
                 }
@@ -115,6 +118,28 @@ impl Sweep {
     pub fn set_values_text(&mut self, text: &str) {
         self.values = list_words(text);
     }
+}
+
+/// `text` as a TOML basic string in quotes: `\` and `"` escaped, line
+/// break, tab and carriage return as `\n`, `\t`, `\r`, other control
+/// characters as `\uXXXX`. So the line has no control character and reads
+/// back to the same text (studio#056).
+fn basic_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            c if c.is_control() => out.push_str(&format!("\\u{:04X}", u32::from(c))),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// Words of `text` for [`Sweep::set_values_text`].
