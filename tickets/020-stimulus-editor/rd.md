@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/020-stimulus-editor
 - Merge into: dev
-- Needs: LoHuWiKa INT-09 rest: sidecar keys for off-board devices, stimuli and sweep/tolerance setup, with validator (LoHuWiKa ticket to be created)
+- Needs: LoHuWiKa#335 (sidecar devices, stimulus, sweep, check)
 - Related: LoHuWiKa#062/063 (sweeps and Monte Carlo setup), LoHuWiKa#104 (interference sources as stimuli)
 - Decision: none
 - Version impact: Y
