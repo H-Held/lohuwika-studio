@@ -1,6 +1,6 @@
 # 010 - Pin and UART view for firmware runs
 
-- Status: blocked
+- Status: ready
 - Difficulty: medium (reads `--events` file, digital rows, text console)
 - Task: S6 (part)
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/010-pin-uart-view
 - Merge into: dev
-- Needs: studio#008 (waveform view on `dev`); studio#009 (events file per run)
+- Needs: none (studio#008, studio#009 done)
 - Related: LoHuWiKa#057 R7 (events format)
 - Decision: none
 - Version impact: Y

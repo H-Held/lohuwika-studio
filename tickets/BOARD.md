@@ -5,8 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | in-progress | hard | dennisclaude1 | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
-| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
+| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | ready | medium | - | dev | none (studio#008, studio#009 done) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#335 (sidecar devices, stimulus, sweep, check) |
@@ -27,7 +26,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 - 0.1.0 Must: **004 → 008**, 007, 013, 015, 016. Nice: 014, 003.
 - 0.2.0 Must: **009 → 010 → 011**. Nice: 012, 014.
-- Later: 012. Done: 006, 005 (2026-12-26).
+- Later: 012. Done: 006, 005, 009 (2026-12-26).
 
 ## Can start now
 
@@ -35,13 +34,13 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
 - 043, 044: found by cleanup 042 (2026-12-26), `Needs: none`.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040: 032 done (2026-12-26).
-- 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
+- **010: ready since studio#009 merged (2026-12-26). Must for 0.2.0, critical path 010 → 011.** Events file per run: `<result>.events.jsonl` ([docs/FIRMWARE.md](../docs/FIRMWARE.md)).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
 - 018: Henry's request of 2026-12-11 (library browser and editor).
 - 003, 004: studio#002 merged on 2026-12-07.
 
-- Next cleanup: also review 007, 021 and 006. They were merged after cleanup 034 was created and were out of its scope (coordinator, 2026-12-26).
+- Next cleanup: also review 007, 021 and 006. They were merged after cleanup 034 was created and were out of its scope (coordinator, 2026-12-26). Also 009: merged after cleanup 042 was created (2026-12-26).
 
 ## Waiting (and why)
 

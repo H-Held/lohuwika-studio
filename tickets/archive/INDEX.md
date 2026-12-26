@@ -33,3 +33,4 @@
 | 005 | Live progress bar with pattern and cache status | done | 2026-12-26 | dev | [005](005-progress-display/SUMMARY.md) |
 | 038 | Check results: click on a time outside the zoomed view shows no cursor | done | 2026-12-26 | dev | [038](038-checks-cursor-out-of-view/SUMMARY.md) |
 | 022 | Live Monte Carlo and layout view (layout part: 041) | done | 2026-12-26 | dev | [022](022-live-monte-carlo-view/SUMMARY.md) |
+| 009 | Start lohuwika-emu with a run, firmware co-simulation from Studio | done | 2026-12-26 | dev | [009](009-emu-process/SUMMARY.md) |
