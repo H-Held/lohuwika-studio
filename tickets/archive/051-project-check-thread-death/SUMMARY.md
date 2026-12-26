@@ -31,7 +31,7 @@
 | same with the fix | `test result: ok. 37 passed; 0 failed; 2 ignored` |
 | `scripts/full-test.sh -j 4` (`77f3eac`, with 049, Linux) | `full run: ok`; step 1: 575 passed, 0 failed, 13 ignored; step 2: `speed_slow::waveform_redraw_wall_time ... ok`; step 3: 589 listed tests, none missing |
 | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check` | clean; `advisories ok, bans ok, licenses ok, sources ok` |
-| GitHub Actions `rust` on the branch | CI_RESULT |
+| GitHub Actions `rust` on the branch (`fbac634`, run 51939053909) | all 5 jobs green: Linux, macOS, Windows, real engine, dependencies |
 
 New tests (`crates/studio-core/tests/stimuli.rs`):
 `panicking_checker_is_stu202_and_leaves_no_copy` (C1, C2, negative: exact
