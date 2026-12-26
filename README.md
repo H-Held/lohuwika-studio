@@ -38,6 +38,21 @@ Studio needs the LoHuWiKa simulator: download it from the
 `lohuwika` program in this order: the setting `lohuwika_path` (File > Settings),
 the environment variable `LOHUWIKA_BIN`, then `PATH`.
 
+### Supported versions
+
+At start, before each run and on "Check again", Studio runs
+`lohuwika --version --json` and `lohuwika-emu --version --json` (time limit
+5 s) and compares the versions. A version that does not fit gives a dialog and
+a message in the status bar (`STU060` to `STU063`); Run stays disabled.
+
+| lohuwika-studio | LoHuWiKa engine API | lohuwika-emu protocol |
+|---|---|---|
+| 0.0.0 (`dev`) | 0.1 | 0 |
+
+Rules: LoHuWiKa `docs/VERSIONING.md`. At API MAJOR 0 the MINOR must be equal.
+Studio finds `lohuwika-emu` through the environment variable
+`LOHUWIKA_EMU_BIN`, then `PATH`. Without it, circuit simulation still works.
+
 Studio archives (`lohuwika-studio-<version>-<target>.tar.gz` or `.zip`) and
 their `SHA256SUMS` come from `scripts/package.sh` (Linux) and
 `scripts/package.ps1` (Windows); see the scripts for details.

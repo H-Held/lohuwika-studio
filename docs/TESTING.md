@@ -60,10 +60,28 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test project_tests -- --ignored
 ```
 
+## Version check with the real programs
+
+`crates/studio-core/tests/probe.rs` has one `#[ignore]` test
+`needs_real_programs` (studio#007 C13): both programs must be `Compatible`, and
+the versions Studio shows must equal their own `--version --json`. Fails
+without the variables.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+LOHUWIKA_EMU_BIN=<lohuwika-emu checkout>/target/release/lohuwika-emu \
+  cargo test --release -p studio-core --test probe -- --ignored
+```
+
+The other probe tests use the helpers `fake-engine` and `fake-emu`
+(`src/fake_version.rs`). `speed_medium::timeout_after_5_s_and_killed` and
+`speed_medium::slow_but_valid_after_3_s` take 5 s and 3 s.
+
 ## Real engine in CI
 
 studio#032. Job `engine` in `.github/workflows/rust.yml` (Linux) runs the 5
-`#[ignore]` tests of `studio-core` against LoHuWiKa `dev`:
+`#[ignore]` engine tests of `studio-core` against LoHuWiKa `dev`. Not
+`probe.rs` `needs_real_programs`: it also needs lohuwika-emu.
 
 - Checks out `H-Held/lohuwika` branch `dev` into `lohuwika/` and builds
   `lohuwika` and `lohuwika-libcheck` (release, `--locked`).

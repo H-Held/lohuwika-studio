@@ -57,6 +57,10 @@ None here. TC-033-1 in studio#033.
 
 ## Open points
 
+- studio#007 (merged 2026-12-26, during this ticket) added a 6th \`#[ignore]\`
+  test in \`studio-core\`: \`probe.rs\` \`needs_real_programs\`. It needs
+  \`LOHUWIKA_EMU_BIN\` too, so it is not in the job (R1 names 5 tests). Candidate
+  for a follow-up ticket (build lohuwika-emu \`dev\` in the job).
 - Engine job runs on every push and takes the engine build time (no cache).
   Cache with `actions/cache` possible later (new action, pinned SHA).
 
