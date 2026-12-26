@@ -126,6 +126,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- GUI test `progress_rate` no longer fails on a busy Windows runner: it
+  measures the CPU time of the GUI thread per frame (50 ms unchanged); the
+  wall-time check is kept as `speed_slow::progress_rate_wall_time`, run
+  alone (studio#058, TC-058-1). (none)
+
 - Stimulus editor: a half-filled stimulus form (studio#049) no longer shows
   up at another device with the same drive and text. It is dropped on
   "Reload", when another project opens and with its device; it moves with its
