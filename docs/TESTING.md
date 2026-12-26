@@ -13,6 +13,27 @@ cargo deny check
 
 Fast: `cargo test --workspace --release --locked -- --skip speed_medium --skip speed_slow`
 
+## Full run
+
+All tests, all time classes, same verdict as CI (studio#040):
+
+```sh
+scripts/full-test.sh -j 4
+```
+
+- Step 1: all tests except `speed_slow`, in parallel (CI step "Test").
+- Step 2: the `speed_slow` tests alone, `--test-threads=1` (CI step "Test
+  (wall time, alone)"). See [Waveform redraw time](#waveform-redraw-time).
+- Step 3: `scripts/check-skips.sh --list`: no silent skip, and every test of
+  `cargo test -- --list` has a result line. A run that leaves out a test
+  fails with `missing test in full run: <test>`.
+- Any red step: run red (`full run: FAILED`). No retry, no second try of the
+  wall-time test. Logs: `$FULL_TEST_LOGS` or a new folder in `$TMPDIR`.
+- `cargo test --workspace --release --locked` alone runs the wall-time test
+  next to all other tests. Under load it fails although the code is fine
+  (studio#021, 006: median 19.7 and 21.2 ms at load 8 and 15). Use the script.
+- As root the skip check fails as in CI (`silent skip in CI: ...`).
+
 No workspace on the branch: no code tests exist. Run the checks in `eval.md`.
 
 ## Set a time class
@@ -32,7 +53,8 @@ studio#029, 008 C4: 20 signals x 1e6 points, frame and tessellation under
   (`GetThreadTimes`, tick about 15.6 ms): mean of the 50 frames checked as
   well.
 - `speed_slow::waveform_redraw_wall_time`: wall time, what the user feels.
-  Fails when other work shares the CPU. Run alone:
+  Fails when other work shares the CPU. [Full run](#full-run) step 2 runs it
+  alone. By hand:
 
 ```sh
 cargo test --release --locked -p lohuwika-studio --test gui -- speed_slow::waveform_redraw_wall_time --test-threads=1
