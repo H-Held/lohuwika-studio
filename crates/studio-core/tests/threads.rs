@@ -199,6 +199,15 @@ fn rejects_invalid_read_only_file() {
     let mut permissions = fs::metadata(&file).unwrap().permissions();
     permissions.set_readonly(true);
     fs::set_permissions(&file, permissions.clone()).unwrap();
+    // As root (Docker, many CI runners) a read-only file stays writable;
+    // the save error cannot occur there (as studio#023).
+    if fs::OpenOptions::new().append(true).open(&file).is_ok() {
+        println!("skipped: file writable (root?)");
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        fs::set_permissions(&file, permissions).unwrap();
+        return;
+    }
     let mut project = Project::open(&dir).unwrap();
     let error = project.set_threads(count(3)).unwrap_err();
     assert_eq!(error.code(), "STU014");
