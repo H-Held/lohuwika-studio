@@ -584,3 +584,16 @@ fn cursor_to_not_finite_changes_nothing_038() {
     empty.cursor_to(0.001);
     assert!(empty.view().is_none());
 }
+
+/// studio#039 R4: `-` (no limit) in the weak text colour, neither PASS green
+/// nor the error colour, in light and dark.
+#[test]
+fn unchecked_verdict_color_weak_039() {
+    for visuals in [Visuals::light(), Visuals::dark()] {
+        let weak = verdict_color(Verdict::Unchecked, &visuals);
+        assert_eq!(weak, visuals.weak_text_color());
+        assert_ne!(weak, PASS_COLOR);
+        assert_ne!(weak, visuals.error_fg_color);
+        assert_ne!(weak, verdict_color(Verdict::Pass, &visuals));
+    }
+}

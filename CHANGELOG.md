@@ -95,6 +95,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
   test job fails on `skipped: file writable (root?)`
   (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
+- Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
+  `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
+  `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
 
 ### Fixed
 
