@@ -178,7 +178,7 @@ impl CliReportEngine {
 
 /// Reads a pipe line by line on its own thread: every line goes to `lines`,
 /// the whole text is the thread's result. A full pipe would stop the engine.
-fn read_lines(
+pub(crate) fn read_lines(
     pipe: Option<impl Read + Send + 'static>,
     lines: Sender<String>,
 ) -> Option<JoinHandle<String>> {
@@ -198,7 +198,7 @@ fn read_lines(
     })
 }
 
-fn joined(thread: Option<JoinHandle<String>>) -> String {
+pub(crate) fn joined(thread: Option<JoinHandle<String>>) -> String {
     thread.and_then(|t| t.join().ok()).unwrap_or_default()
 }
 

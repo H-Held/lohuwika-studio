@@ -18,7 +18,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use lohuwika_studio::{
     App, CHECKS_HEADING, CURSOR_LABELS, NAME_LABEL, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED,
-    short_value, verdict_color,
+    WaveformPanel, short_value, verdict_color,
 };
 use studio_core::{
     CaseChecker, CheckOutcome, Error, FolderDialog, RunEvent, RunHandle, RunRequest, Runner,
@@ -472,4 +472,128 @@ fn report_1_0_hover_text() {
     assert_eq!(s.harness.state().checks().time_of("vmid"), Some(3e-3));
     hover_text(&mut s.harness, "vmax", NO_TIME);
     assert!(s.harness.query_by_label(NO_TIME_REPORT).is_none());
+}
+
+// ---- time outside the zoomed view (studio#038) ---------------------------
+// `ramp.csv` runs from 0 to 4 ms.
+
+fn range(harness: &Harness<'_, App>) -> (f64, f64) {
+    harness.state().waveform().view().unwrap().range()
+}
+
+/// Zooms the waveform view to `a..b` and draws a frame.
+fn zoom(harness: &mut Harness<'_, App>, a: f64, b: f64) {
+    let view = harness.state_mut().waveform_mut().view_mut().unwrap();
+    assert!(view.zoom_box(a, b));
+    harness.run();
+}
+
+/// C1: view on the first 10 % (0 to 0.4 ms), click on `vmid` at 3 ms (75 %):
+/// the view moves to show 3 ms, same span, cursor 1 at 3 ms.
+#[test]
+fn click_outside_view_moves_view_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.0, 0.0004);
+    click_row(&mut s.harness, "vmid");
+    assert_eq!(cursor(&s.harness), Some(0.003));
+    let (start, end) = range(&s.harness);
+    assert!(start <= 0.003 && 0.003 <= end, "range {start}..{end}");
+    assert!(
+        ((end - start) - 0.0004).abs() < 1e-12,
+        "span {start}..{end}"
+    );
+}
+
+/// C1, at the end of the run: the view stays inside the full range.
+#[test]
+fn click_near_end_keeps_view_inside_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.0, 0.002);
+    click_row(&mut s.harness, "vmid");
+    assert_eq!(cursor(&s.harness), Some(0.003));
+    assert_eq!(range(&s.harness), (0.002, 0.004));
+}
+
+/// C2: time inside the shown range: range unchanged, cursor 1 at the time.
+#[test]
+fn click_inside_view_keeps_range_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.001, 0.0018);
+    click_row(&mut s.harness, "rise");
+    assert_eq!(cursor(&s.harness), Some(0.0015));
+    assert_eq!(range(&s.harness), (0.001, 0.0018));
+}
+
+/// C3: measurement without a time: range and cursors unchanged.
+#[test]
+fn click_without_time_keeps_range_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.0, 0.0004);
+    for name in ["vavg", "never"] {
+        click_row(&mut s.harness, name);
+        assert_eq!(cursor(&s.harness), None, "{name}");
+        assert_eq!(range(&s.harness), (0.0, 0.0004), "{name}");
+    }
+    hover_text(&mut s.harness, "vavg", NO_TIME_REPORT);
+}
+
+/// `WaveformPanel` with `ramp.csv`, zoomed to `a..b`; no window.
+fn ramp_panel(a: f64, b: f64) -> WaveformPanel {
+    let mut panel = WaveformPanel::default();
+    panel.open(&data("ramp.csv"));
+    assert!(panel.view_mut().unwrap().zoom_box(a, b));
+    panel
+}
+
+/// R1 without a window: time before the view moves it back, centred on the
+/// time as far as the full range allows; same span.
+#[test]
+fn cursor_to_outside_pans_038() {
+    let mut panel = ramp_panel(0.003, 0.0034);
+    panel.cursor_to(0.0015);
+    let view = panel.view().unwrap();
+    assert_eq!(view.cursor(0), Some(0.0015));
+    let (start, end) = view.range();
+    assert!((start - 0.0013).abs() < 1e-12 && (end - 0.0017).abs() < 1e-12);
+    let mut panel = ramp_panel(0.003, 0.0034);
+    panel.cursor_to(0.0);
+    let (start, end) = panel.view().unwrap().range();
+    // Span 0.0034 - 0.003 is 0.4 ms only up to rounding.
+    assert!(
+        start == 0.0 && (end - 0.0004).abs() < 1e-12,
+        "{start}..{end}"
+    );
+}
+
+/// Negative without a window: a time that is not finite changes neither
+/// range nor cursors; without a result nothing happens.
+#[test]
+fn cursor_to_not_finite_changes_nothing_038() {
+    let mut panel = ramp_panel(0.001, 0.0014);
+    panel.cursor_to(0.001);
+    let before = panel.view().unwrap().clone();
+    for t in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        panel.cursor_to(t);
+        assert_eq!(panel.view(), Some(&before), "{t}");
+    }
+    let mut empty = WaveformPanel::default();
+    empty.cursor_to(0.001);
+    assert!(empty.view().is_none());
+}
+
+/// studio#039 R4: `-` (no limit) in the weak text colour, neither PASS green
+/// nor the error colour, in light and dark.
+#[test]
+fn unchecked_verdict_color_weak_039() {
+    for visuals in [Visuals::light(), Visuals::dark()] {
+        let weak = verdict_color(Verdict::Unchecked, &visuals);
+        assert_eq!(weak, visuals.weak_text_color());
+        assert_ne!(weak, PASS_COLOR);
+        assert_ne!(weak, visuals.error_fg_color);
+        assert_ne!(weak, verdict_color(Verdict::Pass, &visuals));
+    }
 }
