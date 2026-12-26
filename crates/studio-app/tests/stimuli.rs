@@ -18,8 +18,9 @@ use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use lohuwika_studio::{
-    ADD_STIMULUS, App, CANCEL_REMOVE, CONFIRM_REMOVE, NAME_LABEL, REMOVE_DEVICE, SAVE_STIMULI,
-    STIMULI_BUTTON, STIMULI_HEADING, confirm_remove_text, drive_taken_text, gap_text,
+    ADD_STIMULUS, App, CANCEL_REMOVE, CONFIRM_REMOVE, NAME_LABEL, RELOAD_STIMULI, REMOVE_DEVICE,
+    SAVE_STIMULI, STIMULI_BUTTON, STIMULI_HEADING, StimuliPanel, confirm_remove_text,
+    drive_taken_text, gap_text,
 };
 use studio_core::{
     CaseChecker, CheckOutcome, Error, FolderDialog, Problem, ProjectChecker, RunEvent, RunHandle,
@@ -582,4 +583,158 @@ mod missing_054 {
         assert_eq!(doc_text(&s.harness), DIMMER_PROJECT);
         assert!(save_disabled(&s.harness));
     }
+}
+
+// ----- studio#057: drafts belong to one device of one document -----
+
+/// Two devices `a` and `b`, both with `vin = "ramp 0 5 0 1"`.
+const TWO_RAMPS: &str = "format_version = \"1.0\"\nnetlist = \"board.cir\"\n\n[[devices]]\nname = \"a\"\npart = \"p\"\nstimulus = { vin = \"ramp 0 5 0 1\" }\n\n[[devices]]\nname = \"b\"\npart = \"p\"\nstimulus = { vin = \"ramp 0 5 0 1\" }\n";
+
+struct PanelState {
+    panel: StimuliPanel,
+    dir: PathBuf,
+}
+
+/// The panel alone, open on `dir`; `dir` can change between frames.
+fn panel_harness(dir: &Path) -> Harness<'static, PanelState> {
+    let mut panel = StimuliPanel::new(None);
+    panel.set_checker(Arc::new(RampChecker));
+    panel.toggle(Some(dir));
+    let state = PanelState {
+        panel,
+        dir: dir.to_path_buf(),
+    };
+    let mut harness = Harness::new_ui_state(
+        |ui, s: &mut PanelState| {
+            let dir = s.dir.clone();
+            s.panel.update(ui.ctx(), Some(&dir));
+            s.panel.show(ui);
+        },
+        state,
+    );
+    harness.set_size(Vec2::new(1600.0, 1400.0));
+    panel_settle(&mut harness);
+    harness
+}
+
+fn panel_settle(harness: &mut Harness<'_, PanelState>) {
+    let start = Instant::now();
+    harness.run();
+    while harness.state().panel.editor().is_checking() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "check did not end"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+        harness.step();
+    }
+    harness.run();
+}
+
+/// Project folder with `TWO_RAMPS` as its project file.
+fn two_ramps() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("two.lohuwika.toml"), TWO_RAMPS).unwrap();
+    dir
+}
+
+/// Values of all fields labelled `label`, in device order.
+fn values(harness: &Harness<'_, PanelState>, label: &str) -> Vec<String> {
+    harness
+        .get_all_by_role_and_label(Role::TextInput, label)
+        .map(|n| n.accesskit_node().value().unwrap_or_default())
+        .collect()
+}
+
+/// Clears "from" of device `n`: a draft with a gap.
+fn clear_from(harness: &mut Harness<'_, PanelState>, n: usize) {
+    let field = harness
+        .get_all_by_role_and_label(Role::TextInput, "from")
+        .nth(n)
+        .unwrap();
+    field.focus();
+    field.set_text_value_accesskit("");
+    panel_settle(harness);
+}
+
+fn panel_click(harness: &mut Harness<'_, PanelState>, label: &str, n: usize) {
+    harness
+        .get_all_by_role_and_label(Role::Button, label)
+        .nth(n)
+        .unwrap()
+        .click();
+    panel_settle(harness);
+}
+
+fn gap_notes(harness: &Harness<'_, PanelState>) -> usize {
+    harness
+        .query_all_by_label(&gap_text("from", "ramp 0 5 0 1"))
+        .count()
+}
+
+// R1: removing the device of a draft drops it; the next device (now at its
+// index, same drive and text) shows its own values. Before studio#057 it
+// showed the draft of the removed device.
+#[test]
+fn draft_dropped_with_its_device() {
+    let dir = two_ramps();
+    let mut h = panel_harness(dir.path());
+    clear_from(&mut h, 0);
+    assert_eq!(values(&h, "from"), ["", "0"]);
+    assert_eq!(gap_notes(&h), 1);
+    panel_click(&mut h, REMOVE_DEVICE, 0);
+    panel_click(&mut h, CONFIRM_REMOVE, 0);
+    assert_eq!(values(&h, "name"), ["b"]);
+    assert_eq!(values(&h, "from"), ["0"]);
+    assert_eq!(gap_notes(&h), 0);
+}
+
+// R1 negative, R2: removing another device keeps the draft with its device,
+// also when the device moves to a lower index.
+#[test]
+fn draft_moves_with_its_device() {
+    let dir = two_ramps();
+    let mut h = panel_harness(dir.path());
+    clear_from(&mut h, 1);
+    panel_click(&mut h, REMOVE_DEVICE, 0);
+    panel_click(&mut h, CONFIRM_REMOVE, 0);
+    assert_eq!(values(&h, "name"), ["b"]);
+    assert_eq!(values(&h, "from"), [""]);
+    assert_eq!(gap_notes(&h), 1);
+}
+
+// R1: "Reload" and another project drop the draft.
+#[test]
+fn draft_dropped_on_reload_and_other_project() {
+    let dir = two_ramps();
+    let mut h = panel_harness(dir.path());
+    clear_from(&mut h, 0);
+    panel_click(&mut h, RELOAD_STIMULI, 0);
+    assert_eq!(values(&h, "from"), ["0", "0"]);
+    assert_eq!(gap_notes(&h), 0);
+    clear_from(&mut h, 0);
+    let other = two_ramps();
+    h.state_mut().dir = other.path().to_path_buf();
+    panel_settle(&mut h);
+    assert_eq!(h.state().panel.editor().project_dir(), Some(other.path()));
+    assert_eq!(values(&h, "from"), ["0", "0"]);
+    assert_eq!(gap_notes(&h), 0);
+}
+
+// R2: the draft stays while other fields of the project are edited.
+#[test]
+fn draft_stays_while_other_fields_change() {
+    let dir = two_ramps();
+    let mut h = panel_harness(dir.path());
+    clear_from(&mut h, 0);
+    let field = h
+        .get_all_by_role_and_label(Role::TextInput, "to")
+        .nth(1)
+        .unwrap();
+    field.focus();
+    field.set_text_value_accesskit("6");
+    panel_settle(&mut h);
+    assert_eq!(values(&h, "from"), ["", "0"]);
+    assert_eq!(values(&h, "to"), ["5", "6"]);
+    assert_eq!(gap_notes(&h), 1);
 }
