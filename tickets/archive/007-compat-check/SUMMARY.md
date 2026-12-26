@@ -48,7 +48,7 @@ Done 2026-12-26. Version impact: Y. Last complete `PROGRESS.md`: commit
 
 | Command | Result |
 |---|---|
-| `flock ... cargo test -j 4 --workspace --release --locked` (merge with dev, all time classes) | 35 binaries: 400 passed, 0 failed, 6 ignored |
+| `flock ... cargo test -j 4 --workspace --release --locked` (all time classes; merge with dev 9d312df, later dev changes only `tickets/`) | 35 binaries: 400 passed, 0 failed, 6 ignored |
 | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check` | ok |
 | C13: `... --test probe needs_real_programs -- --ignored`, LoHuWiKa dev 2300731c, emu dev c7fd1e4 | 1 passed |
 | C13 negative: `LOHUWIKA_EMU_BIN` = `lohuwika` | FAILED as expected (`field 'protocol' is not an object`) |
