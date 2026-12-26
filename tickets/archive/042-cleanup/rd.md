@@ -1,10 +1,10 @@
 # 042 - Cleanup after 005, 022, 032, 037, 038
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (review and refactor of 5 tickets, behaviour must stay the same)
 - Task: none
 - Requested by: Henry (standing order, WORKFLOW.md "Cleanup ticket")
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/042-cleanup
 - Merge into: dev

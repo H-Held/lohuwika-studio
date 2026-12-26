@@ -13,7 +13,6 @@ counts.
 | 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | in-progress | easy | dennisclaude1 | dev | none (studio#032 done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
-| 042 | [Cleanup after 005, 022, 032, 037, 038](042-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | ready | easy | - | dev | none |
 | 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | ready | easy | - | dev | none |
 
@@ -29,7 +28,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- **042: cleanup, due after the merge of 022 (2026-12-26). Takes priority over new feature tickets.**
 - **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
 - 043, 044: found by cleanup 042 (2026-12-26), `Needs: none`.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040: 032 done (2026-12-26).
@@ -39,7 +37,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - 018: Henry's request of 2026-12-11 (library browser and editor).
 - 003, 004: studio#002 merged on 2026-12-07.
 
-- Next cleanup: also review 007, 021 and 006. They were merged after cleanup 034 was created and were out of its scope (coordinator, 2026-12-26).
+- Next cleanup: also the files skipped by cleanup 042 ([report](../docs/reviews/2026-12-26-042-cleanup.md#skipped-files)) (2026-12-26).
 
 ## Waiting (and why)
 

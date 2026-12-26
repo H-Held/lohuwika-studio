@@ -222,19 +222,14 @@ impl ReportPanel {
         if !status.is_empty() {
             ui.label(status);
         }
-        let problem = match (self.session.export_state(), self.session.watch_state()) {
-            (_, WatchState::NoResults) | (ExportState::NoResults, _) => Some(None),
-            (_, WatchState::Failed(error)) | (ExportState::Failed(error), _) => {
-                Some(Some(error.clone()))
-            }
-            _ => None,
-        };
-        match problem {
-            Some(None) => {
+        match (self.session.export_state(), self.session.watch_state()) {
+            (_, WatchState::NoResults) | (ExportState::NoResults, _) => {
                 ui.label(RUN_FIRST);
             }
-            Some(Some(error)) => error_label(ui, &error),
-            None => {}
+            (_, WatchState::Failed(error)) | (ExportState::Failed(error), _) => {
+                error_label(ui, error);
+            }
+            _ => {}
         }
         if let Some(error) = &self.open_error {
             error_label(ui, error);

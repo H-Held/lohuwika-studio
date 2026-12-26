@@ -35,3 +35,4 @@
 | 022 | Live Monte Carlo and layout view (layout part: 041) | done | 2026-12-26 | dev | [022](022-live-monte-carlo-view/SUMMARY.md) |
 | 039 | Missing tests for waveform panes, test runner and editor details | done | 2026-12-26 | dev | [039](039-missing-panel-tests/SUMMARY.md) |
 | 036 | Windows: line of an included file is marked in the case | done | 2026-12-26 | dev | [036](036-windows-include-line/SUMMARY.md) |
+| 042 | Cleanup after 005, 022, 032, 037, 038 | done | 2026-12-26 | dev | [042](042-cleanup/SUMMARY.md) |
