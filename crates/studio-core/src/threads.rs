@@ -9,6 +9,7 @@ use std::fmt;
 use std::num::{NonZeroU32, NonZeroUsize};
 
 use crate::Error;
+use crate::progress::unknown_option;
 
 /// Key in `studio-project.toml`. Missing means [`Threads::Auto`].
 pub const THREADS_KEY: &str = "threads";
@@ -169,10 +170,7 @@ impl CoreChoice {
 /// `lohuwika run` rejected `--threads` as unknown option (exit code 2): an
 /// engine before LoHuWiKa#008.
 pub(crate) fn threads_unsupported(code: Option<i32>, stderr: &str) -> bool {
-    code == Some(2)
-        && stderr
-            .lines()
-            .any(|line| line.contains("unknown option") && line.contains(THREADS_OPTION))
+    unknown_option(code, stderr, THREADS_OPTION)
 }
 
 #[cfg(test)]
