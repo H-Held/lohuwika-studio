@@ -10,7 +10,7 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
-| 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | ready | easy | - | dev | none |
+| 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 056 | [Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit](056-sweep-values-line-break/rd.md) | ready | easy | - | dev | none |
 | 057 | [Stimulus editor: a draft form stays after device removal, reload or project change](057-stimulus-draft-other-device/rd.md) | ready | easy | - | dev | none |
 

@@ -1,10 +1,10 @@
 # 054 - Stimulus editor: missing tests found by cleanup 047
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (tests only, no product code)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/054-stimulus-editor-missing-tests
 - Merge into: dev
