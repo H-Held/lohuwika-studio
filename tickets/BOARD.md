@@ -10,7 +10,7 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
-| 049 | [Stimulus editor: clearing a middle field moves the later values left](049-stimulus-form-empty-field-shift/rd.md) | ready | medium | - | dev | none |
+| 049 | [Stimulus editor: clearing a middle field moves the later values left](049-stimulus-form-empty-field-shift/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 050 | [Stimulus editor: list sweep splits string values with spaces](050-sweep-values-with-spaces/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 051 | [Stimulus editor: a dead check thread never shows STU202 and leaves the check copy](051-project-check-thread-death/rd.md) | ready | easy | - | dev | none |
 | 052 | [Stimulus preview: time label always starts at 0](052-preview-time-label/rd.md) | ready | easy | - | dev | none |
