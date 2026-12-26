@@ -1,10 +1,10 @@
 # 058 - `progress::progress_rate` measures wall time per frame and fails on busy Windows runners
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (one GUI test)
 - Task: none
 - Requested by: Dennis's AI (CI runs 51920512216 and 51941646481, 2026-12-26)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/058-progress-rate-wall-time
 - Merge into: dev

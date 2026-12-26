@@ -12,7 +12,7 @@ counts.
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 057 | [Stimulus editor: a draft form stays after device removal, reload or project change](057-stimulus-draft-other-device/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
-| 058 | [`progress::progress_rate` measures wall time per frame and fails on busy Windows runners](058-progress-rate-wall-time/rd.md) | ready | easy | - | dev | none |
+| 058 | [`progress::progress_rate` measures wall time per frame and fails on busy Windows runners](058-progress-rate-wall-time/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 059 | [`scripts/check-skips.sh` reports a passed test as missing when stderr shares its result line](059-check-skips-interleaved-stderr/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
