@@ -66,7 +66,7 @@ fn recorded_stderr_before_result_counts() {
         "buttons_disabled_without_project",
     ];
     assert_eq!(
-        check(&names, &data("interleaved-056.log")),
+        check(&names, &data("interleaved-056.txt")),
         (0, String::new())
     );
 }

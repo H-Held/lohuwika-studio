@@ -1,0 +1,10 @@
+running 73 tests
+test buttons_disabled_without_project_core_error ... ok
+test compat::incompat_dialog_about_box_shows_versions ... ok
+error STU060: LoHuWiKa engine 2.0 is not compatible with this LoHuWiKa Studio. Studio supports engine API 1.x. Please install a matching LoHuWiKa or update LoHuWiKa Studio.test compat::incompat_dialog_not_shown_for_missing_programs ... ok
+
+test chooser_trait_used_for_two_files ... ok
+test compat::incompat_dialog_text_badge_and_details ... ok
+test chooser_cancel_changes_nothing ... ok
+test buttons_disabled_without_project ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
