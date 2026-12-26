@@ -10,7 +10,6 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
-| 045 | [Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN](045-windows-live-test-crash/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 046 | [Tests panel: pass the part library to `lohuwika test` for projects with devices](046-tests-panel-library/rd.md) | in-progress | easy | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
 
 ## Releases
@@ -25,7 +24,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- **045: `dev` red on Windows since 022 (`tests/live.rs` crash, 2026-12-26). Fix first.** 035 done (report tests), but Windows CI stops at `live.rs`.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
