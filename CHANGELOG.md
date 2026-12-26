@@ -120,6 +120,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor: "Add stimulus" no longer replaces the stimulus of a drive
+  that has one. The button is disabled with a note naming the drive
+  (studio#053). (Z)
+
 - Stimulus editor: clearing a middle field of a stimulus (ramp "to", random
   "mean") no longer moves the later values into the wrong fields. The text is
   written again when the field is filled; a note names the field. A text

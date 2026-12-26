@@ -18,8 +18,8 @@ use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use lohuwika_studio::{
-    App, CANCEL_REMOVE, CONFIRM_REMOVE, NAME_LABEL, REMOVE_DEVICE, SAVE_STIMULI, STIMULI_BUTTON,
-    STIMULI_HEADING, confirm_remove_text, gap_text,
+    ADD_STIMULUS, App, CANCEL_REMOVE, CONFIRM_REMOVE, NAME_LABEL, REMOVE_DEVICE, SAVE_STIMULI,
+    STIMULI_BUTTON, STIMULI_HEADING, confirm_remove_text, drive_taken_text, gap_text,
 };
 use studio_core::{
     CaseChecker, CheckOutcome, Error, FolderDialog, Problem, ProjectChecker, RunEvent, RunHandle,
@@ -421,4 +421,72 @@ fn typed_separator_stays_while_field_has_focus() {
         .focus();
     settle(&mut s.harness);
     assert_eq!(value(&s.harness), "1 2 3");
+}
+
+/// Types `drive` into the "drive" field of device `n` (0 battery, 1 fan,
+/// 2 strip).
+fn type_drive(harness: &mut Harness<'_, App>, n: usize, drive: &str) {
+    let field = harness
+        .get_all_by_role_and_label(Role::TextInput, "drive")
+        .nth(n)
+        .unwrap();
+    field.focus();
+    field.set_text_value_accesskit(drive);
+    settle(harness);
+}
+
+fn add_stimulus_disabled(harness: &Harness<'_, App>, n: usize) -> bool {
+    harness
+        .get_all_by_role_and_label(Role::Button, ADD_STIMULUS)
+        .nth(n)
+        .unwrap()
+        .accesskit_node()
+        .is_disabled()
+}
+
+// studio#053 R1: "Add stimulus" for a drive that has a stimulus is disabled
+// with a note; a click changes nothing. Before, it replaced the stimulus
+// with `constant 0`.
+#[test]
+fn add_stimulus_keeps_existing_stimulus() {
+    let text = example();
+    let mut s = setup(&text);
+    type_drive(&mut s.harness, 2, "dim");
+    assert!(add_stimulus_disabled(&s.harness, 2));
+    s.harness.get_by_label(&drive_taken_text("dim"));
+    s.harness
+        .get_all_by_role_and_label(Role::Button, ADD_STIMULUS)
+        .nth(2)
+        .unwrap()
+        .click();
+    settle(&mut s.harness);
+    assert_eq!(doc_text(&s.harness), text);
+    assert!(save_disabled(&s.harness));
+}
+
+// studio#053 R2 (and R1 negative): a drive without a stimulus is added as
+// before, also on a device that has another stimulus; no note.
+#[test]
+fn add_stimulus_for_free_drive() {
+    let text = example();
+    let mut s = setup(&text);
+    type_drive(&mut s.harness, 1, "pwm");
+    assert!(!add_stimulus_disabled(&s.harness, 1));
+    assert!(s.harness.query_by_label(&drive_taken_text("pwm")).is_none());
+    s.harness
+        .get_all_by_role_and_label(Role::Button, ADD_STIMULUS)
+        .nth(1)
+        .unwrap()
+        .click();
+    settle(&mut s.harness);
+    assert!(doc_text(&s.harness).contains("stimulus = { pwm = \"constant 0\" }"));
+    type_drive(&mut s.harness, 2, "dim2");
+    assert!(!add_stimulus_disabled(&s.harness, 2));
+    s.harness
+        .get_all_by_role_and_label(Role::Button, ADD_STIMULUS)
+        .nth(2)
+        .unwrap()
+        .click();
+    settle(&mut s.harness);
+    assert!(doc_text(&s.harness).contains("dim = \"steps 0:1 1.5:0.5\", dim2 = \"constant 0\""));
 }
