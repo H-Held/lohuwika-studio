@@ -1,10 +1,10 @@
 # 020 - Device and stimulus editor
 
-- Status: in-progress
+- Status: done
 - Difficulty: hard (all stimulus modes, round trip into the project sidecar file without changing other content)
 - Task: S4
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/020-stimulus-editor
 - Merge into: dev
