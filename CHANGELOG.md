@@ -135,6 +135,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   message of the version check (studio#007). (Z)
 - Report tests expect the PDF path with the separators of the OS; Windows CI
   was red (studio#035, TC-035-1). (none)
+- Run tests no longer fail now and then on a busy machine: `run_after_finish`,
+  `fake_runs_ok` and `new_engine_no_error` do not expect `Running` from the
+  first `poll` of a short fake run; `Running` of a live process has its own
+  test (studio#043, TC-043-1 to TC-043-3). (none)
 - Windows: a message about an included file with a drive letter
   (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
   the case in the netlist editor (studio#036). A location of the case itself
