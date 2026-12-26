@@ -109,6 +109,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Live panel: the hover text of a disabled "Start Monte Carlo" names the real
+  reason (studio#044). No case: `Select a case first`. A running stream: `A
+  Monte Carlo stream is running. Stop it first`. A blocked engine: the engine
+  message of the version check (studio#007). (Z)
 - Windows: a message about an included file with a drive letter
   (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
   the case in the netlist editor (studio#036). A location of the case itself
