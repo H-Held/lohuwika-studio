@@ -13,6 +13,7 @@ counts.
 | 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 056 | [Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit](056-sweep-values-line-break/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 057 | [Stimulus editor: a draft form stays after device removal, reload or project change](057-stimulus-draft-other-device/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
+| 058 | [`progress::progress_rate` measures wall time per frame and fails on busy Windows runners](058-progress-rate-wall-time/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
