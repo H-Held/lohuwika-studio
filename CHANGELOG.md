@@ -126,6 +126,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Full run: `scripts/check-skips.sh --list` no longer reports a passed test
+  as `missing test in full run` when another test's output is on the same
+  line as its result (studio#059). A test without a result is still
+  reported. (none)
+
 - GUI test `progress_rate` no longer fails on a busy Windows runner: it
   measures the CPU time of the GUI thread per frame (50 ms unchanged); the
   wall-time check is kept as `speed_slow::progress_rate_wall_time`, run
