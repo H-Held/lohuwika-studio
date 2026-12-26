@@ -199,7 +199,8 @@ pub struct CheckedText {
 pub struct ProjectCheck {
     checker: Arc<dyn ProjectChecker>,
     due: Option<Instant>,
-    running: Option<Receiver<CheckedText>>,
+    /// The running check and the text it checks.
+    running: Option<(Receiver<CheckedText>, String)>,
     result: Option<CheckedText>,
 }
 
@@ -235,16 +236,18 @@ impl ProjectCheck {
     /// Takes a finished result and starts a due check of `text`, a copy of
     /// `file` with `libraries`.
     pub fn poll(&mut self, now: Instant, file: &Path, text: &str, libraries: &[PathBuf]) {
-        if let Some(receiver) = &self.running {
+        if let Some((receiver, checked)) = &mut self.running {
             match receiver.try_recv() {
                 Ok(result) => {
                     self.result = Some(result);
                     self.running = None;
                 }
                 Err(TryRecvError::Empty) => return,
+                // The thread ended without a result (the checker panicked):
+                // STU202 for the text it checked, so it is shown (studio#051).
                 Err(TryRecvError::Disconnected) => {
                     self.result = Some(CheckedText {
-                        text: String::new(),
+                        text: std::mem::take(checked),
                         outcome: Err(Error::ProjectCheckFailed {
                             reason: "check stopped unexpectedly".to_string(),
                         }),
@@ -260,12 +263,12 @@ impl ProjectCheck {
             let text = text.to_string();
             let libraries = libraries.to_vec();
             let (sender, receiver) = mpsc::channel();
+            self.running = Some((receiver, text.clone()));
             thread::spawn(move || {
                 let outcome = check_copy(checker.as_ref(), &file, &text, &libraries);
                 // The receiver may be gone (panel closed); nothing to do then.
                 let _ = sender.send(CheckedText { text, outcome });
             });
-            self.running = Some(receiver);
         }
     }
 
@@ -276,6 +279,16 @@ impl ProjectCheck {
             self.poll(Instant::now(), file, text, libraries);
             thread::sleep(Duration::from_millis(5));
         }
+    }
+}
+
+/// Removes the check copy when dropped, also when the checker panics
+/// (studio#051).
+struct RemoveOnDrop(PathBuf);
+
+impl Drop for RemoveOnDrop {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
     }
 }
 
@@ -297,7 +310,6 @@ fn check_copy(
     fs::write(&copy, text).map_err(|error| Error::ProjectCheckFailed {
         reason: format!("cannot write '{}': {error}", copy.display()),
     })?;
-    let outcome = checker.check(&copy, libraries);
-    let _ = fs::remove_file(&copy);
-    outcome
+    let copy = RemoveOnDrop(copy);
+    checker.check(&copy.0, libraries)
 }

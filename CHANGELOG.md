@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor (studio#051): a check that ends without an answer (the
+  checker failed inside Studio) now shows `STU202` `check stopped
+  unexpectedly` at once; before, Save said "checking" until the next edit.
+  The `.studio-check-*` copy is removed in this case too. (Z)
+
 - Stimulus editor: clearing a middle field of a stimulus (ramp "to", random
   "mean") no longer moves the later values into the wrong fields. The text is
   written again when the field is filled; a note names the field. A text
