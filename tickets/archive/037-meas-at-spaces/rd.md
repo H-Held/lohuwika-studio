@@ -1,10 +1,10 @@
 # 037 - Check times: at with more than one space or a tab is not found
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (one function)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#034)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/037-meas-at-spaces
 - Merge into: dev

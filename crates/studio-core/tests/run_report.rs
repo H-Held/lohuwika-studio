@@ -196,6 +196,52 @@ fn times_forms() {
     );
 }
 
+/// 037 C1: more than one space or a tab around `=` (bug found by 034 F21).
+#[test]
+fn times_at_with_wide_spaces() {
+    for netlist in [
+        "t\n.meas tran x find v(a) at  =  3m\n",
+        "t\n.meas tran x find v(a) at\t=\t3m\n",
+        "t\n.meas tran x find v(a) at \t= \t 3m\n",
+    ] {
+        assert_eq!(
+            measure_times(netlist),
+            [("x".to_string(), 3e-3)],
+            "{netlist:?}"
+        );
+    }
+}
+
+/// 037 C2: the old forms are unchanged.
+#[test]
+fn times_at_narrow_forms_unchanged() {
+    for netlist in [
+        "t\n.meas tran x find v(a) at=3m\n",
+        "t\n.meas tran x find v(a) at = 3m\n",
+        "t\n.meas tran x find v(a) at =3m\n",
+        "t\n.meas tran x find v(a) at= 3m\n",
+    ] {
+        assert_eq!(
+            measure_times(netlist),
+            [("x".to_string(), 3e-3)],
+            "{netlist:?}"
+        );
+    }
+}
+
+/// 037 C3: `at =` without a value, with wide spaces too, gives no time.
+#[test]
+fn times_at_without_value() {
+    for netlist in [
+        "t\n.meas tran x find v(a) at =\n",
+        "t\n.meas tran x find v(a) at  =  \n",
+        "t\n.meas tran x find v(a) at\t=\t\n",
+        "t\n.meas tran x max v(a) at  =  3m\n",
+    ] {
+        assert_eq!(measure_times(netlist), [], "{netlist:?}");
+    }
+}
+
 #[test]
 fn spice_numbers() {
     for (text, value) in [

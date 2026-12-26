@@ -91,9 +91,15 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `lohuwika run --threads <n|auto>` (LoHuWiKa#008); a saved value above the
   cores here is used clamped and the file is kept; errors `STU050` (engine
   without `--threads`) and `STU051` (invalid value). (Y)
+- CI job `engine` (studio#032): builds LoHuWiKa `dev` and runs every
+  `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
+  test job fails on `skipped: file writable (root?)`
+  (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
 
 ### Fixed
 
+- Check results, report 1.0: `find ... at  =  3m` with more than one space
+  or a tab around `=` now gives its time, like `at=3m` (studio#037). (Z)
 - Engine test `needs_engine_report_1_1` accepts every report 1.x from 1.1 on;
   LoHuWiKa `dev` writes 1.4 (studio#033, TC-033-1). (none)
 - Check results: click on a measurement moves cursor 1 to its `time` of

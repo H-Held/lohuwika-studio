@@ -28,3 +28,5 @@
 | 021 | Report view: choose checks, export PDF, regenerate automatically | done | 2026-12-26 | dev | [021](021-report-view/SUMMARY.md) |
 | 006 | CPU core slider, per project | done | 2026-12-26 | dev | [006](006-core-slider/SUMMARY.md) |
 | 034 | Cleanup after 008 to 033 (13 tickets) | done | 2026-12-26 | dev | [034](034-cleanup/SUMMARY.md) |
+| 032 | CI job with the real engine and check for silent skips | done | 2026-12-26 | dev | [032](032-ci-real-engine-and-skip-check/SUMMARY.md) |
+| 037 | Check times: at with more than one space or a tab is not found | done | 2026-12-26 | dev | [037](037-meas-at-spaces/SUMMARY.md) |

@@ -112,6 +112,48 @@ The other probe tests use the helpers `fake-engine` and `fake-emu`
 (`src/fake_version.rs`). `speed_medium::timeout_after_5_s_and_killed` and
 `speed_medium::slow_but_valid_after_3_s` take 5 s and 3 s.
 
+## Real engine in CI
+
+studio#032. Job `engine` in `.github/workflows/rust.yml` (Linux) runs every
+`#[ignore]` test of `studio-core` against LoHuWiKa `dev`. Only exception:
+`probe.rs` `needs_real_programs`, which also needs lohuwika-emu.
+
+- Checks out `H-Held/lohuwika` branch `dev` into `lohuwika/` and builds
+  `lohuwika` and `lohuwika-libcheck` (release, `--locked`).
+- Sets `LOHUWIKA_REPO` (the checkout, for `library/`) and `LOHUWIKA_BIN`
+  (`lohuwika/target/release/lohuwika`; `lohuwika-libcheck` is found next to it).
+- Runs `cargo test --release --locked -p studio-core --tests -- --ignored
+  --skip needs_real_programs`. On 2026-12-26: 7 tests (`library.rs`,
+  `project_tests.rs`, `run.rs`, `report.rs`, `threads.rs` 1 each,
+  `run_report.rs` 2).
+- Fails unless the number of passed tests equals the number of `#[ignore]`
+  lines in `crates/studio-core/tests/*.rs` without `probe.rs`. So a new ignored
+  test runs here without a change of the job, and a filter mistake cannot give
+  a green job.
+- Engine build fails: job red. LoHuWiKa `dev` breaks a studio test: job red,
+  bug ticket in the repository at fault (example: studio#033).
+
+Same run locally: the cargo test command above with `LOHUWIKA_REPO` and
+`LOHUWIKA_BIN` set to one LoHuWiKa checkout.
+
+## No silent skips in CI
+
+Read-only tests skip as root (studio#023): `skipped: file writable (root?)`.
+Locally that stays allowed. In CI it is an error (Henry, 2026-12-21).
+
+- The Linux `test` job runs the workspace tests with `--show-output` and passes
+  the log to `scripts/check-skips.sh` (step "No silent skips (Linux)"). So every
+  test with such a skip is covered, also new ones.
+- The script fails with `silent skip in CI: <test>` for every line with
+  `skipped: ` and `writable (root?)`. It also fails when the log has no
+  `test result:` line (no test ran).
+- So CI must never run the tests as root.
+
+```sh
+cargo test --workspace --release --locked -- --skip speed_slow --show-output | tee test.log
+scripts/check-skips.sh test.log
+```
+
 ## Pictures in docs/img
 
 studio#013. `docs/img/waveform.png`, `editor.png`, `about.png` (1600 x 1000) and
