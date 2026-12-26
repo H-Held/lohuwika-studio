@@ -46,5 +46,3 @@ text match. Found by reading the code in cleanup studio#055:
 ## Decisions and assumptions
 
 - 2026-12-26: found by cleanup studio#055 ([report](../../docs/reviews/2026-12-26-055-cleanup.md)).
-- Same files as studio#052 (locked on 2026-12-26): start after its merge to
-  avoid conflicts.
