@@ -49,3 +49,4 @@
 | 049 | Stimulus editor: clearing a middle field moves the later values left | done | 2026-12-26 | dev | [049](049-stimulus-form-empty-field-shift/SUMMARY.md) |
 | 051 | Stimulus editor: a dead check thread never shows STU202 and leaves the check copy | done | 2026-12-26 | dev | [051](051-project-check-thread-death/SUMMARY.md) |
 | 053 | Stimulus editor: "Add stimulus" replaces an existing stimulus without asking | done | 2026-12-26 | dev | [053](053-add-stimulus-replaces/SUMMARY.md) |
+| 052 | Stimulus preview: time label always starts at 0 | done | 2026-12-26 | dev | [052](052-preview-time-label/SUMMARY.md) |
