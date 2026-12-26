@@ -1,10 +1,10 @@
 # 006 - CPU core slider, per project
 
-- Status: ready
+- Status: in-progress
 - Difficulty: medium (small GUI, project setting, passes one option; engine part is LoHuWiKa#008)
 - Task: S1 (part, S1 stays open)
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/006-core-slider
 - Merge into: dev
