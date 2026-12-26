@@ -6,7 +6,8 @@
 # classes, from the repository root.
 #   1. all tests except speed_slow, in parallel (CI step "Test")
 #   2. the speed_slow tests alone, --test-threads=1 (CI step "Test (wall
-#      time, alone)"); the wall-time redraw test needs the CPU for itself
+#      time, alone)"); the wall-time tests (redraw, studio#029; progress,
+#      studio#058) need the CPU for themselves
 #   3. scripts/check-skips.sh: no silent skip, and every test of
 #      `cargo test -- --list` has a result line (no test dropped)
 # Any red step makes the run red. No retry. Extra arguments go to every
