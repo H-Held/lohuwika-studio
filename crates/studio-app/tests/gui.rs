@@ -8,6 +8,10 @@
 #[path = "gui/waveform.rs"]
 mod waveform;
 
+/// CPU core slider tests (studio#006).
+#[path = "gui/threads.rs"]
+mod threads;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
