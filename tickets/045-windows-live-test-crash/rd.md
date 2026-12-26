@@ -1,10 +1,10 @@
 # 045 - Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (one test binary, crash on Windows only; cause to find)
 - Task: none
 - Requested by: Henry (standing order; found while merging studio#035 and 040)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/045-windows-live-test-crash
 - Merge into: dev
