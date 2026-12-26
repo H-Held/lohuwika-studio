@@ -17,7 +17,7 @@ counts.
 | 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
 | 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
-| 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | blocked | easy | - | dev | studio#032 |
+| 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | ready | easy | - | dev | none (studio#032 done) |
 
 ## Releases
 
@@ -32,7 +32,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
-- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 waits for 032.
+- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040: 032 done (2026-12-26).
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
