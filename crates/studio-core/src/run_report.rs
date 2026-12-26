@@ -221,8 +221,14 @@ fn measurement(value: &Value, with_time: bool) -> Result<Measurement, String> {
 pub fn measure_times(netlist: &str) -> Vec<(String, f64)> {
     let mut times = Vec::new();
     for line in logical_lines(netlist) {
-        // `at = 3m` is the same as `at=3m`.
-        let line = line.replace(" =", "=").replace("= ", "=");
+        // `at = 3m` and `at \t=  3m` are the same as `at=3m`. After the join
+        // only single spaces are left, so one replace per side is enough.
+        let line = line
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .replace(" =", "=")
+            .replace("= ", "=");
         let words: Vec<String> = line
             .split_whitespace()
             .map(str::to_ascii_lowercase)

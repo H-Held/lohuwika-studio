@@ -6,6 +6,7 @@
 mod checks;
 mod editor;
 mod library;
+mod live_panel;
 mod report_panel;
 mod screenshot;
 mod tests_panel;
@@ -19,12 +20,13 @@ use std::time::Duration;
 use eframe::egui;
 use studio_core::{
     Action, CliProber, Compat, CompatCheck, CompatState, Error, FileChooser, FolderDialog,
-    IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
-    Settings, Status, Workspace, about_lines, cases, results,
+    IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, Progress, RunControl, RunEvent,
+    Runner, Settings, Status, Workspace, about_lines, cases, results,
 };
 use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
 use studio_core::{
-    CaseChecker, CliCaseChecker, CliReportEngine, CliTestEngine, ReportEngine, TestEngine,
+    CaseChecker, CliCaseChecker, CliLiveEngine, CliReportEngine, CliTestEngine, LiveEngine,
+    ReportEngine, TestEngine,
 };
 
 pub use checks::{
@@ -37,6 +39,10 @@ pub use editor::{
     token_color, tokens,
 };
 
+pub use live_panel::{
+    ATTACH, LIVE_BUTTON, LIVE_HEADING, LivePanel, PORT_LABEL, RUNS_LABEL, SELECT_CASE, START_MC,
+    STOP_STREAM, WAITING_FIRST, WAVEFORM_NEEDS_START, WORST_HEADING,
+};
 pub use report_panel::{
     AUTO_REGENERATE, EXPORT_PDF, OPEN_PDF, PdfOpener, READING_CHECKS, REFRESH_CHECKS,
     REPORT_BUTTON, REPORT_HEADING, ReportPanel, SEARCH_CHECKS, SELECT_ALL, SELECT_NONE,
@@ -127,6 +133,7 @@ pub struct App {
     /// shown once per project, the value is used for this session.
     threads_error: Option<(PathBuf, Error)>,
     report: ReportPanel,
+    live: LivePanel,
     compat: CompatCheck,
     engine: Status,
     emu: Status,
@@ -154,6 +161,7 @@ impl App {
         let report = ReportPanel::new(Box::new(CliReportEngine::new(
             settings.lohuwika_path.clone(),
         )));
+        let live = LivePanel::new(Box::new(CliLiveEngine::new(settings.lohuwika_path.clone())));
         let compat = CompatCheck::new(
             Compat::CURRENT,
             Arc::new(CliProber::new(settings.lohuwika_path.clone())),
@@ -177,6 +185,7 @@ impl App {
             cores: Box::new(SystemCores),
             threads_error: None,
             report,
+            live,
             compat,
             engine: Status::not_found(Program::Engine),
             emu: Status::not_found(Program::Emu),
@@ -261,6 +270,18 @@ impl App {
     pub fn with_pdf_opener(mut self, opener: Box<dyn PdfOpener>) -> Self {
         self.report.set_opener(opener);
         self
+    }
+
+    /// Replaces the engine of the live panel (tests: a fake).
+    #[must_use]
+    pub fn with_live_engine(mut self, engine: Box<dyn LiveEngine>) -> Self {
+        self.live.set_engine(engine);
+        self
+    }
+
+    /// Live Monte Carlo panel (studio#022).
+    pub const fn live(&self) -> &LivePanel {
+        &self.live
     }
 
     /// Report panel (studio#021).
@@ -368,6 +389,12 @@ impl App {
                 {
                     self.report.toggle();
                 }
+                if ui
+                    .selectable_label(self.live.is_open(), LIVE_BUTTON)
+                    .clicked()
+                {
+                    self.live.toggle();
+                }
             });
         });
         self.compat_status_bar(ui);
@@ -419,6 +446,15 @@ impl App {
             finished.as_deref(),
         );
         self.report.show(ui);
+        self.live.update(ui.ctx());
+        let results_dir = project_dir.as_ref().map(|dir| dir.join("results"));
+        self.live.show(
+            ui,
+            self.case.as_deref(),
+            results_dir.as_deref(),
+            self.engine.blocks(),
+            &mut self.waveform,
+        );
         self.checks.follow(self.waveform.file());
         self.checks.show(ui, &mut self.waveform);
         self.waveform.show(ui);
@@ -458,6 +494,7 @@ impl App {
             if action == Action::CloseProject {
                 // No run without its project.
                 self.run.stop();
+                self.live.session_mut().stop();
                 self.case = None;
                 self.waveform.close();
             }
@@ -488,6 +525,7 @@ impl App {
             return;
         }
         self.run.stop();
+        self.live.session_mut().stop();
         self.case = None;
         self.waveform.close();
         // Saves a modified case of the old project; on a save error the
@@ -653,6 +691,9 @@ impl App {
         if let Some(error) = self.run.error() {
             error_label(ui, error);
         }
+        if self.run.state() != &RunEvent::Idle {
+            progress_panel(ui, self.run.progress());
+        }
         self.core_slider(ui, dir);
         ui.separator();
         ui.horizontal(|ui| {
@@ -774,6 +815,7 @@ impl App {
                     self.tests.set_lohuwika_path(settings.lohuwika_path.clone());
                     self.report
                         .set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.live.set_lohuwika_path(settings.lohuwika_path.clone());
                     self.editor.set_checker(Arc::new(CliCaseChecker::new(
                         settings.lohuwika_path.clone(),
                     )));
@@ -885,6 +927,17 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.show(ui);
     }
+}
+
+/// Progress of the run (studio#005): bar with percent, pattern line, cache
+/// line. Before the first progress line the bar says `Waiting for engine...`.
+fn progress_panel(ui: &mut egui::Ui, progress: &Progress) {
+    let fraction = progress.fraction().unwrap_or(0.0);
+    #[allow(clippy::cast_possible_truncation)] // 0 to 1: f32 is precise enough for a bar.
+    let bar = egui::ProgressBar::new(fraction as f32).text(progress.percent_text());
+    ui.add(bar);
+    ui.label(progress.pattern_text());
+    ui.label(progress.cache_text());
 }
 
 /// State line of the run: `Idle`, `Running: <case>`, `Finished: <result>`,

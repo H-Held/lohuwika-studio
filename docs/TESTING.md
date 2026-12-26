@@ -91,6 +91,19 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test threads -- --ignored
 ```
 
+## Progress with the real LoHuWiKa
+
+`crates/studio-core/tests/progress.rs` has one `#[ignore]` test
+`needs_engine_progress` (studio#005 C10): a run of `tests/data/rc.cir` must
+give `start` first and `done` with `ok` last, no problem line and 100 %.
+Needs a LoHuWiKa build with `--progress=json` (LoHuWiKa#019); fails without
+`LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test progress -- --ignored
+```
+
 ## Report with the real LoHuWiKa
 
 `crates/studio-core/tests/report.rs` has one `#[ignore]` test
@@ -102,6 +115,22 @@ without `LOHUWIKA_BIN`.
 ```sh
 LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test report -- --ignored
+```
+
+## Live Monte Carlo with the real LoHuWiKa
+
+`crates/studio-core/tests/live.rs` has one `#[ignore]` test
+`needs_engine_live` (studio#022): 50 runs of `tests/data/live/rc-mc.cir`
+with `--live stdout` must end `Finished` with 50 of 50 runs in every
+histogram, and the rerun of the worst run must give its CSV. Needs a
+LoHuWiKa build with `--live` (LoHuWiKa#112); fails without `LOHUWIKA_BIN`.
+`tests/data/live/mc200.jsonl` is the output of the real
+`lohuwika run --mc 200 --seed 7 --live stdout tests/data/live/rc-mc.cir`
+(2026-12-26), replayed by the other tests.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test live -- --ignored
 ```
 
 ## Version check with the real programs
@@ -132,8 +161,8 @@ studio#032. Job `engine` in `.github/workflows/rust.yml` (Linux) runs every
 - Sets `LOHUWIKA_REPO` (the checkout, for `library/`) and `LOHUWIKA_BIN`
   (`lohuwika/target/release/lohuwika`; `lohuwika-libcheck` is found next to it).
 - Runs `cargo test --release --locked -p studio-core --tests -- --ignored
-  --skip needs_real_programs`. On 2026-12-26: 7 tests (`library.rs`,
-  `project_tests.rs`, `run.rs`, `report.rs`, `threads.rs` 1 each,
+  --skip needs_real_programs`. On 2026-12-26: 8 tests (`library.rs`,
+  `live.rs`, `project_tests.rs`, `run.rs`, `report.rs`, `threads.rs` 1 each,
   `run_report.rs` 2).
 - Fails unless the number of passed tests equals the number of `#[ignore]`
   lines in `crates/studio-core/tests/*.rs` without `probe.rs`. So a new ignored

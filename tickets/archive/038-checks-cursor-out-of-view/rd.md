@@ -1,6 +1,6 @@
 # 038 - Check results: click on a time outside the zoomed view shows no cursor
 
-- Status: ready
+- Status: done
 - Difficulty: easy (GUI hook, logic exists)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#034)

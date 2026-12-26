@@ -155,6 +155,8 @@ pub enum Error {
     TestReportVersion {
         version: String,
     },
+    // Live progress (studio#005): STU040.
+    ProgressUnsupported,
     // CPU core setting (studio#006): STU050 to STU051.
     ThreadsUnsupported,
     InvalidThreads {
@@ -169,6 +171,18 @@ pub enum Error {
     },
     ReportSelectionUnreadable {
         path: PathBuf,
+        reason: String,
+    },
+    // Live Monte Carlo view (studio#022): STU220 to STU229.
+    LiveEnded {
+        reason: String,
+    },
+    LiveVersion {
+        /// `live_version` of the `hello` line as JSON text.
+        version: String,
+    },
+    LiveConnect {
+        port: u16,
         reason: String,
     },
     // Version compatibility (studio#007): STU060 to STU063.
@@ -248,11 +262,15 @@ impl Error {
             Self::TestsUnreadable { .. } => "STU190",
             Self::TestOutputUnreadable { .. } => "STU191",
             Self::TestReportVersion { .. } => "STU192",
+            Self::ProgressUnsupported => "STU040",
             Self::ThreadsUnsupported => "STU050",
             Self::InvalidThreads { .. } => "STU051",
             Self::ReportCommandMissing { .. } => "STU210",
             Self::ReportFailed { .. } => "STU211",
             Self::ReportSelectionUnreadable { .. } => "STU212",
+            Self::LiveEnded { .. } => "STU220",
+            Self::LiveVersion { .. } => "STU221",
+            Self::LiveConnect { .. } => "STU222",
             Self::EngineIncompatible { .. } => "STU060",
             Self::EmuIncompatible { .. } => "STU061",
             Self::ProgramNotFound { .. } => "STU062",
@@ -414,6 +432,9 @@ impl fmt::Display for Error {
             Self::TestReportVersion { version } => {
                 write!(f, "test report version {version} not supported")
             }
+            Self::ProgressUnsupported => f.write_str(
+                "this LoHuWiKa engine does not support progress output. Update LoHuWiKa to a version that supports --progress=json",
+            ),
             Self::ThreadsUnsupported => f.write_str(
                 "this LoHuWiKa engine does not support --threads. Update LoHuWiKa to a version with core control",
             ),
@@ -430,6 +451,16 @@ impl fmt::Display for Error {
                 f,
                 "cannot read the report selection in {}: {reason}",
                 path.display()
+            ),
+            Self::LiveEnded { reason } => write!(f, "live stream ended: {reason}"),
+            Self::LiveVersion { version } => write!(
+                f,
+                "live stream version {version} not supported (need {})",
+                crate::LIVE_VERSION
+            ),
+            Self::LiveConnect { port, reason } => write!(
+                f,
+                "cannot connect to the live stream on port {port}: {reason}"
             ),
             Self::EngineIncompatible {
                 api,

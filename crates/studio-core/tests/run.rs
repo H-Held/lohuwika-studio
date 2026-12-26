@@ -512,3 +512,44 @@ fn needs_engine_equals_cli() {
         "Studio result differs from lohuwika run"
     );
 }
+
+/// studio#005 C3: the engine gets `--progress=json --progress-interval 0.1`
+/// before the case; its stderr lines reach the parser.
+#[test]
+fn progress_flag_passed() {
+    let f = Folder::new();
+    let log = f.dir.path().join("args.log");
+    let lines = f.dir.path().join("lines.txt");
+    fs::write(
+        &lines,
+        "{\"schema\":1,\"event\":\"start\",\"fraction\":0.0,\"t\":0.0}\n\
+         {\"schema\":1,\"event\":\"progress\",\"fraction\":0.5,\"t\":0.001}\n",
+    )
+    .unwrap();
+    let case = f.case(
+        "rc.cir",
+        &format!("progress 0 0 {}\nargs {}", lines.display(), log.display()),
+    );
+    let mut run = RunControl::new(Box::new(fake_runner()));
+    run.run(&case, &f.results());
+    let start = Instant::now();
+    while run.poll() == &RunEvent::Running {
+        assert!(start.elapsed() < Duration::from_secs(10), "run did not end");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(matches!(run.state(), RunEvent::Finished { .. }));
+    let text = fs::read_to_string(&log).unwrap();
+    let args: Vec<&str> = text.trim_end().split('\t').collect();
+    let at = args.iter().position(|a| *a == "--progress=json").unwrap();
+    assert_eq!(
+        args[at + 1..],
+        ["--progress-interval", "0.1", case.to_str().unwrap()]
+    );
+    assert_eq!(
+        args.iter().filter(|a| a.starts_with("--progress")).count(),
+        2
+    );
+    assert_eq!(run.progress().events(), 2);
+    assert_eq!(run.progress().t(), Some(0.001));
+    assert_eq!(run.progress().problems(), 0);
+}

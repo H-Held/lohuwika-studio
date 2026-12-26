@@ -13,7 +13,9 @@ mod error;
 mod import;
 mod kicad_sexpr;
 mod library;
+mod live;
 mod probe;
+mod progress;
 mod project;
 mod project_tests;
 mod recent;
@@ -51,9 +53,19 @@ pub use library::{
     find_installed_library, find_libcheck, lohuwika_dirs, parse_libcheck_json, part_matches,
     place_diagnostics, plan_import, read_curve, scan_library, validate_part_id,
 };
+pub use live::{
+    CONNECT_TIMEOUT, CliLiveEngine, DEFAULT_RUNS, LIVE_VERSION, LiveEnd, LiveEngine, LiveJob,
+    LiveLine, LiveSession, LiveState, LiveStatus, LiveSummary, MAX_RUNS, McStats, MeasStats,
+    NO_RUNS, Parsed, UPDATE_INTERVAL, UPDATES_PER_SECOND, WorstRun, max_per_second,
+    parse_live_line, short_number, stats_line, worst_line,
+};
 pub use probe::{
     CliProber, EMU_ENV, EMU_PROGRAM, EmuInfo, Ended, EngineInfo, PROBE_TIMEOUT, Probe, Prober,
     Unknown, VERSION_ARGS, find_emu, parse_emu, parse_engine, probe_emu, probe_engine,
+};
+pub use progress::{
+    EventKind, LINE_LIMIT, PROGRESS_ARGS, PROGRESS_OPTION, Patterns, Progress, ProgressEvent,
+    RawLine, StderrLine, WAITING, classify_line, parse_line, read_lines,
 };
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
 pub use project_tests::{

@@ -15,7 +15,7 @@ Pictures: `scripts/screenshots.sh`, see [docs/TESTING.md](docs/TESTING.md#pictur
 > Status: early. Projects, and runs of a case with the `lohuwika` program
 > (Run, Stop, result list), see [crates/](crates/README.md). Waveform
 > viewer: [docs/WAVEFORMS.md](docs/WAVEFORMS.md). Check results (PASS/FAIL):
-> [docs/CHECKS.md](docs/CHECKS.md). See [docs/PLAN.md](docs/PLAN.md).
+> [docs/CHECKS.md](docs/CHECKS.md). Live Monte Carlo: [docs/LIVE.md](docs/LIVE.md). See [docs/PLAN.md](docs/PLAN.md).
 
 ## Import
 
@@ -48,6 +48,11 @@ a message in the status bar (`STU060` to `STU063`); Run stays disabled.
 | lohuwika-studio | LoHuWiKa engine API | lohuwika-emu protocol |
 |---|---|---|
 | 0.0.0 (`dev`) | 0.1 | 0 |
+
+Live progress needs LoHuWiKa with `lohuwika run --progress=json`
+(LoHuWiKa#019). While a case runs, Studio shows a bar with the share done, the
+state and period of the recurring pattern (`--steady`) and the cache hits and
+misses. All numbers come from the engine. An older engine gives `STU040`.
 
 Rules: LoHuWiKa `docs/VERSIONING.md`. At API MAJOR 0 the MINOR must be equal.
 Studio finds `lohuwika-emu` through the environment variable

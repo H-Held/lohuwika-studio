@@ -171,7 +171,8 @@ impl ChecksPanel {
     }
 
     /// Draws the status bar and the pane (right). Call before the waveform
-    /// panel; a click on a measurement with a time sets cursor 1 there.
+    /// panel; a click on a measurement with a time sets cursor 1 there and
+    /// moves the view to it if needed ([`WaveformPanel::cursor_to`]).
     pub fn show(&mut self, ui: &mut egui::Ui, waveform: &mut WaveformPanel) {
         if let Some(summary) = self.summary() {
             egui::Panel::bottom("checks_status").show(ui, |ui| {
@@ -202,10 +203,8 @@ impl ChecksPanel {
                     });
                 }
             });
-        if let Some(t) = cursor
-            && let Some(view) = waveform.view_mut()
-        {
-            view.set_cursor(0, Some(t));
+        if let Some(t) = cursor {
+            waveform.cursor_to(t);
         }
     }
 
