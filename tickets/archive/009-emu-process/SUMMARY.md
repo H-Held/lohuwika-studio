@@ -76,7 +76,8 @@ Done 2026-12-26. Version impact: Y. Last complete `PROGRESS.md`: commit
 
 | Command | Result (summary line) |
 |---|---|
-| `cargo test --workspace --release --locked --no-fail-fast -j 4` (flock, on the final merge) | FULL_RUN |
+| `scripts/full-test.sh -j 4` (flock, studio#040) on 24861d1 | `full run: ok`; step 1: 42 binaries, 590 passed, 0 failed, 13 ignored; step 2 (`speed_slow` alone): 1 passed, 0 failed |
+| `scripts/full-test.sh -j 4` on the final merge | FULL_RUN |
 | `cargo test --release -p studio-core --test cosim` | `ok. 25 passed; 0 failed; 0 ignored` (5.2 s) |
 | `cargo test --release -p lohuwika-studio --test gui firmware` (15 times) | `ok. 7 passed; 0 failed` each |
 | `cargo test --release -p studio-core --test probe -- --ignored` (real programs, see docs/TESTING.md) | `ok. 2 passed; 0 failed` (C9 and `needs_real_programs`) |

@@ -41,4 +41,5 @@
 | 044 | Live panel: disabled start says "Select a case first" also while running | done | 2026-12-26 | dev | [044](044-live-start-hover-text/SUMMARY.md) |
 | 020 | Device and stimulus editor | done | 2026-12-26 | dev | [020](020-stimulus-editor/SUMMARY.md) |
 | 043 | Run test race: a short fake run can end before the first poll | done | 2026-12-26 | dev | [043](043-run-after-finish-race/SUMMARY.md) |
+| 045 | Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN | done | 2026-12-26 | dev | [045](045-windows-live-test-crash/SUMMARY.md) |
 | 009 | Start lohuwika-emu with a run, firmware co-simulation from Studio | done | 2026-12-26 | dev | [009](009-emu-process/SUMMARY.md) |

@@ -9,7 +9,6 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
-| 045 | [Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN](045-windows-live-test-crash/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 046 | [Tests panel: pass the part library to `lohuwika test` for projects with devices](046-tests-panel-library/rd.md) | in-progress | easy | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
 | 047 | [Cleanup after 035, 040, 044, 020, 043](047-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 
@@ -26,7 +25,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - **047: cleanup, due after the merge of 043 (2026-12-26). Takes priority over new feature tickets.** Also review the files skipped by cleanup 042.
-- **045: `dev` red on Windows since 022 (`tests/live.rs` crash, 2026-12-26). Fix first.** 035 done (report tests), but Windows CI stops at `live.rs`.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - **010: ready since studio#009 merged (2026-12-26). Must for 0.2.0, critical path 010 → 011.** Events file per run: `<result>.events.jsonl` ([docs/FIRMWARE.md](../docs/FIRMWARE.md)).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
@@ -68,3 +66,4 @@ Entries stay after archiving.
   short fake; new `running_while_engine_runs`. Rows in `docs/TEST_CHANGES.md`.
 - 033: TC-033-1, `needs_engine_report_1_1` accepts report 1.x from 1.1 on (LoHuWiKa `dev` writes 1.4). Row in `docs/TEST_CHANGES.md`.
 - 035: TC-035-1, report tests build the expected PDF path with OS separators (`pdf_path`); line still exact. Row in `docs/TEST_CHANGES.md`.
+- 045: TC-045-1, live GUI test builds the expected case path with OS separators; its fake engine tolerates a poisoned mutex, so a failure no longer aborts the binary. Row in `docs/TEST_CHANGES.md`.
