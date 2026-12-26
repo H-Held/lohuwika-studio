@@ -1,10 +1,10 @@
 # 021 - Report view: choose checks, export PDF, regenerate automatically
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (GUI over `lohuwika report`; watch state shown)
 - Task: none
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/021-report-view
 - Merge into: dev

@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::threads::{THREADS_KEY, Threads};
 use crate::{Error, Version};
 
 /// Project file in the project folder.
@@ -30,6 +31,10 @@ pub struct Project {
     dir: PathBuf,
     name: String,
     created: Option<String>,
+    /// Core setting for runs (studio#006); Auto if the file has an invalid value.
+    threads: Threads,
+    /// `STU051` if the file has an invalid `threads` value.
+    threads_error: Option<Error>,
 }
 
 impl Project {
@@ -63,6 +68,8 @@ impl Project {
             dir,
             name: name.to_string(),
             created: Some(created),
+            threads: Threads::Auto,
+            threads_error: None,
         })
     }
 
@@ -103,6 +110,10 @@ impl Project {
             .get("created")
             .and_then(toml::Value::as_str)
             .map(str::to_string);
+        let (threads, threads_error) = match Threads::from_value(table.get(THREADS_KEY)) {
+            Ok(threads) => (threads, None),
+            Err(error) => (Threads::Auto, Some(error)),
+        };
         for folder in PROJECT_FOLDERS {
             let path = dir.join(folder);
             if !path.is_dir() {
@@ -113,6 +124,8 @@ impl Project {
             dir: dir.to_path_buf(),
             name: name.to_string(),
             created,
+            threads,
+            threads_error,
         })
     }
 
@@ -127,6 +140,45 @@ impl Project {
     /// UTC date `YYYY-MM-DD`, if the project file has one.
     pub fn created(&self) -> Option<&str> {
         self.created.as_deref()
+    }
+
+    /// Core setting for runs; Auto when the file has none or an invalid one.
+    pub const fn threads(&self) -> Threads {
+        self.threads
+    }
+
+    /// `STU051` when the file has an invalid `threads` value. The file stays
+    /// unchanged until [`Self::set_threads`].
+    pub const fn threads_error(&self) -> Option<&Error> {
+        self.threads_error.as_ref()
+    }
+
+    /// Sets the core setting and writes it to the project file: Auto removes
+    /// the key, a count writes `threads = <n>`. Other keys stay as they are.
+    /// On a write error (`STU014`) the new value is still used for this
+    /// session.
+    pub fn set_threads(&mut self, threads: Threads) -> Result<(), Error> {
+        self.threads = threads;
+        self.threads_error = None;
+        let file = self.dir.join(PROJECT_FILE);
+        let text = fs::read_to_string(&file).map_err(|error| Error::cannot_write(&file, &error))?;
+        let mut doc: toml_edit::DocumentMut =
+            text.parse()
+                .map_err(|error: toml_edit::TomlError| Error::CannotWrite {
+                    path: file.clone(),
+                    reason: error.message().to_string(),
+                })?;
+        match threads.count() {
+            None => {
+                doc.remove(THREADS_KEY);
+            }
+            Some(n) => doc[THREADS_KEY] = toml_edit::value(i64::from(n)),
+        }
+        let new_text = doc.to_string();
+        if new_text == text {
+            return Ok(());
+        }
+        fs::write(&file, new_text).map_err(|error| Error::cannot_write(&file, &error))
     }
 
     /// Names of the files and folders directly in each project folder,

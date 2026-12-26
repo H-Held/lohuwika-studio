@@ -1,10 +1,10 @@
 # 009 - Start lohuwika-emu with a run, firmware co-simulation from Studio
 
-- Status: ready
+- Status: in-progress
 - Difficulty: hard (two child processes, ports, crash and hang handling, no leftovers)
 - Task: S6 (part)
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/009-emu-process
 - Merge into: dev

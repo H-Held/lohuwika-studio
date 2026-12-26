@@ -2,8 +2,9 @@
 // Copyright 2026 The LoHuWiKa Authors
 
 //! Simulation runs (studio#004). Studio starts the `lohuwika` program as its own
-//! process (`lohuwika run -o <result> --report json <report> <case>`); it holds
-//! no engine logic.
+//! process (`lohuwika run -o <result> --report json <report> --threads <n|auto>
+//! <case>`); it holds no engine logic. `--threads` is always passed, also for
+//! `auto` (studio#006).
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -15,6 +16,7 @@ use std::thread::JoinHandle;
 use crate::library::exe_name;
 use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
+use crate::threads::{THREADS_OPTION, Threads, threads_unsupported};
 use crate::{CompatCheck, Error, Status};
 
 /// Name of the engine program searched in `PATH`.
@@ -93,6 +95,8 @@ pub trait Runner {
     fn poll(&mut self) -> RunEvent;
     /// New `lohuwika_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
+    /// Core setting of the project, used from the next `start` (studio#006).
+    fn set_threads(&mut self, _threads: Threads) {}
     /// Whole standard error of the last ended run; empty before (studio#015).
     fn stderr(&self) -> String {
         String::new()
@@ -196,6 +200,7 @@ pub struct CliRunner {
     last: RunEvent,
     last_stderr: String,
     last_report: Option<PathBuf>,
+    threads: Threads,
 }
 
 impl CliRunner {
@@ -219,6 +224,7 @@ impl CliRunner {
             last: RunEvent::Idle,
             last_stderr: String::new(),
             last_report: None,
+            threads: Threads::Auto,
         }
     }
 
@@ -252,6 +258,8 @@ impl Runner for CliRunner {
             .arg(&result)
             .args(["--report", "json"])
             .arg(report_path(&result))
+            .arg(THREADS_OPTION)
+            .arg(self.threads.to_string())
             .arg(&request.case)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -304,6 +312,10 @@ impl Runner for CliRunner {
         self.setting = setting;
     }
 
+    fn set_threads(&mut self, threads: Threads) {
+        self.threads = threads;
+    }
+
     fn stderr(&self) -> String {
         self.last_stderr.clone()
     }
@@ -345,11 +357,15 @@ impl Runner for CliRunner {
         } else {
             let _ = fs::remove_file(&active.result);
             let _ = fs::remove_file(&report);
-            RunEvent::Failed {
-                error: Error::RunFailed {
+            let code = status.and_then(|status| status.code());
+            let error = if threads_unsupported(code, &stderr) {
+                Error::ThreadsUnsupported
+            } else {
+                Error::RunFailed {
                     line: first_line(&stderr),
-                },
-            }
+                }
+            };
+            RunEvent::Failed { error }
         };
         self.last.clone()
     }
@@ -453,6 +469,12 @@ impl RunControl {
             check.prober().set_engine_setting(setting.clone());
         }
         self.runner.set_engine_setting(setting);
+    }
+
+    /// Core setting for the next run (studio#006). A run going now keeps
+    /// its value.
+    pub fn set_threads(&mut self, threads: Threads) {
+        self.runner.set_threads(threads);
     }
 
     /// Updates the state; call once per frame.

@@ -6,6 +6,7 @@
 mod checks;
 mod editor;
 mod library;
+mod report_panel;
 mod screenshot;
 mod tests_panel;
 mod waveform;
@@ -21,7 +22,10 @@ use studio_core::{
     IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
     Settings, Status, Workspace, about_lines, cases, results,
 };
-use studio_core::{CaseChecker, CliCaseChecker, CliTestEngine, TestEngine};
+use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
+use studio_core::{
+    CaseChecker, CliCaseChecker, CliReportEngine, CliTestEngine, ReportEngine, TestEngine,
+};
 
 pub use checks::{
     CHECKS_HEADING, ChecksPanel, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED, short_value,
@@ -33,6 +37,11 @@ pub use editor::{
     token_color, tokens,
 };
 
+pub use report_panel::{
+    AUTO_REGENERATE, EXPORT_PDF, OPEN_PDF, PdfOpener, READING_CHECKS, REFRESH_CHECKS,
+    REPORT_BUTTON, REPORT_HEADING, ReportPanel, SEARCH_CHECKS, SELECT_ALL, SELECT_NONE,
+    SystemOpener,
+};
 pub use screenshot::{SoftwareRenderer, image_bytes};
 pub use tests_panel::{
     OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
@@ -112,6 +121,12 @@ pub struct App {
     waveform: WaveformPanel,
     checks: ChecksPanel,
     tests: TestsPanel,
+    /// Logical cores of this machine for the core slider (studio#006).
+    cores: Box<dyn CoreCount>,
+    /// Save error of the core setting (`STU014`) and its project folder;
+    /// shown once per project, the value is used for this session.
+    threads_error: Option<(PathBuf, Error)>,
+    report: ReportPanel,
     compat: CompatCheck,
     engine: Status,
     emu: Status,
@@ -136,6 +151,9 @@ impl App {
         let checker = Arc::new(CliCaseChecker::new(settings.lohuwika_path.clone()));
         let library = LibraryPanel::with_lohuwika_path(settings.lohuwika_path.clone());
         let tests = TestsPanel::new(Box::new(CliTestEngine::new(settings.lohuwika_path.clone())));
+        let report = ReportPanel::new(Box::new(CliReportEngine::new(
+            settings.lohuwika_path.clone(),
+        )));
         let compat = CompatCheck::new(
             Compat::CURRENT,
             Arc::new(CliProber::new(settings.lohuwika_path.clone())),
@@ -156,6 +174,9 @@ impl App {
             waveform: WaveformPanel::default(),
             checks: ChecksPanel::default(),
             tests,
+            cores: Box::new(SystemCores),
+            threads_error: None,
+            report,
             compat,
             engine: Status::not_found(Program::Engine),
             emu: Status::not_found(Program::Emu),
@@ -200,6 +221,13 @@ impl App {
         &self.emu
     }
 
+    /// Replaces the core count of this machine (tests: a fixed number).
+    #[must_use]
+    pub fn with_core_count(mut self, cores: Box<dyn CoreCount>) -> Self {
+        self.cores = cores;
+        self
+    }
+
     /// Replaces the file dialog of the import buttons (tests: a fixed list).
     #[must_use]
     pub fn with_file_chooser(mut self, chooser: Box<dyn FileChooser>) -> Self {
@@ -219,6 +247,25 @@ impl App {
     pub fn with_test_engine(mut self, engine: Box<dyn TestEngine>) -> Self {
         self.tests.set_engine(engine);
         self
+    }
+
+    /// Replaces the engine of the report panel (tests: a fake).
+    #[must_use]
+    pub fn with_report_engine(mut self, engine: Box<dyn ReportEngine>) -> Self {
+        self.report.set_engine(engine);
+        self
+    }
+
+    /// Replaces the PDF viewer of "Open" (tests: a fake).
+    #[must_use]
+    pub fn with_pdf_opener(mut self, opener: Box<dyn PdfOpener>) -> Self {
+        self.report.set_opener(opener);
+        self
+    }
+
+    /// Report panel (studio#021).
+    pub const fn report(&self) -> &ReportPanel {
+        &self.report
     }
 
     /// Project tests (studio#019).
@@ -315,6 +362,12 @@ impl App {
                     let project = self.project_dir();
                     self.tests.toggle(project.as_deref());
                 }
+                if ui
+                    .selectable_label(self.report.is_open(), REPORT_BUTTON)
+                    .clicked()
+                {
+                    self.report.toggle();
+                }
             });
         });
         self.compat_status_bar(ui);
@@ -352,6 +405,20 @@ impl App {
             self.checks
                 .after_run(&result, report.as_deref(), self.run.case());
         }
+        let finished = match self.run.state() {
+            RunEvent::Finished { result } => Some(result.clone()),
+            _ => None,
+        };
+        let project = self
+            .workspace
+            .project()
+            .map(|p| (p.dir().to_path_buf(), p.name().to_string()));
+        self.report.update(
+            ui.ctx(),
+            project.as_ref().map(|(d, n)| (d.as_path(), n.as_str())),
+            finished.as_deref(),
+        );
+        self.report.show(ui);
         self.checks.follow(self.waveform.file());
         self.checks.show(ui, &mut self.waveform);
         self.waveform.show(ui);
@@ -567,6 +634,8 @@ impl App {
                 && let Some(case) = self.case.clone()
                 && self.editor.save_for_run(&case)
             {
+                // The value at the start counts; a change later is for the next run.
+                self.run.set_threads(self.core_choice().effective());
                 self.run.run(&case, &results_dir);
                 if let Some(status) = self.run.engine_status() {
                     self.engine = status.clone();
@@ -584,6 +653,7 @@ impl App {
         if let Some(error) = self.run.error() {
             error_label(ui, error);
         }
+        self.core_slider(ui, dir);
         ui.separator();
         ui.horizontal(|ui| {
             ui.label("Results");
@@ -605,6 +675,67 @@ impl App {
             if ui.selectable_label(open, file_name(&result)).clicked() {
                 self.waveform.open(&result);
             }
+        }
+    }
+
+    /// Core setting of the open project on this machine.
+    fn core_choice(&self) -> CoreChoice {
+        let saved = self
+            .workspace
+            .project()
+            .map(studio_core::Project::threads)
+            .unwrap_or_default();
+        CoreChoice::new(saved, self.cores.cores())
+    }
+
+    /// Core slider (studio#006): Auto, then 1 to the cores here. Saved in the
+    /// project file when moved.
+    fn core_slider(&mut self, ui: &mut egui::Ui, dir: &Path) {
+        let choice = self.core_choice();
+        let mut position = choice.position();
+        let changed = ui
+            .horizontal(|ui| {
+                let slider = egui::Slider::new(&mut position, 0..=choice.max())
+                    .text(CORES_LABEL)
+                    .show_value(false)
+                    .custom_formatter(|value, _| {
+                        if value < 0.5 {
+                            CoreChoice::position_text(0)
+                        } else {
+                            format!("{value:.0}")
+                        }
+                    });
+                let changed = ui.add(slider).changed();
+                ui.label(choice.label());
+                changed
+            })
+            .inner;
+        if changed {
+            let threads = choice.at(position);
+            if let Err(error) = self.workspace.set_threads(threads) {
+                // Shown once: the first error of this project stays.
+                if self.threads_error.as_ref().is_none_or(|(d, _)| d != dir) {
+                    print_error(&error_line(&error));
+                    self.threads_error = Some((dir.to_path_buf(), error));
+                }
+            }
+        }
+        let choice = self.core_choice();
+        if let Some(warning) = choice.warning() {
+            ui.colored_label(ui.visuals().warn_fg_color, warning);
+        }
+        if let Some(error) = self
+            .workspace
+            .project()
+            .and_then(studio_core::Project::threads_error)
+        {
+            error_label(ui, error);
+        }
+        if let Some((_, error)) = self.threads_error.as_ref().filter(|(d, _)| d == dir) {
+            error_label(ui, error);
+        }
+        if self.run.is_running() {
+            ui.weak(NEXT_RUN_NOTE);
         }
     }
 
@@ -641,6 +772,8 @@ impl App {
                     self.library
                         .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.tests.set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.report
+                        .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.editor.set_checker(Arc::new(CliCaseChecker::new(
                         settings.lohuwika_path.clone(),
                     )));

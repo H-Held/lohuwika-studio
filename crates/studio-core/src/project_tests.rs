@@ -141,17 +141,15 @@ fn parse_tests(file: &Path, text: &str) -> Result<Vec<ProjectTest>, String> {
 
 /// CPU limit of the project: `threads = <n>` (n from 1) in
 /// `studio-project.toml`. `"auto"`, missing or invalid: `None` (all cores).
-/// Stand-in for studio#006, which owns this setting and its errors.
+/// Parsed as studio#006 does ([`crate::Threads::from_value`]).
 /// Not passed to `lohuwika test` yet: it has no `--threads` (LoHuWiKa#008);
 /// tests run on all cores until then.
 pub fn project_threads(project_dir: &Path) -> Option<u32> {
     let text = fs::read_to_string(project_dir.join(PROJECT_FILE)).ok()?;
     let table: toml::Table = text.parse().ok()?;
-    table
-        .get("threads")?
-        .as_integer()
-        .and_then(|n| u32::try_from(n).ok())
-        .filter(|n| *n >= 1)
+    crate::Threads::from_value(table.get(crate::THREADS_KEY))
+        .ok()?
+        .count()
 }
 
 /// One test to run.

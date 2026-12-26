@@ -20,7 +20,9 @@ use eframe::egui::{self, TexturesDelta, Vec2, accesskit::Role};
 use egui_kittest::kittest::Queryable as _;
 use egui_kittest::{Harness, TestRenderer};
 use lohuwika_studio::{App, CURSOR_LABELS, NAME_LABEL, SoftwareRenderer, image_bytes, print_error};
-use studio_core::{Error, FolderDialog, RunEvent, RunHandle, RunRequest, Runner, write_png};
+use studio_core::{
+    CoreCount, Error, FolderDialog, RunEvent, RunHandle, RunRequest, Runner, write_png,
+};
 
 /// Netlist of the case: LoHuWiKa `examples/buck-12v-to-5v/circuit.cir` (LoHuWiKa#059).
 const NETLIST: &str = include_str!("buck-12v-to-5v.cir");
@@ -38,6 +40,16 @@ const CURSORS: [&str; 2] = ["1e-3", "5e-3"];
 /// Signals shown, in result column order (without `time`): `v(out)` and
 /// `i(l1)`, so the picture shows two panes (V and A).
 const SHOWN: [bool; 7] = [false, false, false, true, false, false, true];
+
+/// Fixed 8 cores, so the core slider label is the same on every machine
+/// (studio#006).
+struct EightCores;
+
+impl CoreCount for EightCores {
+    fn cores(&self) -> Option<std::num::NonZeroUsize> {
+        std::num::NonZeroUsize::new(8)
+    }
+}
 
 struct FixedDialog;
 
@@ -141,7 +153,8 @@ fn shoot(result: &Path, size: [u32; 2]) -> Result<Vec<(&'static str, Picture)>, 
             source: result.to_path_buf(),
             last: RunEvent::Idle,
         }),
-    );
+    )
+    .with_core_count(Box::new(EightCores));
     let renderer = Arc::new(Mutex::new(SoftwareRenderer::default()));
     let mut harness = Harness::builder()
         .with_size(Vec2::new(size[0] as f32, size[1] as f32))

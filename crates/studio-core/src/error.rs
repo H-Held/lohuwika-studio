@@ -155,6 +155,22 @@ pub enum Error {
     TestReportVersion {
         version: String,
     },
+    // CPU core setting (studio#006): STU050 to STU051.
+    ThreadsUnsupported,
+    InvalidThreads {
+        value: String,
+    },
+    // Report view (studio#021): STU210 to STU219.
+    ReportCommandMissing {
+        version: String,
+    },
+    ReportFailed {
+        line: String,
+    },
+    ReportSelectionUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
     // Version compatibility (studio#007): STU060 to STU063.
     EngineIncompatible {
         api: Version,
@@ -232,6 +248,11 @@ impl Error {
             Self::TestsUnreadable { .. } => "STU190",
             Self::TestOutputUnreadable { .. } => "STU191",
             Self::TestReportVersion { .. } => "STU192",
+            Self::ThreadsUnsupported => "STU050",
+            Self::InvalidThreads { .. } => "STU051",
+            Self::ReportCommandMissing { .. } => "STU210",
+            Self::ReportFailed { .. } => "STU211",
+            Self::ReportSelectionUnreadable { .. } => "STU212",
             Self::EngineIncompatible { .. } => "STU060",
             Self::EmuIncompatible { .. } => "STU061",
             Self::ProgramNotFound { .. } => "STU062",
@@ -393,6 +414,23 @@ impl fmt::Display for Error {
             Self::TestReportVersion { version } => {
                 write!(f, "test report version {version} not supported")
             }
+            Self::ThreadsUnsupported => f.write_str(
+                "this LoHuWiKa engine does not support --threads. Update LoHuWiKa to a version with core control",
+            ),
+            Self::InvalidThreads { value } => write!(
+                f,
+                "invalid threads value '{value}' in studio-project.toml: use \"auto\" or a whole number from 1"
+            ),
+            Self::ReportCommandMissing { version } => write!(
+                f,
+                "lohuwika {version} has no report command; need LoHuWiKa with ticket 096"
+            ),
+            Self::ReportFailed { line } => write!(f, "lohuwika report failed: {line}"),
+            Self::ReportSelectionUnreadable { path, reason } => write!(
+                f,
+                "cannot read the report selection in {}: {reason}",
+                path.display()
+            ),
             Self::EngineIncompatible {
                 api,
                 supported,

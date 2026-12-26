@@ -63,10 +63,26 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   row opens the waveform at the failing time with the probed signals; no
   `--threads` yet (engine has none); errors `STU190` to `STU192`. See
   [docs/TEST_RUNNER.md](docs/TEST_RUNNER.md). (Y)
+- Report view (studio#021): "Report" panel with all checks of `lohuwika
+  report --list-checks`, grouped by source, select all/none, search;
+  selection saved as `[report] exclude` in `<name>.lohuwika.toml`; Studio
+  keeps `[report] sources` on the newest run report of every case; "Export
+  PDF" (`--pdf results/report.pdf`) with the `report: wrote ...` line, "Open"
+  with the system viewer; "Auto-regenerate" (`--watch`) shows the last
+  regeneration line and ends the process at once when turned off; no results:
+  `Run the project first`; errors `STU210` to `STU212`. Needs LoHuWiKa with
+  `lohuwika report` (LoHuWiKa#096). See [docs/REPORT.md](docs/REPORT.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer
   `SoftwareRenderer` draws the GUI on the CPU, same bytes per run. (Z)
+- CPU core slider per project (studio#006): slider "CPU cores" in the run
+  panel with Auto and 1 to the logical cores of this machine; saved as
+  `threads` in `studio-project.toml` (`"auto"` or a whole number from 1,
+  missing means Auto, format stays 1.0); every run passes
+  `lohuwika run --threads <n|auto>` (LoHuWiKa#008); a saved value above the
+  cores here is used clamped and the file is kept; errors `STU050` (engine
+  without `--threads`) and `STU051` (invalid value). (Y)
 - CI job `engine` (studio#032): builds LoHuWiKa `dev` and runs the 5
   `#[ignore]` engine tests; the Linux test job fails on
   `skipped: file writable (root?)` (`scripts/check-skips.sh`). See
