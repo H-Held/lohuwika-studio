@@ -57,6 +57,11 @@ pub fn gap_text(field: &str, text: &str) -> String {
     format!("Fill '{field}' to write the stimulus; the file keeps '{text}'")
 }
 
+/// Note when "Add stimulus" names a drive that has a stimulus.
+pub fn drive_taken_text(drive: &str) -> String {
+    format!("Drive '{drive}' already has a stimulus; edit or remove it above")
+}
+
 /// Size of a preview plot.
 const PLOT_SIZE: egui::Vec2 = egui::vec2(320.0, 90.0);
 
@@ -451,10 +456,20 @@ impl StimuliPanel {
             ui.add(egui::TextEdit::singleline(drive).desired_width(100.0))
                 .labelled_by(label.id);
             let name = drive.trim().to_string();
-            if ui
-                .add_enabled(!name.is_empty(), egui::Button::new(ADD_STIMULUS))
-                .clicked()
-            {
+            // A drive with a stimulus is not replaced (studio#053).
+            let taken = device.stimulus.iter().any(|(d, _)| *d == name);
+            let clicked = ui
+                .add_enabled(!name.is_empty() && !taken, egui::Button::new(ADD_STIMULUS))
+                .on_disabled_hover_text(if taken {
+                    drive_taken_text(&name)
+                } else {
+                    "Type a drive name first".to_string()
+                })
+                .clicked();
+            if taken {
+                ui.label(drive_taken_text(&name));
+            }
+            if clicked && !taken {
                 drive.clear();
                 self.editor.edit(Instant::now(), |doc| {
                     doc.set_stimulus(index, &name, "constant 0");

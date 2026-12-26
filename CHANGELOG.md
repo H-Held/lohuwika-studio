@@ -120,6 +120,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor: "Add stimulus" no longer replaces the stimulus of a drive
+  that has one. The button is disabled with a note naming the drive
+  (studio#053). (Z)
+
 - Stimulus editor (studio#051): a check that ends without an answer (the
   checker failed inside Studio) now shows `STU202` `check stopped
   unexpectedly` at once; before, Save said "checking" until the next edit.
