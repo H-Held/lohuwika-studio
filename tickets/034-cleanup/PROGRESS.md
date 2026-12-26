@@ -8,7 +8,7 @@ Locked. Review done, `fixed` findings refactored (commits `995f523`, `bbe7c33`).
 
 ## Next step
 
-Fast tests, then full run under the machine lock, SUMMARY, archive, merge.
+SUMMARY, archive, merge.
 
 ## Decisions and assumptions
 
@@ -56,11 +56,14 @@ Fast tests, then full run under the machine lock, SUMMARY, archive, merge.
 | F23 | `crates/studio-core/tests/*.rs` | duplication | poll loop and `exe` helper per test file | kept: as F7; files in `crates/studio-core/tests/` skipped (006) |
 | F24 | `crates/studio-core/src/wave/result.rs` `unit_of` | dead code | exported, only used inside `result.rs` | kept: public API |
 | F25 | `scripts/screenshots.sh` | other | header says wgpu adapter and Mesa llvmpipe; pictures come from `SoftwareRenderer` (no GPU) | fixed: comment |
+| F26 | `crates/studio-app/tests/gui/waveform.rs` `speed_slow::waveform_redraw_wall_time` | other (load-sensitive test) | fails in local full runs under load (021: 19.7 ms, 006: 21.2 ms), passes alone; CI runs it alone (decision 029) | new ticket 040; test not changed |
 
 ## Tests
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --workspace --release --locked -- --skip speed_medium --skip speed_slow` (before the 006 merge) | 430 passed, 0 failed, 7 ignored |
+| `cargo test --workspace --release --locked --no-fail-fast` (`2ada25b`, with 006, load about 3) | 453 passed, 0 failed, 8 ignored; `speed_slow::waveform_redraw_wall_time ... ok` |
 
 ## Test changes
 

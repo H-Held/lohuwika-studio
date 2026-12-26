@@ -19,6 +19,7 @@ counts.
 | 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | ready | easy | - | dev | none |
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
 | 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
+| 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | blocked | easy | - | dev | studio#032 |
 
 ## Releases
 
@@ -34,7 +35,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 - **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
 - 034: cleanup, overdue (13 tickets since 024). Next free agent takes it before new feature tickets.
-- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`.
+- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 waits for 032.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
