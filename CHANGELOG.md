@@ -98,6 +98,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Check results: a click on a measurement whose time is outside the zoomed
+  waveform view now moves the view to the time, with the same span; a time
+  inside the view keeps the range (studio#038). (Z)
 - Check results, report 1.0: `find ... at  =  3m` with more than one space
   or a tab around `=` now gives its time, like `at=3m` (studio#037). (Z)
 - Engine test `needs_engine_report_1_1` accepts every report 1.x from 1.1 on;
