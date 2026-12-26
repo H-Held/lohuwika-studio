@@ -69,6 +69,19 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test threads -- --ignored
 ```
 
+## Progress with the real LoHuWiKa
+
+`crates/studio-core/tests/progress.rs` has one `#[ignore]` test
+`needs_engine_progress` (studio#005 C10): a run of `tests/data/rc.cir` must
+give `start` first and `done` with `ok` last, no problem line and 100 %.
+Needs a LoHuWiKa build with `--progress=json` (LoHuWiKa#019); fails without
+`LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test progress -- --ignored
+```
+
 ## Report with the real LoHuWiKa
 
 `crates/studio-core/tests/report.rs` has one `#[ignore]` test

@@ -7,6 +7,14 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Live progress of a run (studio#005): Studio passes `--progress=json
+  --progress-interval 0.1` to `lohuwika run` and shows a bar with percent
+  (`Waiting for engine...` before the first line), the pattern state and
+  period, and cache hits and misses (format of LoHuWiKa#019, schema 1). The bar
+  never goes back; lines with a fraction outside 0 to 1, of a wrong type or
+  over 64 KiB are dropped and logged. Other stderr lines stay log text. An
+  engine without the option gives `STU040`; no second try. (Y)
+
 - Version check with LoHuWiKa and lohuwika-emu (studio#007): `--version
   --json` of both programs at start, before each run and on "Check again",
   time limit 5 s; dialog, status-bar message and Details; Run disabled while
