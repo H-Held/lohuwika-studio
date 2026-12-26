@@ -13,8 +13,8 @@ recorded JSON lines.
 | C2 | R1 | negative | stream with `live_version` 2 | `STU221` `live stream version 2 not supported (need 1)`, nothing shown |
 | C3 | R2 | positive | click worst run | waveform view opens for that run (fake runner records seed) |
 | C4 | R2 | negative | stream with 0 runs and final stats | panel shows `no runs`, no crash |
-| C5 | R3 | positive | replay `layout` lines | table updated, changed items highlighted |
-| C6 | R3 | negative | `layout` line for an unknown check | row added with the check name, no crash |
+| C5 | R3 (moved to 041) | positive | replay `layout` lines | table updated, changed items highlighted |
+| C6 | R3 (moved to 041) | negative | `layout` line for an unknown check | row added with the check name, no crash |
 | C7 | R4 | positive | 1000 lines in 1 s | frame time < 50 ms (GUI test measures) |
 | C8 | R4 | negative | test helper: render on every line | test detects > 10 updates per second and fails |
 | C9 | R5 | positive | lines rev 3 then rev 2 | rev 2 ignored |

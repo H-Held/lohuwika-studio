@@ -4,16 +4,23 @@
 //! Simulation runs (studio#004). Studio starts the `lohuwika` program as its own
 //! process (`lohuwika run -o <result> --report json <report> --threads <n|auto>
 //! <case>`); it holds no engine logic. `--threads` is always passed, also for
-//! `auto` (studio#006).
+//! `auto` (studio#006). `--progress=json --progress-interval 0.1` is always
+//! passed too; the progress lines on standard error feed [`Progress`]
+//! (studio#005).
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
 use std::thread::JoinHandle;
 
 use crate::library::exe_name;
+use crate::progress::{
+    LINE_LIMIT, PROGRESS_ARGS, Progress, StderrLine, classify_line, progress_unsupported,
+    read_lines,
+};
 use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
 use crate::threads::{THREADS_OPTION, Threads, threads_unsupported};
@@ -97,7 +104,14 @@ pub trait Runner {
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
     /// Core setting of the project, used from the next `start` (studio#006).
     fn set_threads(&mut self, _threads: Threads) {}
-    /// Whole standard error of the last ended run; empty before (studio#015).
+    /// Lines of standard error read since the last call (studio#005), in
+    /// order. All lines of a run are given before or with the call after
+    /// the `poll` that sees its end.
+    fn take_lines(&mut self) -> Vec<StderrLine> {
+        Vec::new()
+    }
+    /// Standard error of the last ended run without the progress lines; empty
+    /// before (studio#015).
     fn stderr(&self) -> String {
         String::new()
     }
@@ -187,7 +201,9 @@ pub fn reserve_result(dir: &Path, case: &Path, seconds: u64) -> Result<PathBuf, 
 struct Active {
     child: Child,
     result: PathBuf,
+    /// Thread that reads standard error; gives the text lines at the end.
     stderr: Option<JoinHandle<String>>,
+    lines: Receiver<StderrLine>,
     stopping: bool,
 }
 
@@ -201,6 +217,8 @@ pub struct CliRunner {
     last_stderr: String,
     last_report: Option<PathBuf>,
     threads: Threads,
+    /// Lines of the ended run not yet taken.
+    pending: Vec<StderrLine>,
 }
 
 impl CliRunner {
@@ -225,6 +243,7 @@ impl CliRunner {
             last_stderr: String::new(),
             last_report: None,
             threads: Threads::Auto,
+            pending: Vec::new(),
         }
     }
 
@@ -260,6 +279,7 @@ impl Runner for CliRunner {
             .arg(report_path(&result))
             .arg(THREADS_OPTION)
             .arg(self.threads.to_string())
+            .args(PROGRESS_ARGS)
             .arg(&request.case)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -276,19 +296,31 @@ impl Runner for CliRunner {
             }
         };
         // Read standard error on its own thread: a full pipe would stop the engine.
-        let stderr = child.stderr.take().map(|mut pipe| {
+        // Each line goes to the GUI at once; the text lines are also kept.
+        let (sender, lines) = channel();
+        let stderr = child.stderr.take().map(|pipe| {
             std::thread::spawn(move || {
-                let mut bytes = Vec::new();
-                let _ = pipe.read_to_end(&mut bytes);
-                String::from_utf8_lossy(&bytes).into_owned()
+                let mut text = String::new();
+                read_lines(pipe, LINE_LIMIT, |raw| {
+                    let line = classify_line(raw);
+                    if let StderrLine::Text(line) = &line {
+                        text.push_str(line);
+                        text.push('\n');
+                    }
+                    // The receiver is gone only when the runner is dropped.
+                    let _ = sender.send(line);
+                });
+                text
             })
         });
         self.active = Some(Active {
             child,
             result: result.clone(),
             stderr,
+            lines,
             stopping: false,
         });
+        self.pending.clear();
         self.last = RunEvent::Running;
         self.last_stderr.clear();
         self.last_report = None;
@@ -316,6 +348,14 @@ impl Runner for CliRunner {
         self.threads = threads;
     }
 
+    fn take_lines(&mut self) -> Vec<StderrLine> {
+        let mut lines = std::mem::take(&mut self.pending);
+        if let Some(active) = &self.active {
+            lines.extend(active.lines.try_iter());
+        }
+        lines
+    }
+
     fn stderr(&self) -> String {
         self.last_stderr.clone()
     }
@@ -340,6 +380,8 @@ impl Runner for CliRunner {
             .stderr
             .and_then(|thread| thread.join().ok())
             .unwrap_or_default();
+        // The reader thread has ended: every line is in the channel now.
+        self.pending.extend(active.lines.try_iter());
         self.last_stderr.clone_from(&stderr);
         let report = report_path(&active.result);
         // Exit 3: run ok, a check failed; the report says which (R4).
@@ -358,7 +400,10 @@ impl Runner for CliRunner {
             let _ = fs::remove_file(&active.result);
             let _ = fs::remove_file(&report);
             let code = status.and_then(|status| status.code());
-            let error = if threads_unsupported(code, &stderr) {
+            let error = if progress_unsupported(code, &stderr) {
+                // No second try without the option (studio#005 R5).
+                Error::ProgressUnsupported
+            } else if threads_unsupported(code, &stderr) {
                 Error::ThreadsUnsupported
             } else {
                 Error::RunFailed {
@@ -394,6 +439,8 @@ pub struct RunControl {
     /// Engine check before each run (studio#007 R3); `None`: no check.
     check: Option<CompatCheck>,
     engine_status: Option<Status>,
+    /// Progress of the current or last run (studio#005).
+    progress: Progress,
 }
 
 impl RunControl {
@@ -406,6 +453,7 @@ impl RunControl {
             error: None,
             check: None,
             engine_status: None,
+            progress: Progress::new(),
         }
     }
 
@@ -454,6 +502,7 @@ impl RunControl {
                 self.result = Some(handle.result);
                 self.state = RunEvent::Running;
                 self.error = None;
+                self.progress = Progress::new();
             }
             Err(error) => self.error = Some(error),
         }
@@ -477,10 +526,22 @@ impl RunControl {
         self.runner.set_threads(threads);
     }
 
-    /// Updates the state; call once per frame.
+    /// Updates the state and the progress; call once per frame.
     pub fn poll(&mut self) -> &RunEvent {
+        let was_running = self.state == RunEvent::Running;
         self.state = self.runner.poll();
+        for line in self.runner.take_lines() {
+            self.progress.apply(line);
+        }
+        if was_running && self.state != RunEvent::Running {
+            self.progress.finish(&self.state);
+        }
         &self.state
+    }
+
+    /// Progress of the current or last run.
+    pub const fn progress(&self) -> &Progress {
+        &self.progress
     }
 
     pub const fn state(&self) -> &RunEvent {

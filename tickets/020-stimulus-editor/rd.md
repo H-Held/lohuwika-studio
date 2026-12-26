@@ -1,6 +1,6 @@
 # 020 - Device and stimulus editor
 
-- Status: ready
+- Status: blocked
 - Difficulty: hard (all stimulus modes, round trip into the project sidecar file without changing other content)
 - Task: S4
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/020-stimulus-editor
 - Merge into: dev
-- Needs: none (LoHuWiKa#012 done)
+- Needs: LoHuWiKa#335 (sidecar devices, stimulus, sweep, check)
 - Related: LoHuWiKa#062/063 (sweeps and Monte Carlo setup), LoHuWiKa#104 (interference sources as stimuli)
 - Decision: none
 - Version impact: Y
@@ -45,3 +45,4 @@ GUI instead of editing files by hand.
 ## Decisions and assumptions
 
 - 2026-12-11: STU200 to STU209 reserved (assumed).
+- 2026-12-26: blocked again. LoHuWiKa dev has no sidecar keys for devices, stimuli or sweeps (INT-09 in progress; #012 stimuli are netlist `.stim` lines). Studio must not invent the format. Evidence: PROGRESS.md on branch ticket/020-stimulus-editor (cc8c1ab).
