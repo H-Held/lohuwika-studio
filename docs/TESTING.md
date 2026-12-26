@@ -98,3 +98,25 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika scripts/screenshots.sh
   README links and alt texts (no GPU, fast).
 - Pictures change with the LoHuWiKa result and the GUI: run again after GUI
   changes and commit the new pictures.
+
+## Firmware run with the real programs
+
+`crates/studio-core/tests/cosim.rs` has one `#[ignore]` test
+`speed_medium_real::needs_real_esp32_demo` (studio#009 C9): Studio runs the
+ESP32-S3 demo of LoHuWiKa `examples/esp32-demo` with the real programs; result
+CSV and events must equal the CLI run of the example README byte for byte.
+lohuwika-emu must find its emulators (package layout: `emulators/` next to the
+program, e.g. a link `target/release/emulators` to `downloads`). Fails without
+the variables.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+LOHUWIKA_REPO=<LoHuWiKa checkout> \
+LOHUWIKA_EMU_BIN=<lohuwika-emu checkout>/target/release/lohuwika-emu \
+LOHUWIKA_EMU_FIRMWARE=<lohuwika-emu checkout>/downloads/examples/esp32s3/demo.bin \
+  cargo test --release -p studio-core --test cosim -- --ignored
+```
+
+The other tests of `cosim.rs` use `fake-emu` (`serve`, `list-targets`) and
+`fake-engine run --cosim`; see their file comments. `speed_medium` holds the
+tests that wait for the 5 s start limit or the 2 s end grace.

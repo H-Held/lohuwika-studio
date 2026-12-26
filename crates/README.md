@@ -18,6 +18,8 @@ results/<case>-<UTC time>.json cases/<case>` (report: studio#014,
 netlist file in the project folder `cases/`. A result name that exists gets
 `-2`, `-3`, ...; no result is overwritten. Stop ends the process at once and
 removes the incomplete result. Closing the project or Studio stops a run.
+A case with a firmware setting also starts lohuwika-emu (studio#009,
+`STU080` to `STU087`): [docs/FIRMWARE.md](../docs/FIRMWARE.md).
 
 Program: setting `lohuwika_path` (File > Settings, kept in
 `studio-settings.toml` next to the recent-projects list), else the

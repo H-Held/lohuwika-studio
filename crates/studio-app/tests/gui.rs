@@ -12,6 +12,10 @@ mod waveform;
 #[path = "gui/compat.rs"]
 mod compat;
 
+/// Firmware setting of a case (studio#009).
+#[path = "gui/firmware.rs"]
+mod firmware;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

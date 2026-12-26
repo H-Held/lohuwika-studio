@@ -588,7 +588,6 @@ impl App {
             Some(case) => self.firmware.select(dir, case),
             None => self.firmware.clear(),
         }
-        self.firmware.show(ui);
         let running = self.run.is_running();
         ui.horizontal(|ui| {
             // Incompatible or unreadable engine: no run (R4, R6).
@@ -619,6 +618,7 @@ impl App {
         if let Some(error) = self.run.error() {
             error_label(ui, error);
         }
+        self.firmware.show(ui);
         ui.separator();
         ui.horizontal(|ui| {
             ui.label("Results");
