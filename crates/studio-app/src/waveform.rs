@@ -225,6 +225,23 @@ impl WaveformPanel {
         }
     }
 
+    /// Cursor 1 to `t` (studio#014, #038). `t` outside the shown range: the
+    /// range moves, same span, with `t` in the middle as far as the full
+    /// range allows. Inside: the range stays. Not finite: nothing changes.
+    pub fn cursor_to(&mut self, t: f64) {
+        let Some(view) = self.view.as_mut() else {
+            return;
+        };
+        if !t.is_finite() {
+            return;
+        }
+        let (start, end) = view.range();
+        if t < start || t > end {
+            view.pan(t - (start + end) / 2.0);
+        }
+        view.set_cursor(0, Some(t));
+    }
+
     /// "Open result": the first chosen CSV file.
     pub fn open_dialog(&mut self, chooser: &mut dyn FileChooser) {
         if let Some(path) = chooser
