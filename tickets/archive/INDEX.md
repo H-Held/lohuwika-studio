@@ -44,3 +44,4 @@
 | 045 | Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN | done | 2026-12-26 | dev | [045](045-windows-live-test-crash/SUMMARY.md) |
 | 046 | Tests panel: pass the part library to `lohuwika test` for projects with devices | done | 2026-12-26 | dev | [046](046-tests-panel-library/SUMMARY.md) |
 | 047 | Cleanup after 035, 040, 044, 020, 043 | done | 2026-12-26 | dev | [047](047-cleanup/SUMMARY.md) |
+| 048 | Stimulus editor: a tolerance edit deletes `[[tolerance.items]]` written as array of tables | done | 2026-12-26 | dev | [048](048-tolerance-items-data-loss/SUMMARY.md) |

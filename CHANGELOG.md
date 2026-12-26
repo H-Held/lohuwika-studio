@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor: a tolerance change no longer deletes `[tolerance]` items
+  written as `[[tolerance.items]]`, an inline table or a list with an entry
+  that is no inline table. Such a change is refused with `STU206` at
+  `tolerance.items`, and the file stays byte for byte (studio#048). (Z)
+
 - Tests panel: `lohuwika test` gets the part libraries as `--library`, the
   same lookup as the stimulus editor, so projects with `[[devices]]` run
   instead of failing with E1516 (studio#046). (Z)
