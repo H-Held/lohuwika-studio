@@ -337,22 +337,34 @@ fn case_missing() {
     assert_eq!(f.result_files(), Vec::<PathBuf>::new());
 }
 
+// TC-043-1: no `Running` check right after the second start. The `ok` fake
+// can end before the first `poll` (studio#005, #043). Instead the second run
+// must end with its own new result file, so a runner that does not start
+// again (old end state) still fails.
 #[test]
 fn run_after_finish() {
     let f = Folder::new();
     let case = f.case("rc.cir", "ok");
     let mut runner = fake_runner();
-    runner.start(f.request(&case)).unwrap();
-    assert!(matches!(
+    let first = runner.start(f.request(&case)).unwrap().result;
+    assert_eq!(
         wait_end(&mut runner, Duration::from_secs(10)),
-        RunEvent::Finished { .. }
-    ));
-    runner.start(f.request(&case)).unwrap();
-    assert_eq!(runner.poll(), RunEvent::Running);
-    assert!(matches!(
+        RunEvent::Finished {
+            result: first.clone()
+        }
+    );
+    let second = runner.start(f.request(&case)).unwrap().result;
+    assert_ne!(second, first);
+    assert_eq!(
         wait_end(&mut runner, Duration::from_secs(10)),
-        RunEvent::Finished { .. }
-    ));
+        RunEvent::Finished {
+            result: second.clone()
+        }
+    );
+    assert_eq!(
+        fs::read_to_string(&second).unwrap(),
+        "time,v(a)\n0,0\n1e-06,1\n"
+    );
 }
 
 /// Size of `file` after it stopped growing for 300 ms, at most `limit`.
