@@ -27,6 +27,10 @@ scripts/full-test.sh -j 4
 - Step 3: `scripts/check-skips.sh --list`: no silent skip, and every test of
   `cargo test -- --list` has a result line. A run that leaves out a test
   fails with `missing test in full run: <test>`.
+  Output of other tests on the same line does not hide a result: text before
+  `test <name> ... `, after the result word, or between `... ` and the
+  result word (which may then start a later line) (studio#059). Tests of
+  the script: `crates/studio-core/tests/check_skips.rs` (Unix).
 - Any red step: run red (`full run: FAILED`). No retry, no second try of the
   wall-time test. Logs: `$FULL_TEST_LOGS` or a new folder in `$TMPDIR`.
 - `cargo test --workspace --release --locked` alone runs the wall-time test
