@@ -57,7 +57,7 @@ None.
 
 ## Open decisions
 
-None.
+- [2026-12-26-040-agents-full-run-command](../decisions/open/2026-12-26-040-agents-full-run-command.md): `AGENTS.md` names `scripts/full-test.sh` for all tests? Blocks nothing (studio#040).
 
 ## Test changes
 
