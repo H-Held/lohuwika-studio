@@ -1,4 +1,4 @@
-# 037 - Check results: click on a time outside the zoomed view shows no cursor
+# 038 - Check results: click on a time outside the zoomed view shows no cursor
 
 - Status: ready
 - Difficulty: easy (GUI hook, logic exists)
@@ -6,7 +6,7 @@
 - Requested by: Henry (standing order; found by cleanup studio#034)
 - Locked by: none
 - Base: dev
-- Branch: ticket/037-checks-cursor-out-of-view
+- Branch: ticket/038-checks-cursor-out-of-view
 - Merge into: dev
 - Needs: none
 - Related: 014, 019, 031, 034

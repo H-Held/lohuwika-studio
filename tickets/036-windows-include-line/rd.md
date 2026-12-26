@@ -1,4 +1,4 @@
-# 035 - Windows: line of an included file is marked in the case
+# 036 - Windows: line of an included file is marked in the case
 
 - Status: ready
 - Difficulty: easy (one function, Windows paths)
@@ -6,7 +6,7 @@
 - Requested by: Henry (standing order; found by cleanup studio#034)
 - Locked by: none
 - Base: dev
-- Branch: ticket/035-windows-include-line
+- Branch: ticket/036-windows-include-line
 - Merge into: dev
 - Needs: none
 - Related: 015, 034

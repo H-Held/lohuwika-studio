@@ -1,4 +1,4 @@
-# 038 - Missing tests for waveform panes, test runner and editor details
+# 039 - Missing tests for waveform panes, test runner and editor details
 
 - Status: ready
 - Difficulty: easy (tests only)
@@ -6,7 +6,7 @@
 - Requested by: Henry (standing order; found by cleanup studio#034)
 - Locked by: none
 - Base: dev
-- Branch: ticket/038-missing-panel-tests
+- Branch: ticket/039-missing-panel-tests
 - Merge into: dev
 - Needs: none
 - Related: 008, 014, 015, 019, 034

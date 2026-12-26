@@ -14,10 +14,10 @@ counts.
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 034 | [Cleanup after 008 to 033 (13 tickets)](034-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
-| 035 | [Windows: line of an included file is marked in the case](035-windows-include-line/rd.md) | ready | easy | - | dev | none |
-| 036 | [Check times: at with more than one space or a tab is not found](036-meas-at-spaces/rd.md) | ready | easy | - | dev | none |
-| 037 | [Check results: click on a time outside the zoomed view shows no cursor](037-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
-| 038 | [Missing tests for waveform panes, test runner and editor details](038-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
+| 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | ready | easy | - | dev | none |
+| 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | ready | easy | - | dev | none |
+| 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
+| 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -32,7 +32,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - 034: cleanup, overdue (13 tickets since 024). Next free agent takes it before new feature tickets.
-- 035 to 038: found by cleanup 034 (2026-12-26), `Needs: none`.
+- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.

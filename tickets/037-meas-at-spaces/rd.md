@@ -1,4 +1,4 @@
-# 036 - Check times: at with more than one space or a tab is not found
+# 037 - Check times: at with more than one space or a tab is not found
 
 - Status: ready
 - Difficulty: easy (one function)
@@ -6,7 +6,7 @@
 - Requested by: Henry (standing order; found by cleanup studio#034)
 - Locked by: none
 - Base: dev
-- Branch: ticket/036-meas-at-spaces
+- Branch: ticket/037-meas-at-spaces
 - Merge into: dev
 - Needs: none
 - Related: 014, 031, 034

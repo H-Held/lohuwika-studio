@@ -1,4 +1,4 @@
-# 037 - Check results: click on a time outside the zoomed view shows no cursor - Eval
+# 038 - Check results: click on a time outside the zoomed view shows no cursor - Eval
 
 ## Setup
 
