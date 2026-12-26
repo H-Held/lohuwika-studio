@@ -8,6 +8,10 @@
 #[path = "gui/waveform.rs"]
 mod waveform;
 
+/// CPU core slider tests (studio#006).
+#[path = "gui/threads.rs"]
+mod threads;
+
 /// Version check dialog and badge (studio#007).
 #[path = "gui/compat.rs"]
 mod compat;

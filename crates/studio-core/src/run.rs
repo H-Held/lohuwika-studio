@@ -2,8 +2,9 @@
 // Copyright 2026 The LoHuWiKa Authors
 
 //! Simulation runs (studio#004). Studio starts the `lohuwika` program as its own
-//! process (`lohuwika run -o <result> --report json <report> <case>`); it holds
-//! no engine logic.
+//! process (`lohuwika run -o <result> --report json <report> --threads <n|auto>
+//! <case>`); it holds no engine logic. `--threads` is always passed, also for
+//! `auto` (studio#006).
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -21,6 +22,7 @@ use crate::library::exe_name;
 use crate::probe::find_emu;
 use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
+use crate::threads::{THREADS_OPTION, Threads, threads_unsupported};
 use crate::{CompatCheck, Error, Status};
 
 /// Name of the engine program searched in `PATH`.
@@ -105,6 +107,8 @@ pub trait Runner {
     fn poll(&mut self) -> RunEvent;
     /// New `lohuwika_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
+    /// Core setting of the project, used from the next `start` (studio#006).
+    fn set_threads(&mut self, _threads: Threads) {}
     /// Whole standard error of the last ended run; empty before (studio#015).
     fn stderr(&self) -> String {
         String::new()
@@ -215,6 +219,7 @@ struct Starting {
     case: PathBuf,
     result: PathBuf,
     firmware: CaseFirmware,
+    threads: Threads,
     stopping: bool,
 }
 
@@ -239,6 +244,7 @@ pub struct CliRunner {
     starting: Option<Starting>,
     ending: Option<Ending>,
     last_events: Option<PathBuf>,
+    threads: Threads,
 }
 
 impl CliRunner {
@@ -275,6 +281,7 @@ impl CliRunner {
             starting: None,
             ending: None,
             last_events: None,
+            threads: Threads::Auto,
         }
     }
 
@@ -322,11 +329,12 @@ impl Runner for CliRunner {
                 case: request.case.clone(),
                 result: result.clone(),
                 firmware,
+                threads: self.threads,
                 stopping: false,
             });
         } else {
             let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
-            match spawn_engine(&engine, &result, &request.case, &[]) {
+            match spawn_engine(&engine, &result, &request.case, self.threads, &[]) {
                 Ok(active) => self.active = Some(active),
                 Err(error) => {
                     let _ = fs::remove_file(&result);
@@ -362,6 +370,10 @@ impl Runner for CliRunner {
         if let Some(starting) = self.starting.as_mut() {
             starting.stopping = true;
         }
+    }
+
+    fn set_threads(&mut self, threads: Threads) {
+        self.threads = threads;
     }
 
     fn set_firmware(&mut self, firmware: Option<CaseFirmware>) {
@@ -449,11 +461,15 @@ impl Runner for CliRunner {
             }
         } else {
             remove_all(&active.result);
-            RunEvent::Failed {
-                error: Error::RunFailed {
+            let code = status.and_then(|status| status.code());
+            let error = if threads_unsupported(code, &stderr) {
+                Error::ThreadsUnsupported
+            } else {
+                Error::RunFailed {
                     line: first_line(&stderr),
-                },
-            }
+                }
+            };
+            RunEvent::Failed { error }
         };
         match active.emu {
             Some(emu) => {
@@ -532,14 +548,22 @@ fn start_cosim(starting: &Starting, address: &str) -> Result<Active, Error> {
         OsString::from("--events"),
         events_path(&starting.result).into_os_string(),
     ];
-    spawn_engine(&starting.engine, &starting.result, &starting.case, &extra)
+    spawn_engine(
+        &starting.engine,
+        &starting.result,
+        &starting.case,
+        starting.threads,
+        &extra,
+    )
 }
 
-/// Starts `lohuwika run -o <result> --report json <report> [extra] <case>`.
+/// Starts `lohuwika run -o <result> --report json <report> --threads <n|auto>
+/// [extra] <case>`.
 fn spawn_engine(
     engine: &Path,
     result: &Path,
     case: &Path,
+    threads: Threads,
     extra: &[OsString],
 ) -> Result<Active, Error> {
     let spawned = Command::new(engine)
@@ -548,6 +572,8 @@ fn spawn_engine(
         .arg(result)
         .args(["--report", "json"])
         .arg(report_path(result))
+        .arg(THREADS_OPTION)
+        .arg(threads.to_string())
         .args(extra)
         .arg(case)
         .stdin(Stdio::null())
@@ -713,6 +739,12 @@ impl RunControl {
             check.prober().set_engine_setting(setting.clone());
         }
         self.runner.set_engine_setting(setting);
+    }
+
+    /// Core setting for the next run (studio#006). A run going now keeps
+    /// its value.
+    pub fn set_threads(&mut self, threads: Threads) {
+        self.runner.set_threads(threads);
     }
 
     /// Updates the state; call once per frame.

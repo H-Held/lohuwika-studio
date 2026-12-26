@@ -85,6 +85,13 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer
   `SoftwareRenderer` draws the GUI on the CPU, same bytes per run. (Z)
+- CPU core slider per project (studio#006): slider "CPU cores" in the run
+  panel with Auto and 1 to the logical cores of this machine; saved as
+  `threads` in `studio-project.toml` (`"auto"` or a whole number from 1,
+  missing means Auto, format stays 1.0); every run passes
+  `lohuwika run --threads <n|auto>` (LoHuWiKa#008); a saved value above the
+  cores here is used clamped and the file is kept; errors `STU050` (engine
+  without `--threads`) and `STU051` (invalid value). (Y)
 
 ### Fixed
 

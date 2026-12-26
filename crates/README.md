@@ -13,7 +13,7 @@ cargo run --release --locked -p lohuwika-studio
 
 Studio runs a case with the `lohuwika` program as its own process:
 `lohuwika run -o results/<case>-<UTC time>.csv --report json
-results/<case>-<UTC time>.json cases/<case>` (report: studio#014,
+results/<case>-<UTC time>.json --threads <n|auto> cases/<case>` (report: studio#014,
 [docs/CHECKS.md](../docs/CHECKS.md)). A case is a
 netlist file in the project folder `cases/`. A result name that exists gets
 `-2`, `-3`, ...; no result is overwritten. Stop ends the process at once and
@@ -32,6 +32,16 @@ test process handling. The equality test with the real program:
 LOHUWIKA_BIN=/path/to/lohuwika cargo test --release --locked -p studio-core --test run -- --ignored
 ```
 
+CPU cores (studio#006): the slider "CPU cores" in the run panel sets
+`threads` in `studio-project.toml` (`"auto"` or a whole number from 1; missing
+means Auto). Studio passes the value with `--threads` to every run; the engine
+decides how many threads it really uses. A saved value above the cores of this
+machine is used clamped; the file changes only when the slider moves.
+
+```sh
+LOHUWIKA_BIN=/path/to/lohuwika cargo test --release --locked -p studio-core --test threads -- --ignored
+```
+
 | Code | Meaning |
 |---|---|
 | `STU001` | Invalid version text |
@@ -43,3 +53,5 @@ LOHUWIKA_BIN=/path/to/lohuwika cargo test --release --locked -p studio-core --te
 | `STU032` | A simulation is already running |
 | `STU033` | `lohuwika` program cannot be started |
 | `STU034` | Case file not found |
+| `STU050` | The `lohuwika` program does not support `--threads` (before LoHuWiKa#008) |
+| `STU051` | Invalid `threads` value in `studio-project.toml`; the project opens with Auto |

@@ -183,6 +183,15 @@ impl Workspace {
         }
     }
 
+    /// Sets the core setting of the open project and saves it (studio#006).
+    /// No project: nothing happens. A save error (`STU014`) is returned; the
+    /// value is still used for this session.
+    pub fn set_threads(&mut self, threads: crate::Threads) -> Result<(), Error> {
+        self.project
+            .as_mut()
+            .map_or(Ok(()), |project| project.set_threads(threads))
+    }
+
     /// Removes `path` from the recent list. Nothing is deleted from disk.
     pub fn remove_recent(&mut self, path: &Path) {
         self.recent.remove(path);

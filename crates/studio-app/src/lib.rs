@@ -23,6 +23,7 @@ use studio_core::{
     IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
     Settings, Status, Workspace, about_lines, cases, emu_program, read_case_firmware, results,
 };
+use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
 use studio_core::{
     CaseChecker, CliCaseChecker, CliReportEngine, CliTestEngine, ReportEngine, TestEngine,
 };
@@ -126,6 +127,11 @@ pub struct App {
     checks: ChecksPanel,
     tests: TestsPanel,
     firmware: FirmwarePanel,
+    /// Logical cores of this machine for the core slider (studio#006).
+    cores: Box<dyn CoreCount>,
+    /// Save error of the core setting (`STU014`) and its project folder;
+    /// shown once per project, the value is used for this session.
+    threads_error: Option<(PathBuf, Error)>,
     report: ReportPanel,
     compat: CompatCheck,
     engine: Status,
@@ -175,6 +181,8 @@ impl App {
             checks: ChecksPanel::default(),
             tests,
             firmware: FirmwarePanel::new(emu_program()),
+            cores: Box::new(SystemCores),
+            threads_error: None,
             report,
             compat,
             engine: Status::not_found(Program::Engine),
@@ -231,6 +239,13 @@ impl App {
     /// Firmware setting of the selected case (studio#009).
     pub const fn firmware(&self) -> &FirmwarePanel {
         &self.firmware
+    }
+
+    /// Replaces the core count of this machine (tests: a fixed number).
+    #[must_use]
+    pub fn with_core_count(mut self, cores: Box<dyn CoreCount>) -> Self {
+        self.cores = cores;
+        self
     }
 
     /// Replaces the file dialog of the import buttons (tests: a fixed list).
@@ -650,6 +665,8 @@ impl App {
                 && let Some(firmware) = self.firmware_for_run(dir, &case)
             {
                 self.run.set_firmware(firmware);
+                // The value at the start counts; a change later is for the next run.
+                self.run.set_threads(self.core_choice().effective());
                 self.run.run(&case, &results_dir);
                 if let Some(status) = self.run.emu_status() {
                     self.emu = status.clone();
@@ -670,6 +687,7 @@ impl App {
         if let Some(error) = self.run.error() {
             error_label(ui, error);
         }
+        self.core_slider(ui, dir);
         self.firmware.show(ui);
         ui.separator();
         ui.horizontal(|ui| {
@@ -714,6 +732,67 @@ impl App {
                 self.firmware.set_error(error);
                 None
             }
+        }
+    }
+
+    /// Core setting of the open project on this machine.
+    fn core_choice(&self) -> CoreChoice {
+        let saved = self
+            .workspace
+            .project()
+            .map(studio_core::Project::threads)
+            .unwrap_or_default();
+        CoreChoice::new(saved, self.cores.cores())
+    }
+
+    /// Core slider (studio#006): Auto, then 1 to the cores here. Saved in the
+    /// project file when moved.
+    fn core_slider(&mut self, ui: &mut egui::Ui, dir: &Path) {
+        let choice = self.core_choice();
+        let mut position = choice.position();
+        let changed = ui
+            .horizontal(|ui| {
+                let slider = egui::Slider::new(&mut position, 0..=choice.max())
+                    .text(CORES_LABEL)
+                    .show_value(false)
+                    .custom_formatter(|value, _| {
+                        if value < 0.5 {
+                            CoreChoice::position_text(0)
+                        } else {
+                            format!("{value:.0}")
+                        }
+                    });
+                let changed = ui.add(slider).changed();
+                ui.label(choice.label());
+                changed
+            })
+            .inner;
+        if changed {
+            let threads = choice.at(position);
+            if let Err(error) = self.workspace.set_threads(threads) {
+                // Shown once: the first error of this project stays.
+                if self.threads_error.as_ref().is_none_or(|(d, _)| d != dir) {
+                    print_error(&error_line(&error));
+                    self.threads_error = Some((dir.to_path_buf(), error));
+                }
+            }
+        }
+        let choice = self.core_choice();
+        if let Some(warning) = choice.warning() {
+            ui.colored_label(ui.visuals().warn_fg_color, warning);
+        }
+        if let Some(error) = self
+            .workspace
+            .project()
+            .and_then(studio_core::Project::threads_error)
+        {
+            error_label(ui, error);
+        }
+        if let Some((_, error)) = self.threads_error.as_ref().filter(|(d, _)| d == dir) {
+            error_label(ui, error);
+        }
+        if self.run.is_running() {
+            ui.weak(NEXT_RUN_NOTE);
         }
     }
 
