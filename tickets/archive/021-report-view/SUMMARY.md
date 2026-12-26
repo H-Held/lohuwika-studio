@@ -28,8 +28,7 @@
 - 2026-12-25: Own glob in Studio with the documented rules of LoHuWiKa#096 to
   show the checklist state. Reason: LoHuWiKa has no API for the selected set.
 - 2026-12-25: PDF at `results/report.pdf`; no export while watching.
-- 2026-12-25: No `report`: usage error `unknown command 'report'` (exit 2);
-  version from `lohuwika --version`.
+- 2026-12-25: No `report` = usage error `unknown command 'report'` (exit 2).
 - 2026-12-25: Watch off = kill and wait; LoHuWiKa's temporary PDF of the
   killed process is removed. Reason: `unsafe` is forbidden (no SIGINT).
 - 2026-12-25: Small deviations: code in new `report.rs`, not `run.rs`; panel
@@ -37,13 +36,14 @@
 
 ## Rejected approaches
 
-- `lohuwika report results/` (ignores the project file, all old runs count);
-  copying results to stable names (extra files).
+- `lohuwika report results/` (no project file); copies with stable names.
 
 ## Tests
 
-- `cargo test --workspace --release --locked --no-fail-fast` (after merging
-  `origin/dev` 5be4a50): 395 passed, 0 failed, 6 ignored.
+- `cargo test --workspace --release --locked --no-fail-fast` after merging
+  `origin/dev` 8af525d (007): 433 passed, 1 failed, 7 ignored; the failed one
+  is `speed_slow::waveform_redraw_wall_time` (load 8, median 19.7 ms); run
+  alone (`docs/TESTING.md`): 3 of 3 passed. Dev 5be4a50: 395 passed, 0 failed.
 - `--test report` in `-p studio-core`: 24 passed, 1 ignored (fake engine);
   in `-p lohuwika-studio`: 8 passed (GUI). Eval C1 to C9 both kinds.
 - `LOHUWIKA_BIN=<LoHuWiKa dev 72edbaf2> cargo test --release --locked -p
@@ -56,5 +56,5 @@
 
 - Check names that occur in two sources get the source stem as prefix
   (LoHuWiKa); Studio stems contain the run time, so `exclude` of such a name
-  does not survive a new run. Possible LoHuWiKa ticket: prefix by netlist stem.
-- "Open" on Windows and macOS not checked (Linux only). Version impact: Y.
+  does not survive a new run (possible LoHuWiKa ticket: netlist stem).
+- "Open" not checked on Windows and macOS. Version impact: Y.
