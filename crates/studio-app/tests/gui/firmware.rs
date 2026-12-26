@@ -6,7 +6,8 @@
 //! firmware, partial result line.
 
 use lohuwika_studio::{
-    FIRMWARE_CHECKBOX, FIRMWARE_FILE_LABEL, PINS_LABEL, RELOAD_TARGETS, SAVE_FIRMWARE,
+    FIRMWARE_CHECKBOX, FIRMWARE_FILE_LABEL, FIRMWARE_HEADING, PINS_LABEL, RELOAD_TARGETS,
+    SAVE_FIRMWARE,
 };
 use studio_core::{
     CaseFirmware, Compat, CompatCheck, EmuInfo, EngineInfo, PROJECT_FILE, Probe, Prober,
@@ -149,6 +150,8 @@ fn firmware_harness(
 
 /// Turns firmware on and waits until the target list is read.
 fn enable(harness: &mut Harness<'_, App>) {
+    harness.get_by_label(FIRMWARE_HEADING).click();
+    harness.run();
     harness
         .get_by_role_and_label(Role::CheckBox, FIRMWARE_CHECKBOX)
         .click();
@@ -292,5 +295,39 @@ fn partial_run_state_line() {
     harness.run();
     harness.get_by_label(
         "Partial: board.csv (error STU083: firmware simulation stopped: error E1023: endpoint u1 stopped: done)",
+    );
+}
+
+/// The section is closed for a case without firmware (no extra checkbox in
+/// the run panel) and open for a case with a saved setting.
+#[test]
+fn section_closed_without_firmware_open_with_it() {
+    let (_emu_dir, program) = emu("");
+    let (parent, mut harness, _seen) = firmware_harness(Some(program));
+    assert!(
+        harness
+            .query_by_role_and_label(Role::CheckBox, FIRMWARE_CHECKBOX)
+            .is_none()
+    );
+    let dir = parent.path().join("Board");
+    fs::write(dir.join("cases").join("led.cir"), "* led\n").unwrap();
+    studio_core::write_case_firmware(
+        &dir,
+        "led.cir",
+        Some(&CaseFirmware {
+            file: PathBuf::from("blink.elf"),
+            target: "scripted".to_string(),
+            pins: None,
+        }),
+    )
+    .unwrap();
+    harness.run();
+    harness.get_by_label("led.cir").click();
+    harness.run();
+    wait_targets(&mut harness);
+    harness.get_by_role_and_label(Role::CheckBox, FIRMWARE_CHECKBOX);
+    assert_eq!(
+        radio_labels(&harness)[0],
+        "scripted (Scripted microcontroller, available)"
     );
 }

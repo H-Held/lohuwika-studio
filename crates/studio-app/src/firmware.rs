@@ -12,7 +12,8 @@ use studio_core::{CaseFirmware, Error, TargetList, read_case_firmware, write_cas
 
 use crate::error_label;
 
-/// Heading of the firmware section of a case.
+/// Heading of the firmware section of a case (closed unless the case has
+/// firmware).
 pub const FIRMWARE_HEADING: &str = "Firmware";
 
 /// Checkbox: the case runs with firmware.
@@ -156,10 +157,23 @@ impl FirmwarePanel {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(50));
         }
-        if self.case.is_none() {
+        let Some((_, case)) = self.case.clone() else {
             return;
+        };
+        // Closed unless the case has firmware: the run panel stays short.
+        egui::CollapsingHeader::new(FIRMWARE_HEADING)
+            .id_salt(("firmware", case))
+            .default_open(self.enabled)
+            .show(ui, |ui| self.fields(ui));
+        if let Some(error) = &self.error {
+            error_label(ui, error);
         }
-        ui.label(FIRMWARE_HEADING);
+    }
+}
+
+impl FirmwarePanel {
+    /// Body of the section: checkbox, file, targets, pin map, Save.
+    fn fields(&mut self, ui: &mut egui::Ui) {
         ui.checkbox(&mut self.enabled, FIRMWARE_CHECKBOX);
         if self.enabled {
             if !self.asked {
@@ -191,9 +205,6 @@ impl FirmwarePanel {
         }
         if ui.button(SAVE_FIRMWARE).clicked() {
             self.save();
-        }
-        if let Some(error) = &self.error {
-            error_label(ui, error);
         }
     }
 }

@@ -6,7 +6,9 @@ no protocol logic.
 
 ## Case setting
 
-Select a case, tick "Run with firmware (lohuwika-emu)", fill in:
+Select a case, open the section "Firmware" below the run state (open by
+default when the case has firmware), tick "Run with firmware (lohuwika-emu)",
+fill in:
 
 | Field | Meaning |
 |---|---|
