@@ -74,7 +74,8 @@ pub struct StimuliPanel {
     lohuwika_path: Option<PathBuf>,
     new_name: String,
     new_part: String,
-    /// Drive name typed for a new stimulus, per device.
+    /// Drive name typed for a new stimulus, per device index. Dropped on
+    /// load, "Reload" and with its device (studio#061).
     new_drive: Vec<String>,
     /// Last save error.
     save_error: Option<studio_core::Error>,
@@ -184,6 +185,16 @@ impl StimuliPanel {
     fn forget_edits(&mut self) {
         self.save_error = None;
         self.drafts.clear();
+        self.new_drive.clear();
+    }
+
+    /// Panel state of later devices moves one index down with them; the
+    /// state of device `index` goes (studio#057, #061).
+    fn device_removed(&mut self, index: usize) {
+        self.drafts.device_removed(index);
+        if index < self.new_drive.len() {
+            self.new_drive.remove(index);
+        }
     }
 
     /// Follows the open project and takes finished checks. Once per frame.
@@ -749,7 +760,7 @@ impl StimuliPanel {
         match answer {
             Some(true) => {
                 self.editor.confirm_remove(Instant::now());
-                self.drafts.device_removed(index);
+                self.device_removed(index);
             }
             Some(false) => self.editor.cancel_remove(),
             None => {}
