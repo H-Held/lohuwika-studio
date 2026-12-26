@@ -33,7 +33,7 @@
 | `cargo test --release --locked -p studio-core --test stimuli` | `test result: ok. 31 passed; 0 failed; 2 ignored` (before the 048 merge) |
 | `scripts/full-test.sh -j 4` (`5147ac8`, with 048, Linux) | `full run: ok`; step 1: 568 passed, 0 failed, 13 ignored; step 2: `speed_slow::waveform_redraw_wall_time ... ok`; step 3: 582 listed tests, none missing |
 | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check` | clean; `advisories ok, bans ok, licenses ok, sources ok` |
-| GitHub Actions `rust` on the branch | CI_RESULT |
+| GitHub Actions `rust` on the branch (`169979a`, run 51935110060) | all 5 jobs green: Linux, macOS, Windows, real engine, dependencies |
 
 New tests: core `list_values_with_spaces_stay_one_value`,
 `list_values_without_spaces_unchanged` (R2), `list_values_quotes_and_limits`
