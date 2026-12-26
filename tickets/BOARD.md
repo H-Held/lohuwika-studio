@@ -14,7 +14,6 @@ counts.
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#112 done) |
 | 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | ready | easy | - | dev | none |
-| 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
 | 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
 | 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | ready | easy | - | dev | none (studio#032 done) |
