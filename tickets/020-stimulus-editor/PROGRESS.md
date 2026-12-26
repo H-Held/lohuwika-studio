@@ -1,62 +1,38 @@
 # 020 - Progress
 
-Updated: 2026-12-26 UTC
+Updated: 2026-12-26 07:00 UTC
 
 ## State
 
-Stopped before any code. Blocked by LoHuWiKa: the project sidecar file has no
-format for off-board devices, stimuli or sweeps yet.
+Resumed after LoHuWiKa#335 (project file format 1.0, `lohuwika check-project`) was merged into
+LoHuWiKa `dev` (5887c918). New lock 20261226T064329Z-27700e63. `origin/dev` merged into the branch.
+Engine built from LoHuWiKa `dev` (0077e8a9) outside the repository for local tests.
 
-Evidence (LoHuWiKa `dev`, 2026-12-26):
+The first session stopped because the format did not exist yet (commit cc8c1ab of this file).
 
-- `docs/TASKS.md` INT-09 "Project sidecar file": status `in progress`. "Open:
-  devices, connector pins, device probes, `stimulus`, `limit_violations`."
-- `docs/api/test.md`, "Not yet": "Sidecar devices, connector pins, device
-  probes, `stimulus`, `limit_violations`: rest of INT-09."
-- `library/SPEC.md` section 17: `[[instances]]` is only a "preview"; "The final
-  form is defined with the engine (stage 3 and 4)."
-- Keys the sidecar has today: `netlist`, `[report]`, `[simulation]`,
-  `[[tests]]`, `[[comm_tolerance]]`. None for devices, stimuli, `.step` or
-  tolerance runs.
-- LoHuWiKa#012 defines stimuli only as the netlist directive
-  `.stim <instance> <drive> <mode> <args>` (`docs/api/library.md`) and as
-  `stim` in `[[tests]]` of a part file. LoHuWiKa#104 interference sources are
-  source functions (`mains`, `eft`, `surge`, `esd`, `rfam`, `wifi`,
-  `telegraph`) and subcircuits in `library/spice/interference.lib`, not `.stim`
-  modes and not sidecar keys.
+## Plan
 
-R1 (devices from the sidecar), R3 (sweep and Monte Carlo setup stored there)
-and R4 (sidecar round trip) need sidecar keys that LoHuWiKa does not define.
-AGENTS.md and the coordinator forbid a Studio format of its own.
-
-## Next step
-
-Coordinator decides. Options:
-
-1. LoHuWiKa ticket for the rest of INT-09 (devices on connector pins,
-   `stimulus`, sweep/tolerance setup in `<project>.lohuwika.toml`, validator
-   codes, a check entry point without a run). Then 020 gets `Needs:` that
-   ticket and status `blocked`.
-2. Split: a new Studio ticket for a `.stim` line editor in the netlist (format
-   of LoHuWiKa#012, exists), with preview plots; the sidecar part of 020 waits
-   for option 1. This changes the ticket scope (R1, R4 say sidecar), so it is
-   not done here without the coordinator.
+- `studio-core::stimuli`: the project file as `toml_edit` document (edits keep all other bytes),
+  devices, `stimulus`, `[[sweep]]`, `[tolerance]`; stimulus forms and preview curves;
+  `lohuwika check-project --json` as validator (live, debounced, background thread).
+- `studio-app`: panel "Stimuli".
+- Tests: core (round trip, unknown keys, sweep text, preview), GUI (list, remove/cancel, field
+  error disables save, syntax error read-only), `#[ignore]` tests against the real engine.
 
 ## Decisions and assumptions
 
-- 2026-12-26: stop instead of inventing sidecar keys. Reason: Studio must not
-  define LoHuWiKa formats (AGENTS.md "Never duplicate engine or validator
-  logic", coordinator order).
+- 2026-12-26: validation only by `lohuwika check-project --json` (no rules in Studio). Reason:
+  AGENTS.md, one source of truth.
+- 2026-12-26: interference sources of LoHuWiKa#104 are not stimulus modes of format 1.0
+  (`stimulus` takes the `.stim` modes only). R2 "when present": not present, not offered.
 
 ## Tests
 
-None run. No code changed.
+| Command | Result (summary line) |
+|---|---|
 
 ## Test changes
 
 None.
 
 ## Open problems
-
-- No validate-only entry point of `lohuwika` for `.stim` lines was found
-  (only `lohuwika run`); relevant for option 2 (field errors without a run).
