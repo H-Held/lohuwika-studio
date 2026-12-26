@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor, list sweep (studio#050): a value with a space, a quote or
+  no text is shown in quotes (`"1 k"`), so an edit of the line keeps it one
+  value. Before, `values = ["1 k", "2 k"]` became `[1, "k", 2, "k"]` on the
+  first edit. Values without spaces are shown and split as before. (Z)
+
 - Tests panel: `lohuwika test` gets the part libraries as `--library`, the
   same lookup as the stimulus editor, so projects with `[[devices]]` run
   instead of failing with E1516 (studio#046). (Z)

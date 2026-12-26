@@ -386,6 +386,60 @@ fn sweep_form_change_keeps_unknown_keys() {
     assert_eq!(doc.text(), "");
 }
 
+/// A list sweep of `len` with `values`.
+fn list_sweep(values: &[&str]) -> Sweep {
+    Sweep {
+        param: "len".to_string(),
+        kind: SweepKind::List,
+        values: values.iter().map(|v| v.to_string()).collect(),
+        ..Sweep::default()
+    }
+}
+
+// studio#050 R1: a value with a space is shown in quotes and stays one value
+// when the line is edited; the file gets the same strings.
+#[test]
+fn list_values_with_spaces_stay_one_value() {
+    let mut sweep = list_sweep(&["1 k", "2 k"]);
+    assert_eq!(sweep.values_text(), "\"1 k\" \"2 k\"");
+    sweep.set_values_text(&format!("{} 3", sweep.values_text()));
+    assert_eq!(sweep.values, ["1 k", "2 k", "3"]);
+    let text = "[[sweep]]\nparam = \"len\"\nvalues = [\"1 k\", \"2 k\"]\n";
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+    let mut read = doc.sweeps().remove(0);
+    read.set_values_text(&format!("{} \"4 m\"", read.values_text()));
+    doc.set_sweep(0, &read);
+    assert_eq!(
+        doc.text(),
+        "[[sweep]]\nparam = \"len\"\nvalues = [\"1 k\", \"2 k\", \"4 m\"]\n"
+    );
+}
+
+// studio#050 R2: values without spaces: same line and same split as before.
+#[test]
+fn list_values_without_spaces_unchanged() {
+    let mut sweep = list_sweep(&["1k", "2.2k", "4700"]);
+    assert_eq!(sweep.values_text(), "1k 2.2k 4700");
+    sweep.set_values_text("  1  2\t3 ");
+    assert_eq!(sweep.values, ["1", "2", "3"]);
+}
+
+// studio#050 R1 negative: quotes, escapes, an open quote and empty text.
+#[test]
+fn list_values_quotes_and_limits() {
+    let mut sweep = list_sweep(&["a\"b", "", "c\\d"]);
+    let line = sweep.values_text();
+    assert_eq!(line, r#""a\"b" "" c\d"#);
+    sweep.set_values_text(&line);
+    assert_eq!(sweep.values, ["a\"b", "", "c\\d"]);
+    sweep.set_values_text("1 \"2 k");
+    assert_eq!(sweep.values, ["1", "2 k"], "open quote: rest of the line");
+    sweep.set_values_text("x\"y z\"w");
+    assert_eq!(sweep.values, ["x", "y z", "w"]);
+    sweep.set_values_text("   ");
+    assert!(sweep.values.is_empty());
+}
+
 // R3: Monte Carlo setup with items, read back the same.
 #[test]
 fn tolerance_text_and_read_back() {

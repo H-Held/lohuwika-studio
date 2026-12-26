@@ -497,11 +497,11 @@ impl StimuliPanel {
                 }
                 match sweep.kind.step_key() {
                     None => {
-                        let joined = sweep.values.join(" ");
+                        let joined = sweep.values_text();
                         if let Some(text) =
                             self.field(ui, "values", &joined, &format!("{key}.values"))
                         {
-                            new.values = text.split_whitespace().map(str::to_string).collect();
+                            new.set_values_text(&text);
                             changed = true;
                         }
                     }
