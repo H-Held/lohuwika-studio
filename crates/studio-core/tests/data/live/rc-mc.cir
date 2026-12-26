@@ -1,0 +1,10 @@
+* RC low-pass with tolerances for the live Monte Carlo view (studio#022)
+V1 in 0 pulse(0 1 0 1n 1n 1 2)
+R1 in out 1k
+C1 out 0 1u
+.tol r 5
+.tran 10u 2m
+.meas tran vend find v(out) at=1m
+.meas tran vhalf find v(out) at=0.5m
+.check vend min=0.6 max=0.66
+.end
