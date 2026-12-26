@@ -162,19 +162,25 @@ pub struct TestRequest {
     pub name: String,
     /// Result CSV for the waveform, reserved by the caller.
     pub result: PathBuf,
+    /// Part libraries, one `--library` each (studio#046): devices of the
+    /// project file need them (E1516 without).
+    pub libraries: Vec<PathBuf>,
 }
 
 /// Arguments of `lohuwika` for `request`.
 pub fn test_args(request: &TestRequest) -> Vec<OsString> {
-    vec![
+    let mut args: Vec<OsString> = vec![
         "test".into(),
         request.file.clone().into(),
         "--test".into(),
         request.name.clone().into(),
-        "--json".into(),
-        "-o".into(),
-        request.result.clone().into(),
-    ]
+    ];
+    for library in &request.libraries {
+        args.push("--library".into());
+        args.push(library.clone().into());
+    }
+    args.extend(["--json".into(), "-o".into(), request.result.clone().into()]);
+    args
 }
 
 /// How the engine process ended.
@@ -200,6 +206,10 @@ pub trait TestEngine {
     fn poll(&mut self) -> Option<TestEnd>;
     /// New `lohuwika_path` setting, used from the next `start`.
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
+    /// Part libraries for the tests of `project_dir`; none by default.
+    fn libraries(&self, _project_dir: &Path) -> Vec<PathBuf> {
+        Vec::new()
+    }
 }
 
 struct Process {
@@ -316,6 +326,17 @@ impl TestEngine for CliTestEngine {
 
     fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
         self.setting = setting;
+    }
+
+    /// The lookup of the stimulus editor (studio#020), with this engine's
+    /// setting, `LOHUWIKA_BIN` and `PATH`.
+    fn libraries(&self, project_dir: &Path) -> Vec<PathBuf> {
+        crate::project_libraries_with(
+            project_dir,
+            self.setting.as_deref(),
+            self.env.as_deref(),
+            self.path_var.as_deref(),
+        )
     }
 }
 
@@ -757,6 +778,7 @@ impl TestSession {
                     file: row.test.file.clone(),
                     name: row.test.name.clone(),
                     result: result.clone(),
+                    libraries: self.engine.libraries(&project),
                 };
                 match self.engine.start(&request) {
                     Ok(()) => Ok(result),

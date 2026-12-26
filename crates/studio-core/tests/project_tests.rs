@@ -509,6 +509,7 @@ fn args_of_one_test() {
         file: PathBuf::from("p/board.lohuwika.toml"),
         name: "fan starts within 2 s".to_string(),
         result: PathBuf::from("p/results/x.csv"),
+        libraries: Vec::new(),
     };
     let text = |r: &TestRequest| -> Vec<String> {
         test_args(r)
@@ -634,4 +635,114 @@ fn needs_engine_test_verdicts() {
     );
     assert_eq!(fail.signals()[0], "v(out)");
     assert_eq!(f.results().len(), 3, "no CSV for the error test");
+}
+
+// ----- studio#046: part library for projects with devices -----
+
+/// Project with devices (`fake_needs_library`); with `own_library`, a part
+/// library `libraries/` in the project folder.
+fn devices_project(own_library: bool) -> Folder {
+    let f = Folder::new();
+    let file = f.tests(&[("fan runs", "pass")]);
+    let text = fs::read_to_string(&file).unwrap();
+    fs::write(&file, format!("fake_needs_library = true\n{text}")).unwrap();
+    if own_library {
+        fs::create_dir(f.path().join("libraries")).unwrap();
+        fs::write(f.path().join("libraries/library.toml"), "").unwrap();
+    }
+    f
+}
+
+/// R1: the library of the project goes to `lohuwika test` as `--library`;
+/// the test runs. Failed before studio#046 (E1516 row).
+#[test]
+fn project_library_is_passed_to_test() {
+    let f = devices_project(true);
+    let mut s = session(&f);
+    s.run_all();
+    wait_done(&mut s, Duration::from_secs(10));
+    assert_eq!(statuses(&s), [TestStatus::Pass]);
+    let library = f.path().join("libraries").display().to_string();
+    let call = &f.logged()[0];
+    let at = call.iter().position(|a| a == "--library").unwrap();
+    assert_eq!(call[at + 1], library);
+    assert_eq!(call.iter().filter(|a| *a == "--library").count(), 1);
+}
+
+/// R3: no library for a project with devices: the engine error with its code
+/// in the row, as for other engine errors.
+#[test]
+fn missing_library_shows_engine_error() {
+    let f = devices_project(false);
+    let mut s = session(&f);
+    s.run_all();
+    wait_done(&mut s, Duration::from_secs(10));
+    assert_eq!(statuses(&s), [TestStatus::Error]);
+    let file = f.path().join("board.lohuwika.toml").display().to_string();
+    assert_eq!(
+        s.rows()[0].detail.as_deref(),
+        Some(
+            format!(
+                "exit code 1: {file}:1: error E1516: devices: devices need a part library: give --library <dir>"
+            )
+            .as_str()
+        )
+    );
+    assert!(!f.logged()[0].contains(&"--library".to_string()));
+}
+
+/// R1, R2: arguments with libraries, in order; without, as before.
+#[test]
+fn args_with_libraries() {
+    let request = TestRequest {
+        file: PathBuf::from("p/fan.lohuwika.toml"),
+        name: "fan runs".to_string(),
+        result: PathBuf::from("p/results/x.csv"),
+        libraries: vec![
+            PathBuf::from("lohuwika/library"),
+            PathBuf::from("p/libraries"),
+        ],
+    };
+    let args: Vec<String> = test_args(&request)
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        args,
+        [
+            "test",
+            "p/fan.lohuwika.toml",
+            "--test",
+            "fan runs",
+            "--library",
+            "lohuwika/library",
+            "--library",
+            "p/libraries",
+            "--json",
+            "-o",
+            "p/results/x.csv"
+        ]
+    );
+}
+
+/// R1 with the real engine: the fan-board example of LoHuWiKa#335 passes in
+/// the test runner, with the LoHuWiKa library next to `LOHUWIKA_BIN`.
+#[test]
+#[ignore = "needs LOHUWIKA_BIN of a LoHuWiKa checkout with library/ and #335"]
+fn needs_engine_devices_test_passes() {
+    let engine = std::env::var_os("LOHUWIKA_BIN").expect("set LOHUWIKA_BIN");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/stimuli");
+    let f = Folder::new();
+    for name in ["board.cir", "fan-board.net", "fan-board.lohuwika.toml"] {
+        fs::copy(data.join(name), f.path().join(name)).unwrap();
+    }
+    let mut s = TestSession::new(Box::new(CliTestEngine::with_lookup(
+        Some(PathBuf::from(engine)),
+        None,
+        None,
+    )));
+    s.load(Some(f.path()));
+    s.run_all();
+    wait_done(&mut s, Duration::from_secs(120));
+    assert_eq!(statuses(&s), [TestStatus::Pass], "{:?}", s.rows()[0].detail);
 }

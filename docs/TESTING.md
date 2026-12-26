@@ -71,11 +71,13 @@ LOHUWIKA_REPO=<LoHuWiKa checkout> LOHUWIKA_BIN=<LoHuWiKa checkout>/target/releas
   cargo test --release -p studio-core --test library -- --ignored
 ```
 
-`crates/studio-core/tests/project_tests.rs` has one `#[ignore]` test
+`crates/studio-core/tests/project_tests.rs` has two `#[ignore]` tests.
 `needs_engine_test_verdicts` (studio#019): Studio's verdicts (one call per
 test) must equal one `lohuwika test <file> --json` of all tests. Needs a
 LoHuWiKa build with `lohuwika test` (LoHuWiKa#141, on LoHuWiKa `dev` since
-2026-12-14); fails without `LOHUWIKA_BIN`.
+2026-12-14). `needs_engine_devices_test_passes` (studio#046): the fan-board
+project with devices (LoHuWiKa#335) passes, with the `library/` of the
+checkout as `--library`. Both fail without `LOHUWIKA_BIN`.
 
 ```sh
 LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
