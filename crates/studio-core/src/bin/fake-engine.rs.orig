@@ -1,0 +1,443 @@
+// SPDX-License-Identifier: LicenseRef-Apache-2.0-with-Commons-Clause
+// Copyright 2026 The LoHuWiKa Authors
+
+//! Test helper only (studio#004): stands in for
+//! `lohuwika run -o <result> [--report json <report>] <case>` to test process
+//! handling. The first line of the case file says what to do:
+//!
+//! - `ok`: write a small CSV, exit 0. No report.
+//! - `report <code> <file>` (studio#014): write a small CSV, copy `<file>` to
+//!   the report, exit `<code>`.
+//! - `sleep <ms>`: write a partial CSV, wait, finish it, exit 0.
+//! - `hang`: write a partial CSV, then wait forever.
+//! - `fail <code> <text>`: write a partial CSV, an empty report (`{}`) and
+//!   `<text>` to stderr, exit `<code>`.
+//! - `tick <file>`: append a line to `<file>` every 20 ms, forever.
+//!
+//! Also (studio#015): `--help` prints a usage text; it lists `lohuwika check`
+//! only if the environment variable `FAKE_ENGINE_CHECK` is set.
+//! `check <case>`: with `fail <code> <text>` as above (no CSV), else exit 0.
+//!
+//! Also (studio#019): `test <project file> [--test <name>]... [--json] [-o <csv>]`
+//! stands in for `lohuwika test` (LoHuWiKa `docs/api/test.md`): test report
+//! 1.0 on stdout with `--json`, else text lines; exit 0 all pass, 3 a `fail`
+//! and no `error`, 1 a test in `error`, 2 command line errors (unknown option
+//! such as `--threads`, E1441 unknown test, E1443 `-o` without exactly one
+//! `--test`) with the line `Run 'lohuwika --help' for usage.` last on stderr.
+//! `-o` is written for `pass` and `fail` only. Each `[[tests]]` entry has
+//! `fake = "..."`: `pass`, `fail <time> <value>`, `error <message>` (status
+//! `error`), `crash <code> <text>` (process ends with `code`, no JSON),
+//! `hang`, `sleep <ms>` (then pass), `tick <file>` (append a line every
+//! 20 ms, forever), `quiet` (exit 0, no output). Top-level
+//! `fake_args_log = "<file>"`: every call appends its arguments, tab
+//! separated, as one line.
+//!
+//! Also (studio#021): `--version` alone prints `LoHuWiKa 0.0.9-fake`.
+//! `report <project file> (--list-checks | --pdf <file> [--watch])` stands
+//! in for `lohuwika report` (LoHuWiKa `docs/api/report.md`). Keys of the
+//! project file: `fake_old = true`: usage error `unknown command 'report'`,
+//! exit 2 (LoHuWiKa without #096). `fake_fail = "<text>"`: `<text>` on
+//! stderr, exit 1. `fake_list = "<lines>"`: output of `--list-checks`;
+//! missing: `error E1302: ...`, exit 1. `--pdf`: writes a small PDF, prints
+//! `report: wrote <file> (<n> checks, 0 FAIL)`. `--watch`: then every
+//! 50 ms, on a change of the project file, writes again and prints
+//! `report: regenerated <file> (<n> checks, 0 FAIL)`; `fake_tick =
+//! "<file>"`: appends a line every 20 ms while watching. A folder as project
+//! has no keys. `fake_args_log` as for `test`.
+//!
+//! Also (studio#007): `--version --json` prints the default line of
+//! LoHuWiKa#020 (API 0.1), or runs the script `fake-version.txt` next to the
+//! program; see `src/fake_version.rs`.
+//!
+//! Equality and result content are checked with the real `lohuwika`.
+
+use std::fmt::Write as _;
+use std::fs;
+use std::io::Write as _;
+use std::process::ExitCode;
+use std::thread::sleep;
+use std::time::Duration;
+
+#[path = "../fake_version.rs"]
+mod fake_version;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("--help") => return help(),
+        Some("check") => return check(args.get(2)),
+        Some("test") => return test(&args),
+        Some("report") => return report(&args),
+        Some("--version") if args.len() == 2 => {
+            println!("LoHuWiKa 0.0.9-fake");
+            return ExitCode::SUCCESS;
+        }
+        Some("--version") => {
+            return fake_version::main(
+                r#"{"api":"0.1","library_format":"0.2","name":"lohuwika","protocol":0,"version":"0.1.0"}"#,
+            );
+        }
+        _ => {}
+    }
+    let value = |flag: &str, skip: usize| {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1 + skip))
+    };
+    let report = value("--report", 1);
+    let (Some(result), Some(case)) = (value("-o", 0), args.last().filter(|_| args.len() > 3))
+    else {
+        let _ = writeln!(
+            std::io::stderr(),
+            "usage: fake-engine run -o <result> [--report json <report>] <case>"
+        );
+        return ExitCode::from(2);
+    };
+    let command = fs::read_to_string(case).unwrap_or_default();
+    let words: Vec<&str> = command
+        .lines()
+        .next()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect();
+    let partial = "time,v(a)\n0,0\n";
+    match words.as_slice() {
+        ["ok"] => write(result, "time,v(a)\n0,0\n1e-06,1\n"),
+        ["report", code, file] => {
+            let _ = write(result, "time,v(a)\n0,0\n1e-06,1\n");
+            if let Some(report) = report {
+                let _ = fs::copy(file, report);
+            }
+            ExitCode::from(code.parse::<u8>().unwrap_or(1))
+        }
+        ["sleep", ms] => {
+            let _ = write(result, partial);
+            sleep(Duration::from_millis(ms.parse().unwrap_or(0)));
+            write(result, "time,v(a)\n0,0\n1e-06,1\n")
+        }
+        ["hang"] => {
+            let _ = write(result, partial);
+            loop {
+                sleep(Duration::from_millis(100));
+            }
+        }
+        ["fail", code, text @ ..] => {
+            let _ = write(result, partial);
+            if let Some(report) = report {
+                let _ = write(report, "{}");
+            }
+            let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
+            let _ = writeln!(std::io::stderr(), "second line");
+            ExitCode::from(code.parse::<u8>().unwrap_or(1))
+        }
+        ["tick", file] => loop {
+            if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(file) {
+                let _ = writeln!(f, "tick");
+            }
+            sleep(Duration::from_millis(20));
+        },
+        _ => {
+            let _ = writeln!(std::io::stderr(), "fake-engine: unknown case command");
+            ExitCode::from(3)
+        }
+    }
+}
+
+fn help() -> ExitCode {
+    println!("Usage:\n  lohuwika run [options] <netlist>   simulate a SPICE netlist");
+    if std::env::var_os("FAKE_ENGINE_CHECK").is_some() {
+        println!("  lohuwika check <netlist>           check a netlist without simulation");
+    }
+    ExitCode::SUCCESS
+}
+
+fn check(case: Option<&String>) -> ExitCode {
+    let command = case
+        .and_then(|case| fs::read_to_string(case).ok())
+        .unwrap_or_default();
+    let words: Vec<&str> = command
+        .lines()
+        .next()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect();
+    if let ["fail", code, text @ ..] = words.as_slice() {
+        let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
+        return ExitCode::from(code.parse::<u8>().unwrap_or(1));
+    }
+    ExitCode::SUCCESS
+}
+
+fn write(path: &str, text: &str) -> ExitCode {
+    match fs::write(path, text) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => ExitCode::from(4),
+    }
+}
+
+/// Result CSV of a fake test: 11 samples, 0 to 1 ms.
+fn test_result() -> String {
+    let mut text = String::from("time,v(in),v(out),i(r1)\n");
+    for n in 0..=10_u32 {
+        let t = f64::from(n) * 1e-4;
+        let _ = writeln!(
+            text,
+            "{t:e},5,{},{}",
+            f64::from(n) * 0.5,
+            f64::from(n) * 1e-3
+        );
+    }
+    text
+}
+
+/// Status of a finished fake test: `pass`, `fail` or `error`.
+fn test_status(fake: &str) -> &'static str {
+    match fake.split_whitespace().next() {
+        Some("fail") => "fail",
+        Some("error") => "error",
+        _ => "pass",
+    }
+}
+
+/// JSON object and text line of one finished test.
+fn test_entry(name: &str, fake: &str) -> (String, String) {
+    let words: Vec<&str> = fake.split_whitespace().collect();
+    let json_name = serde_json::Value::from(name);
+    match words.as_slice() {
+        ["fail", time, value] => (
+            format!(
+                "{{\"name\":{json_name},\"status\":\"fail\",\"duration_ms\":12,\"failure\":{{\"check\":\"v(out) max\",\"probe\":\"v(out)\",\"value\":{value},\"unit\":\"V\",\"time\":{time}}}}}"
+            ),
+            format!("FAIL {name}: v(out) max = {value} V at {time} s (12 ms)"),
+        ),
+        ["error", text @ ..] => {
+            let message = text.join(" ");
+            (
+                format!(
+                    "{{\"name\":{json_name},\"status\":\"error\",\"duration_ms\":1,\"failure\":null,\"message\":{}}}",
+                    serde_json::Value::from(message.as_str())
+                ),
+                format!("ERROR {name}: {message}"),
+            )
+        }
+        _ => (
+            format!(
+                "{{\"name\":{json_name},\"status\":\"pass\",\"duration_ms\":7,\"failure\":null}}"
+            ),
+            format!("PASS {name} (7 ms)"),
+        ),
+    }
+}
+
+/// Command line error of `lohuwika test`: exit 2.
+fn usage_error(text: &str) -> ExitCode {
+    let _ = writeln!(
+        std::io::stderr(),
+        "lohuwika: error {text}\nRun 'lohuwika --help' for usage."
+    );
+    ExitCode::from(2)
+}
+
+fn test(args: &[String]) -> ExitCode {
+    let Some(file) = args.get(2) else {
+        return usage_error("missing project file");
+    };
+    let mut names: Vec<&String> = Vec::new();
+    let mut output: Option<&String> = None;
+    let mut json = false;
+    let mut rest = args.iter().skip(3);
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--test" => match rest.next() {
+                Some(name) => names.push(name),
+                None => return usage_error("--test needs a name"),
+            },
+            "-o" | "--output" => match rest.next() {
+                Some(path) => output = Some(path),
+                None => return usage_error("-o needs a file"),
+            },
+            "--json" => json = true,
+            other => return usage_error(&format!("unknown option '{other}'")),
+        }
+    }
+    let table: toml::Table = fs::read_to_string(file)
+        .unwrap_or_default()
+        .parse()
+        .unwrap_or_default();
+    if let Some(log) = table.get("fake_args_log").and_then(toml::Value::as_str)
+        && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
+    {
+        let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    let tests: Vec<(String, String)> = table
+        .get("tests")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|t| {
+            let text = |key: &str| {
+                t.get(key)
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            };
+            (text("name"), text("fake"))
+        })
+        .collect();
+    if let Some(name) = names.iter().find(|n| !tests.iter().any(|(t, _)| t == **n)) {
+        return usage_error(&format!("E1441 unknown test '{name}'"));
+    }
+    if output.is_some() && names.len() != 1 {
+        return usage_error("E1443 -o needs exactly one --test");
+    }
+    let chosen: Vec<&(String, String)> = tests
+        .iter()
+        .filter(|(n, _)| names.is_empty() || names.contains(&n))
+        .collect();
+    let mut entries = Vec::new();
+    let mut lines = Vec::new();
+    let (mut passed, mut failed, mut errors) = (0, 0, 0);
+    for (name, fake) in chosen {
+        let words: Vec<&str> = fake.split_whitespace().collect();
+        match words.as_slice() {
+            ["hang"] => loop {
+                sleep(Duration::from_millis(100));
+            },
+            ["tick", file] => loop {
+                if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(file) {
+                    let _ = writeln!(f, "tick");
+                }
+                sleep(Duration::from_millis(20));
+            },
+            ["quiet"] => return ExitCode::SUCCESS,
+            ["sleep", ms] => sleep(Duration::from_millis(ms.parse().unwrap_or(0))),
+            ["crash", exit, text @ ..] => {
+                let _ = writeln!(std::io::stderr(), "fake-engine: test {name}");
+                let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
+                return ExitCode::from(exit.parse::<u8>().unwrap_or(1));
+            }
+            _ => {}
+        }
+        let status = test_status(fake);
+        match status {
+            "fail" => failed += 1,
+            "error" => errors += 1,
+            _ => passed += 1,
+        }
+        if status != "error"
+            && let Some(result) = output
+        {
+            let _ = fs::write(result, test_result());
+        }
+        let (entry, line) = test_entry(name, fake);
+        entries.push(entry);
+        lines.push(line);
+    }
+    if json {
+        println!(
+            "{{\"test_report_version\":\"1.0\",\"tests\":[{}]}}",
+            entries.join(",")
+        );
+    } else {
+        for line in lines {
+            println!("{line}");
+        }
+        println!("{passed} passed, {failed} failed, {errors} errors");
+    }
+    if errors > 0 {
+        ExitCode::from(1)
+    } else if failed > 0 {
+        ExitCode::from(3)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// Length and modification time of `path`.
+fn stamp(path: &str) -> Option<(u64, std::time::SystemTime)> {
+    let meta = fs::metadata(path).ok()?;
+    Some((meta.len(), meta.modified().ok()?))
+}
+
+fn report(args: &[String]) -> ExitCode {
+    let Some(project) = args.get(2) else {
+        return usage_error("report needs a project, netlist or folder");
+    };
+    let table: toml::Table = fs::read_to_string(project)
+        .unwrap_or_default()
+        .parse()
+        .unwrap_or_default();
+    let text = |key: &str| table.get(key).and_then(toml::Value::as_str);
+    if let Some(log) = text("fake_args_log")
+        && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log)
+    {
+        let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
+    }
+    if table.get("fake_old").and_then(toml::Value::as_bool) == Some(true) {
+        return usage_error_plain("unknown command 'report'");
+    }
+    if let Some(fail) = text("fake_fail") {
+        let _ = writeln!(std::io::stderr(), "{fail}");
+        return ExitCode::from(1);
+    }
+    let Some(list) = text("fake_list") else {
+        let _ = writeln!(
+            std::io::stderr(),
+            "error E1302: no check results found; run the project first"
+        );
+        return ExitCode::from(1);
+    };
+    if args.iter().any(|a| a == "--list-checks") {
+        print!("{list}");
+        return ExitCode::SUCCESS;
+    }
+    let Some(pdf) = args
+        .iter()
+        .position(|a| a == "--pdf")
+        .and_then(|i| args.get(i + 1))
+    else {
+        return usage_error_plain("report needs --pdf <file> or --list-checks");
+    };
+    let count = list.lines().filter(|l| !l.trim().is_empty()).count();
+    if fs::write(pdf, "%PDF-1.7\n% fake report\n%%EOF\n").is_err() {
+        let _ = writeln!(
+            std::io::stderr(),
+            "error E1301: cannot write report '{pdf}'"
+        );
+        return ExitCode::from(1);
+    }
+    println!("report: wrote {pdf} ({count} checks, 0 FAIL)");
+    if !args.iter().any(|a| a == "--watch") {
+        return ExitCode::SUCCESS;
+    }
+    let tick = text("fake_tick").map(str::to_string);
+    let mut last = stamp(project);
+    let mut n = 0_u32;
+    loop {
+        sleep(Duration::from_millis(20));
+        if let Some(file) = &tick
+            && let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(file)
+        {
+            let _ = writeln!(f, "tick");
+        }
+        n += 1;
+        if !n.is_multiple_of(3) {
+            continue;
+        }
+        let now = stamp(project);
+        if now != last {
+            last = now;
+            let _ = fs::write(pdf, "%PDF-1.7\n% fake report again\n%%EOF\n");
+            println!("report: regenerated {pdf} ({count} checks, 0 FAIL)");
+        }
+    }
+}
+
+/// Usage error as `lohuwika` prints it: `lohuwika: error: <text>`, exit 2.
+fn usage_error_plain(text: &str) -> ExitCode {
+    let _ = writeln!(
+        std::io::stderr(),
+        "lohuwika: error: {text}\nRun 'lohuwika --help' for usage."
+    );
+    ExitCode::from(2)
+}
