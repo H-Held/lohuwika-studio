@@ -15,7 +15,7 @@ counts.
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | ready | easy | - | dev | none |
 | 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | ready | easy | - | dev | none |
-| 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | ready | easy | - | dev | none |
+| 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
 | 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
 | 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | blocked | easy | - | dev | studio#032 |
