@@ -19,7 +19,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use lohuwika_studio::{
     App, CANCEL_REMOVE, CONFIRM_REMOVE, NAME_LABEL, REMOVE_DEVICE, SAVE_STIMULI, STIMULI_BUTTON,
-    STIMULI_HEADING, confirm_remove_text,
+    STIMULI_HEADING, confirm_remove_text, gap_text,
 };
 use studio_core::{
     CaseChecker, CheckOutcome, Error, FolderDialog, Problem, ProjectChecker, RunEvent, RunHandle,
@@ -285,4 +285,64 @@ fn syntax_error_is_read_only() {
     assert!(save_disabled(&s.harness));
     s.harness.get_by_label("save: read-only");
     assert_eq!(fs::read_to_string(&s.file).unwrap(), text);
+}
+
+/// Text of the project file in the editor (unsaved edits included).
+fn doc_text(harness: &Harness<'_, App>) -> String {
+    harness.state().stimuli().editor().doc().unwrap().text()
+}
+
+fn set_field(harness: &mut Harness<'_, App>, label: &str, value: &str) {
+    let field = harness.get_by_role_and_label(Role::TextInput, label);
+    field.focus();
+    field.set_text_value_accesskit(value);
+    settle(harness);
+}
+
+// studio#049 R1: clearing "to" of a ramp keeps the other values in their
+// fields; the file text waits until "to" is filled again. Before, the text
+// became `ramp 0 0 1` (start time moved into "to").
+#[test]
+fn cleared_middle_field_keeps_other_values() {
+    let text = example().replace("\"steps 0:1 1.5:0.5\"", "\"ramp 0 5 0 1\"");
+    let mut s = setup(&text);
+    set_field(&mut s.harness, "to", "");
+    assert_eq!(doc_text(&s.harness), text);
+    s.harness.get_by_label(&gap_text("to", "ramp 0 5 0 1"));
+    let value = |h: &Harness<'_, App>, label: &str| {
+        h.get_by_role_and_label(Role::TextInput, label)
+            .accesskit_node()
+            .value()
+            .unwrap_or_default()
+    };
+    assert_eq!(value(&s.harness, "to"), "");
+    assert_eq!(value(&s.harness, "start time (s)"), "0");
+    assert_eq!(value(&s.harness, "end time (s)"), "1");
+    set_field(&mut s.harness, "to", "7");
+    assert_eq!(
+        doc_text(&s.harness),
+        text.replace("\"ramp 0 5 0 1\"", "\"ramp 0 7 0 1\"")
+    );
+    assert!(
+        s.harness
+            .query_by_label(&gap_text("to", "ramp 0 7 0 1"))
+            .is_none()
+    );
+}
+
+// studio#049 R1 negative: clearing the last field writes at once, no note.
+#[test]
+fn cleared_last_field_is_written() {
+    let text = example().replace("\"steps 0:1 1.5:0.5\"", "\"sine 0 1 1k 90\"");
+    let mut s = setup(&text);
+    set_field(&mut s.harness, "phase (deg, optional)", "");
+    assert_eq!(
+        doc_text(&s.harness),
+        text.replace("\"sine 0 1 1k 90\"", "\"sine 0 1 1k\"")
+    );
+    assert!(
+        s.harness
+            .query_by_label(&gap_text("phase (deg, optional)", "sine 0 1 1k 90"))
+            .is_none()
+    );
 }

@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor: clearing a middle field of a stimulus (ramp "to", random
+  "mean") no longer moves the later values into the wrong fields. The text is
+  written again when the field is filled; a note names the field
+  (studio#049). (Z)
+
 - Stimulus editor: a tolerance change no longer deletes `[tolerance]` items
   written as `[[tolerance.items]]`, an inline table or a list with an entry
   that is no inline table. Such a change is refused with `STU206` at

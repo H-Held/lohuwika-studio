@@ -67,6 +67,11 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
   profile, random (seeded)) and one field per argument; "Add stimulus" with
   the drive name (first free drive of the part), "Remove stimulus". Text that
   is no mode stays editable as one line.
+- Stimulus arguments are written by position. An empty field before a filled
+  one (ramp "to" cleared, random "mean" cleared) is not written, so no value
+  moves into another field. The note `Fill '<field>' to write the stimulus;
+  the file keeps '<text>'` shows until it is filled; the file keeps the old
+  text. Empty fields at the end are left out at once.
 - Interference sources (LoHuWiKa#104) are no stimulus mode of format 1.0. They
   are SPICE sources of `library/spice/interference.lib`, set in the netlist.
 - Sweep: list, linear (`step`), per decade, per octave; fields as in the
