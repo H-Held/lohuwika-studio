@@ -33,12 +33,39 @@ pub const WORST_HEADING: &str = "Worst runs";
 /// Text before the first statistics line.
 pub const WAITING_FIRST: &str = "Waiting for the first run...";
 
-/// Hover text of a disabled start button.
+/// Hover text of a disabled start button: no case selected.
 pub const SELECT_CASE: &str = "Select a case first";
+
+/// Hover text of a disabled start button: an analysis or an attached stream
+/// runs (studio#044).
+pub const STREAM_RUNNING: &str = "A Monte Carlo stream is running. Stop it first";
+
+/// Hover text of a disabled start button when the engine blocks runs but
+/// gives no message (studio#044).
+pub const ENGINE_BLOCKED: &str = "The LoHuWiKa engine cannot run";
 
 /// Hover text of a worst run that cannot be opened.
 pub const WAVEFORM_NEEDS_START: &str =
     "Waveforms need an analysis started in Studio (netlist and seed)";
+
+/// Why "Start Monte Carlo" is disabled, as its hover text; `None` when it is
+/// enabled (studio#044). `engine_block`: the engine message when the engine
+/// blocks runs (studio#007). Order: no case, running stream, engine. With no
+/// case the case comes first, because the status bar already shows the
+/// engine message.
+pub fn start_hover_text(
+    case_selected: bool,
+    running: bool,
+    engine_block: Option<&str>,
+) -> Option<&str> {
+    if !case_selected {
+        Some(SELECT_CASE)
+    } else if running {
+        Some(STREAM_RUNNING)
+    } else {
+        engine_block
+    }
+}
 
 /// Height of one histogram.
 const HISTOGRAM_HEIGHT: f32 = 48.0;
@@ -109,14 +136,15 @@ impl LivePanel {
     }
 
     /// Draws the panel when open. `case`: the selected netlist; `results`:
-    /// the results folder of the project; `blocked`: the engine cannot run.
+    /// the results folder of the project; `engine_block`: the engine message
+    /// when the engine cannot run.
     /// A finished rerun opens in `waveform`.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
         case: Option<&Path>,
         results: Option<&Path>,
-        blocked: bool,
+        engine_block: Option<&str>,
         waveform: &mut WaveformPanel,
     ) {
         if let Some(file) = self.session.take_opened() {
@@ -128,7 +156,7 @@ impl LivePanel {
         egui::Panel::right("live")
             .resizable(true)
             .default_size(360.0)
-            .show(ui, |ui| self.contents(ui, case, results, blocked));
+            .show(ui, |ui| self.contents(ui, case, results, engine_block));
     }
 
     fn contents(
@@ -136,7 +164,7 @@ impl LivePanel {
         ui: &mut egui::Ui,
         case: Option<&Path>,
         results: Option<&Path>,
-        blocked: bool,
+        engine_block: Option<&str>,
     ) {
         ui.heading(LIVE_HEADING);
         let running = self.session.is_running();
@@ -145,11 +173,13 @@ impl LivePanel {
             ui.add(egui::DragValue::new(&mut self.runs).range(1..=MAX_RUNS))
                 .labelled_by(label.id);
             let target = case.zip(results);
-            let can = target.is_some() && !running && !blocked;
-            if ui
-                .add_enabled(can, egui::Button::new(START_MC))
-                .on_disabled_hover_text(SELECT_CASE)
-                .clicked()
+            let why_not = start_hover_text(target.is_some(), running, engine_block);
+            let start = ui.add_enabled(why_not.is_none(), egui::Button::new(START_MC));
+            let start = match why_not {
+                Some(text) => start.on_disabled_hover_text(text),
+                None => start,
+            };
+            if start.clicked()
                 && let Some((case, results)) = target
             {
                 self.session.start(case, self.runs, results);
