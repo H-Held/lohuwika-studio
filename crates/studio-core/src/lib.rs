@@ -14,6 +14,7 @@ mod error;
 mod import;
 mod kicad_sexpr;
 mod library;
+mod live;
 mod probe;
 mod progress;
 mod project;
@@ -58,6 +59,12 @@ pub use library::{
     PartInfo, Resolution, apply_import, backup_path, category_tree, curve_preview,
     find_installed_library, find_libcheck, lohuwika_dirs, parse_libcheck_json, part_matches,
     place_diagnostics, plan_import, read_curve, scan_library, validate_part_id,
+};
+pub use live::{
+    CONNECT_TIMEOUT, CliLiveEngine, DEFAULT_RUNS, LIVE_VERSION, LiveEnd, LiveEngine, LiveJob,
+    LiveLine, LiveSession, LiveState, LiveStatus, LiveSummary, MAX_RUNS, McStats, MeasStats,
+    NO_RUNS, Parsed, UPDATE_INTERVAL, UPDATES_PER_SECOND, WorstRun, max_per_second,
+    parse_live_line, short_number, stats_line, worst_line,
 };
 pub use probe::{
     CliProber, EMU_ENV, EMU_PROGRAM, EmuInfo, Ended, EngineInfo, PROBE_TIMEOUT, Probe, Prober,

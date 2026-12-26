@@ -66,6 +66,12 @@
 //! the stop and `# stopped at <t> s`, exit 1. Top-level `fake_args_log =
 //! "<file>"` in the cosim file: the arguments are appended, tab separated.
 //!
+//! Also (studio#022): `live <code> <ms> <file>`: with `--live stdout`, write
+//! each line of `<file>` to stdout, `<ms>` apart, then exit `<code>`; a code
+//! other than 0 and 3 also writes `lohuwika: error: fake live failed` to
+//! stderr. Without `--live` (the rerun of one run, `--mc <k> -o <dir>/`):
+//! write `<dir>/1.csv` to `<dir>/<k>.csv`, exit 0.
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
@@ -103,15 +109,15 @@ fn main() -> ExitCode {
             .and_then(|i| args.get(i + 1 + skip))
     };
     let report = value("--report", 1);
-    let (Some(result), Some(case)) = (value("-o", 0), args.last().filter(|_| args.len() > 3))
-    else {
+    let live = args.iter().any(|a| a == "--live");
+    let (result, Some(case)) = (value("-o", 0), args.last().filter(|_| args.len() > 3)) else {
         let _ = writeln!(
             std::io::stderr(),
             "usage: fake-engine run -o <result> [--report json <report>] <case>"
         );
         return ExitCode::from(2);
     };
-    if let Some(cosim) = value("--cosim", 0) {
+    if let (Some(cosim), Some(result)) = (value("--cosim", 0), result) {
         return cosim_run(&args, cosim, value("--events", 0), result);
     }
     let command = fs::read_to_string(case).unwrap_or_default();
@@ -133,6 +139,13 @@ fn main() -> ExitCode {
             let _ = writeln!(f, "{}", args.get(1..).unwrap_or_default().join("\t"));
         }
     }
+    if let ["live", code, ms, file] = words.as_slice() {
+        return live_case(live, value("--mc", 0), result, code, ms, file);
+    }
+    let Some(result) = result else {
+        let _ = writeln!(std::io::stderr(), "fake-engine: -o missing");
+        return ExitCode::from(2);
+    };
     let partial = "time,v(a)\n0,0\n";
     match words.as_slice() {
         ["ok"] => write(result, "time,v(a)\n0,0\n1e-06,1\n"),
@@ -187,6 +200,46 @@ fn main() -> ExitCode {
             ExitCode::from(3)
         }
     }
+}
+
+/// `live <code> <ms> <file>` (studio#022).
+fn live_case(
+    live: bool,
+    runs: Option<&String>,
+    result: Option<&String>,
+    code: &str,
+    ms: &str,
+    file: &str,
+) -> ExitCode {
+    let code = code.parse::<u8>().unwrap_or(1);
+    if !live {
+        let (Some(runs), Some(dir)) = (runs.and_then(|r| r.parse::<u32>().ok()), result) else {
+            return ExitCode::from(2);
+        };
+        let _ = fs::create_dir_all(dir);
+        for run in 1..=runs {
+            let _ = write(
+                &format!("{dir}{run}.csv"),
+                &format!("time,v(a)\n0,0\n1e-06,{run}\n"),
+            );
+        }
+        return ExitCode::SUCCESS;
+    }
+    let delay = Duration::from_millis(ms.parse().unwrap_or(0));
+    let mut stdout = std::io::stdout();
+    for line in fs::read_to_string(file).unwrap_or_default().lines() {
+        if writeln!(stdout, "{line}")
+            .and_then(|()| stdout.flush())
+            .is_err()
+        {
+            return ExitCode::from(1);
+        }
+        sleep(delay);
+    }
+    if code != 0 && code != 3 {
+        let _ = writeln!(std::io::stderr(), "lohuwika: error: fake live failed");
+    }
+    ExitCode::from(code)
 }
 
 fn help() -> ExitCode {

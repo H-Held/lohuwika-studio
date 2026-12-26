@@ -15,7 +15,7 @@ Pictures: `scripts/screenshots.sh`, see [docs/TESTING.md](docs/TESTING.md#pictur
 > Status: early. Projects, and runs of a case with the `lohuwika` program
 > (Run, Stop, result list), see [crates/](crates/README.md). Waveform
 > viewer: [docs/WAVEFORMS.md](docs/WAVEFORMS.md). Check results (PASS/FAIL):
-> [docs/CHECKS.md](docs/CHECKS.md). See [docs/PLAN.md](docs/PLAN.md).
+> [docs/CHECKS.md](docs/CHECKS.md). Live Monte Carlo: [docs/LIVE.md](docs/LIVE.md). See [docs/PLAN.md](docs/PLAN.md).
 
 ## Import
 
