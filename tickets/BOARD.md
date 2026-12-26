@@ -66,4 +66,7 @@ Entries stay after archiving.
   first, `skipped: file writable (root?)`). Rows in `docs/TEST_CHANGES.md`.
 - 028: TC-028-1, `waveform_cursor_delta_and_frequency` expects `1/Δt = 1.000 kHz` (SI format). Row in `docs/TEST_CHANGES.md`.
 - 029: TC-029-1, redraw test measures CPU time of the drawing thread (limit 16 ms kept); wall time as `speed_slow::waveform_redraw_wall_time`. Row in `docs/TEST_CHANGES.md`.
+- 043: TC-043-1 to TC-043-3, `run_after_finish`, `fake_runs_ok` and
+  `new_engine_no_error` no longer expect `Running` from the first `poll` of a
+  short fake; new `running_while_engine_runs`. Rows in `docs/TEST_CHANGES.md`.
 - 033: TC-033-1, `needs_engine_report_1_1` accepts report 1.x from 1.1 on (LoHuWiKa `dev` writes 1.4). Row in `docs/TEST_CHANGES.md`.
