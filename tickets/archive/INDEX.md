@@ -26,3 +26,4 @@
 | 033 | Engine test pins report 1.1, LoHuWiKa dev writes 1.4 | done | 2026-12-26 | dev | [033](033-report-version-pin/SUMMARY.md) |
 | 007 | Version compatibility check with LoHuWiKa and lohuwika-emu | done | 2026-12-26 | dev | [007](007-compat-check/SUMMARY.md) |
 | 021 | Report view: choose checks, export PDF, regenerate automatically | done | 2026-12-26 | dev | [021](021-report-view/SUMMARY.md) |
+| 006 | CPU core slider, per project | done | 2026-12-26 | dev | [006](006-core-slider/SUMMARY.md) |
