@@ -1,30 +1,31 @@
 # 055 - Progress
 
-Updated: 2026-12-26 11:45 UTC
+Updated: 2026-12-26 12:05 UTC
 
 ## State
 
-Review done (step 1). Findings below. Next: refactor of F1, F2, F4.
+Updated 12:05 UTC. Review, refactor (F1, F2, F4) and report done. 15
+findings: 3 fixed, 2 new tickets (056, 057), 10 kept. Full list:
+`docs/reviews/2026-12-26-055-cleanup.md`. Next: full run under the shared
+lock, then SUMMARY, archive, merge.
 
 Scope: 048, 050, 049, 051, 053 and 046 (skipped by cleanup 047). Base
 `6c0375a` (`dev` at lock time).
 
 ## Findings
 
-| # | File | Kind | Finding | Result |
-|---|---|---|---|---|
-| F1 | `crates/studio-core/src/stimuli/mode.rs` `StimulusForm` `parse`, `gap`, `text` | duplication | number of positional `random` fields (3) in three places; `gap` (049) repeats which fields are positional; `text` filters empty fields in two branches | open |
-| F2 | `crates/studio-core/src/stimuli/doc.rs` `set_tolerance`, `check_tolerance_form`, `array_of_tables` | duplication | `Error::ProjectFileForm { key: key.to_string() }` built four times (048 added two) | open |
-| F3 | `crates/studio-core/src/stimuli/doc.rs` `set_tolerance` | dead code | after `check_tolerance_form` (048) the two `ok_or_else` refusals cannot happen | open |
-| F4 | `crates/studio-core/src/stimuli/check.rs` `ProjectCheck::poll` | unclear structure | two arms set `result` and clear `running` (051) | open |
-| F5 | `crates/studio-core/src/stimuli/doc.rs` `Sweep::values_text` | other | own TOML basic-string escaping | open |
-| F6 | `crates/studio-core/src/stimuli/doc.rs` `values_text`, `list_words` | bug | candidate: a value with a line break and a `\` or `"` changes on an edit | open |
-| F7 | `crates/studio-app/src/stimuli_panel.rs` `drafts` | bug | candidate: drafts (049) are not cleared on load, reload or device removal | open |
-| F8 to F11 | `crates/studio-app/src/stimuli_panel.rs` | several | see SUMMARY later; file locked by 052 | open |
+File, kind and details: report table. Results:
+
+- Fixed: F1 `stimuli/mode.rs` (duplication), F2 `stimuli/doc.rs`
+  (duplication), F4 `stimuli/check.rs` (unclear structure).
+- New ticket: F6 `stimuli/doc.rs` (bug, 056), F7 `stimuli_panel.rs` (bug, 057).
+- Kept: F3 (dead code, stands for an `expect`), F5 (050 decision), F8 to F11
+  (`stimuli_panel.rs` locked by 052), F12 (test code, R4), F13 to F15 (as
+  047 F13, F11, F18).
 
 ## Next step
 
-Verify F6, refactor F1, F2, F4, run affected tests.
+Full run (`scripts/full-test.sh -j 4`) under hold.sh, CI on the branch, merge.
 
 ## Decisions and assumptions
 
@@ -37,6 +38,10 @@ Verify F6, refactor F1, F2, F4, run affected tests.
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p studio-core --lib --test stimuli --test project_tests` (after F1, F2, F4) | 17, 39, 22 passed; 0 failed; 2 + 2 ignored |
+| `cargo test --release --locked -p lohuwika-studio --test stimuli` | 12 passed; 0 failed |
+| `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
+| scratch test (not committed) for F6 on `values_text` and `set_values_text` | `a\nb\\c` read back as `a\nb\\\\c`: bug, ticket 056 |
 
 ## Test changes
 
