@@ -87,6 +87,10 @@ impl Mode {
     }
 }
 
+/// Fields of `random` written by position (mean, sigma, bandwidth); the
+/// seed follows as `seed=`.
+const RANDOM_POSITIONAL: usize = 3;
+
 /// A stimulus as mode and argument fields.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StimulusForm {
@@ -138,7 +142,7 @@ impl StimulusForm {
                         None => plain.push(word),
                     }
                 }
-                if plain.len() > 3 {
+                if plain.len() > RANDOM_POSITIONAL {
                     return None;
                 }
                 for (field, word) in form.fields.iter_mut().zip(plain) {
@@ -162,15 +166,20 @@ impl StimulusForm {
     /// such a form would move the later values into the wrong fields, so the
     /// editor does not write it (studio#049).
     pub fn gap(&self) -> Option<usize> {
-        let positional = match self.mode {
-            Mode::Pwl | Mode::Steps => 0,
-            Mode::Random => 3,
-            _ => self.fields.len(),
-        };
         let filled = |f: &String| !f.trim().is_empty();
-        let fields = self.fields.get(..positional.min(self.fields.len()))?;
+        let fields = self.fields.get(..self.positional())?;
         let last = fields.iter().rposition(filled)?;
         fields[..last].iter().position(|f| !filled(f))
+    }
+
+    /// Number of fields written by position, at most the number of fields.
+    fn positional(&self) -> usize {
+        let count = match self.mode {
+            Mode::Pwl | Mode::Steps => 0,
+            Mode::Random => RANDOM_POSITIONAL,
+            _ => self.fields.len(),
+        };
+        count.min(self.fields.len())
     }
 
     /// `<mode> <arguments>` as written into the project file. Empty fields
@@ -191,21 +200,17 @@ impl StimulusForm {
                     words.push(pairs.to_string());
                 }
             }
-            Mode::Random => {
+            _ => {
                 words.extend(
-                    (0..3)
+                    (0..self.positional())
                         .map(field)
                         .filter(|f| !f.is_empty())
                         .map(str::to_string),
                 );
-                words.push(format!("seed={}", field(3)));
+                if self.mode == Mode::Random {
+                    words.push(format!("seed={}", field(RANDOM_POSITIONAL)));
+                }
             }
-            _ => words.extend(
-                (0..self.fields.len())
-                    .map(field)
-                    .filter(|f| !f.is_empty())
-                    .map(str::to_string),
-            ),
         }
         words.join(" ")
     }
