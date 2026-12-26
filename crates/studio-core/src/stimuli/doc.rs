@@ -238,10 +238,30 @@ impl ProjectDoc {
     }
 
     fn device_mut(&mut self, index: usize) -> Option<&mut Table> {
+        self.entry_mut("devices", index)
+    }
+
+    /// Entry `index` of the array of tables `key`.
+    fn entry_mut(&mut self, key: &str, index: usize) -> Option<&mut Table> {
         self.doc
-            .get_mut("devices")
+            .get_mut(key)
             .and_then(Item::as_array_of_tables_mut)
             .and_then(|list| list.get_mut(index))
+    }
+
+    /// Removes entry `index` of the array of tables `key`; the key goes with
+    /// the last entry.
+    fn remove_entry(&mut self, key: &str, index: usize) {
+        let empty = match self.doc.get_mut(key).and_then(Item::as_array_of_tables_mut) {
+            Some(list) if index < list.len() => {
+                list.remove(index);
+                list.is_empty()
+            }
+            _ => return,
+        };
+        if empty {
+            self.doc.remove(key);
+        }
     }
 
     /// Adds a device at the end with `name`, `part` and every pin in `nodes`
@@ -262,20 +282,7 @@ impl ProjectDoc {
 
     /// Removes device `index`. Its stimuli go with it.
     pub fn remove_device(&mut self, index: usize) {
-        let empty = match self
-            .doc
-            .get_mut("devices")
-            .and_then(Item::as_array_of_tables_mut)
-        {
-            Some(list) if index < list.len() => {
-                list.remove(index);
-                list.is_empty()
-            }
-            _ => return,
-        };
-        if empty {
-            self.doc.remove("devices");
-        }
+        self.remove_entry("devices", index);
     }
 
     /// Sets `name` or `part` of device `index`.
@@ -369,31 +376,13 @@ impl ProjectDoc {
     /// Writes `sweep` into entry `index`. Keys of the other forms go away;
     /// unknown keys stay.
     pub fn set_sweep(&mut self, index: usize, sweep: &Sweep) {
-        if let Some(table) = self
-            .doc
-            .get_mut("sweep")
-            .and_then(Item::as_array_of_tables_mut)
-            .and_then(|list| list.get_mut(index))
-        {
+        if let Some(table) = self.entry_mut("sweep", index) {
             write_sweep(table, sweep);
         }
     }
 
     pub fn remove_sweep(&mut self, index: usize) {
-        let empty = match self
-            .doc
-            .get_mut("sweep")
-            .and_then(Item::as_array_of_tables_mut)
-        {
-            Some(list) if index < list.len() => {
-                list.remove(index);
-                list.is_empty()
-            }
-            _ => return,
-        };
-        if empty {
-            self.doc.remove("sweep");
-        }
+        self.remove_entry("sweep", index);
     }
 
     // ----- tolerance -----
@@ -496,7 +485,7 @@ impl ProjectDoc {
 }
 
 /// 1-based line and column (in characters) of byte `offset` in `text`.
-pub(crate) fn line_col(text: &str, offset: usize) -> (usize, usize) {
+fn line_col(text: &str, offset: usize) -> (usize, usize) {
     let before = text.get(..offset).unwrap_or(text);
     let line = before.matches('\n').count() + 1;
     let start = before.rfind('\n').map_or(0, |at| at + 1);
@@ -588,14 +577,17 @@ fn pairs(table: &Table, key: &str) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
+/// Form text of the value at `key`; empty when missing or not a value.
+fn text_at(table: &Table, key: &str) -> String {
+    table
+        .get(key)
+        .and_then(Item::as_value)
+        .map(value_text)
+        .unwrap_or_default()
+}
+
 fn read_device(table: &Table) -> Device {
-    let text = |key: &str| {
-        table
-            .get(key)
-            .and_then(Item::as_value)
-            .map(value_text)
-            .unwrap_or_default()
-    };
+    let text = |key: &str| text_at(table, key);
     let features = table
         .get("features")
         .and_then(Item::as_table_like)
@@ -617,13 +609,7 @@ fn read_device(table: &Table) -> Device {
 }
 
 fn read_sweep(table: &Table) -> Sweep {
-    let text = |key: &str| {
-        table
-            .get(key)
-            .and_then(Item::as_value)
-            .map(value_text)
-            .unwrap_or_default()
-    };
+    let text = |key: &str| text_at(table, key);
     let kind = if table.contains_key("values") {
         SweepKind::List
     } else if table.contains_key("per_decade") {

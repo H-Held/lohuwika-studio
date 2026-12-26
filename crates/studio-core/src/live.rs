@@ -39,7 +39,7 @@ use crate::Error;
 use crate::format_value;
 use crate::project::now_seconds;
 use crate::project_tests::error_line;
-use crate::report::{joined, read_lines};
+use crate::report::{joined, spawn_line_reader};
 use crate::run::{RESULT_EXTENSION, find_engine, utc_stamp};
 
 /// The `live_version` Studio reads.
@@ -548,7 +548,7 @@ impl LiveEngine for CliLiveEngine {
         let (send, lines) = channel();
         let stdout = send_lines(child.stdout.take(), send);
         // Standard error is small (notices, the statistics table): kept whole.
-        let stderr = read_lines(child.stderr.take(), channel().0);
+        let stderr = spawn_line_reader(child.stderr.take(), channel().0);
         self.rest[job.index()].clear();
         self.active[job.index()] = Some(Process {
             child,
