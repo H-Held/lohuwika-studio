@@ -11,7 +11,8 @@ counts.
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | ready | easy | - | dev | none |
-| 055 | [Cleanup after 048, 050, 049, 051, 053](055-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
+| 056 | [Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit](056-sweep-values-line-break/rd.md) | ready | easy | - | dev | none |
+| 057 | [Stimulus editor: a draft form stays after device removal, reload or project change](057-stimulus-draft-other-device/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -25,6 +26,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
+- 056, 057: found by cleanup 055 (2026-12-26), `Needs: none`.
 - 048 to 054: found by cleanup 047 (2026-12-26), `Needs: none`. 048 loses project file data: first.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
@@ -33,7 +35,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - 018: Henry's request of 2026-12-11 (library browser and editor).
 - 003, 004: studio#002 merged on 2026-12-07.
 
-- Next cleanup: also the files skipped by cleanup 047 ([report](../docs/reviews/2026-12-26-047-cleanup.md#skipped-files)) (2026-12-26).
+- Next cleanup: also the files skipped by cleanup 055 ([report](../docs/reviews/2026-12-26-055-cleanup.md#skipped-files)) (2026-12-26).
 
 ## Waiting (and why)
 
