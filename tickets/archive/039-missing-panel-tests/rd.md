@@ -1,10 +1,10 @@
 # 039 - Missing tests for waveform panes, test runner and editor details
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (tests only)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#034)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/039-missing-panel-tests
 - Merge into: dev

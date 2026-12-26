@@ -20,6 +20,10 @@ mod progress;
 #[path = "gui/compat.rs"]
 mod compat;
 
+/// Pane modes and `NO_SIGNAL` of the waveform panel (studio#039).
+#[path = "gui/panes.rs"]
+mod panes;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
