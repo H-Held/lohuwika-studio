@@ -69,6 +69,36 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test threads -- --ignored
 ```
 
+## Report with the real LoHuWiKa
+
+`crates/studio-core/tests/report.rs` has one `#[ignore]` test
+`needs_engine_report` (studio#021): list, export and `--watch` of the real
+`lohuwika report` (LoHuWiKa#096) in a Studio project; a rerun after a limit
+change must give a new `report: regenerated` line, off within 2 s. Fails
+without `LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test report -- --ignored
+```
+
+## Version check with the real programs
+
+`crates/studio-core/tests/probe.rs` has one `#[ignore]` test
+`needs_real_programs` (studio#007 C13): both programs must be `Compatible`, and
+the versions Studio shows must equal their own `--version --json`. Fails
+without the variables.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+LOHUWIKA_EMU_BIN=<lohuwika-emu checkout>/target/release/lohuwika-emu \
+  cargo test --release -p studio-core --test probe -- --ignored
+```
+
+The other probe tests use the helpers `fake-engine` and `fake-emu`
+(`src/fake_version.rs`). `speed_medium::timeout_after_5_s_and_killed` and
+`speed_medium::slow_but_valid_after_3_s` take 5 s and 3 s.
+
 ## Pictures in docs/img
 
 studio#013. `docs/img/waveform.png`, `editor.png`, `about.png` (1600 x 1000) and

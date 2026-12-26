@@ -13,11 +13,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread::JoinHandle;
 
-use crate::Error;
 use crate::library::exe_name;
 use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
 use crate::threads::{THREADS_OPTION, Threads, threads_unsupported};
+use crate::{CompatCheck, Error, Status};
 
 /// Name of the engine program searched in `PATH`.
 pub const ENGINE_PROGRAM: &str = "lohuwika";
@@ -391,6 +391,9 @@ pub struct RunControl {
     /// Result file the runner reserved for the current or last run.
     result: Option<PathBuf>,
     error: Option<Error>,
+    /// Engine check before each run (studio#007 R3); `None`: no check.
+    check: Option<CompatCheck>,
+    engine_status: Option<Status>,
 }
 
 impl RunControl {
@@ -401,7 +404,27 @@ impl RunControl {
             case: None,
             result: None,
             error: None,
+            check: None,
+            engine_status: None,
         }
+    }
+
+    /// Checks the engine version before each run; an `Incompatible` or
+    /// `Unknown` engine is not started (studio#007).
+    #[must_use]
+    pub fn with_check(mut self, check: CompatCheck) -> Self {
+        self.check = Some(check);
+        self
+    }
+
+    /// Replaces the engine check.
+    pub fn set_check(&mut self, check: CompatCheck) {
+        self.check = Some(check);
+    }
+
+    /// Engine state of the check before the last run request.
+    pub const fn engine_status(&self) -> Option<&Status> {
+        self.engine_status.as_ref()
     }
 
     /// Starts `case`; results go to `results_dir`. A start error is kept in
@@ -410,6 +433,17 @@ impl RunControl {
         if self.state == RunEvent::Running {
             self.error = Some(Error::RunActive);
             return;
+        }
+        if let Some(check) = &self.check {
+            let status = check.engine();
+            let blocked = status.blocks();
+            if blocked {
+                self.error.clone_from(&status.error);
+            }
+            self.engine_status = Some(status);
+            if blocked {
+                return;
+            }
         }
         match self.runner.start(RunRequest {
             case: case.to_path_buf(),
@@ -431,6 +465,9 @@ impl RunControl {
 
     /// New `lohuwika_path` setting for the next run.
     pub fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
+        if let Some(check) = &self.check {
+            check.prober().set_engine_setting(setting.clone());
+        }
         self.runner.set_engine_setting(setting);
     }
 
@@ -476,7 +513,8 @@ impl RunControl {
         self.runner.report()
     }
 
-    /// Last start error (`STU030`, `STU032` to `STU034`), until the next start.
+    /// Last start error (`STU030`, `STU032` to `STU034`, `STU060`, `STU063`),
+    /// until the next start.
     pub const fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }

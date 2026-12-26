@@ -12,6 +12,10 @@ mod waveform;
 #[path = "gui/threads.rs"]
 mod threads;
 
+/// Version check dialog and badge (studio#007).
+#[path = "gui/compat.rs"]
+mod compat;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

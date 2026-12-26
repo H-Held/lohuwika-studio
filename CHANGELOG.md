@@ -7,6 +7,13 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Version check with LoHuWiKa and lohuwika-emu (studio#007): `--version
+  --json` of both programs at start, before each run and on "Check again",
+  time limit 5 s; dialog, status-bar message and Details; Run disabled while
+  the engine is incompatible or its version cannot be read; about box shows
+  the real engine and emu versions; emu found through `LOHUWIKA_EMU_BIN` or
+  `PATH`; errors `STU060` to `STU063`. Supported: engine API 0.1, protocol 0. (Y)
+
 - Shared agent workflow, product plan, ticket and decision system. (Z)
 - Rust workspace: empty window with menus and about dialog, state model and
   version check. (Y)
@@ -56,6 +63,15 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   row opens the waveform at the failing time with the probed signals; no
   `--threads` yet (engine has none); errors `STU190` to `STU192`. See
   [docs/TEST_RUNNER.md](docs/TEST_RUNNER.md). (Y)
+- Report view (studio#021): "Report" panel with all checks of `lohuwika
+  report --list-checks`, grouped by source, select all/none, search;
+  selection saved as `[report] exclude` in `<name>.lohuwika.toml`; Studio
+  keeps `[report] sources` on the newest run report of every case; "Export
+  PDF" (`--pdf results/report.pdf`) with the `report: wrote ...` line, "Open"
+  with the system viewer; "Auto-regenerate" (`--watch`) shows the last
+  regeneration line and ends the process at once when turned off; no results:
+  `Run the project first`; errors `STU210` to `STU212`. Needs LoHuWiKa with
+  `lohuwika report` (LoHuWiKa#096). See [docs/REPORT.md](docs/REPORT.md). (Y)
 - Pictures for README and website (studio#013): `docs/img/waveform.png`,
   `editor.png`, `about.png`, `social-preview.png` from
   `scripts/screenshots.sh` (buck example of LoHuWiKa#059); software renderer

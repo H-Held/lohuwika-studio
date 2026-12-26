@@ -7,14 +7,17 @@
 mod about;
 mod case_check;
 mod case_doc;
+mod compat;
 mod engine_messages;
 mod error;
 mod import;
 mod kicad_sexpr;
 mod library;
+mod probe;
 mod project;
 mod project_tests;
 mod recent;
+mod report;
 mod run;
 mod run_report;
 mod settings;
@@ -32,6 +35,7 @@ pub use case_doc::{
     CASE_EXTENSION, CASE_TEMPLATE, CaseDoc, NEW_CASE_STEM, UNDO_MAX, find, line_count, line_of,
     line_range, new_case,
 };
+pub use compat::{Compat, CompatCheck, CompatState, Program, ProtocolRange, Status};
 pub use engine_messages::{LineMessage, line_messages, line_number};
 pub use error::Error;
 pub use import::{
@@ -47,6 +51,10 @@ pub use library::{
     find_installed_library, find_libcheck, lohuwika_dirs, parse_libcheck_json, part_matches,
     place_diagnostics, plan_import, read_curve, scan_library, validate_part_id,
 };
+pub use probe::{
+    CliProber, EMU_ENV, EMU_PROGRAM, EmuInfo, Ended, EngineInfo, PROBE_TIMEOUT, Probe, Prober,
+    Unknown, VERSION_ARGS, find_emu, parse_emu, parse_engine, probe_emu, probe_engine,
+};
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
 pub use project_tests::{
     CliTestEngine, NO_TESTS, ProjectTest, TEST_REPORT_MAJOR, TESTS_FILE_SUFFIX,
@@ -55,6 +63,13 @@ pub use project_tests::{
     project_threads, test_args, tests_file,
 };
 pub use recent::{RECENT_FILE, RECENT_MAX, Recent, RecentEntry, recent_file};
+pub use report::{
+    CliReportEngine, ExportState, ListState, REPORT_COMMAND, REPORT_PDF, RESULTS_SOURCE_PREFIX,
+    RUN_FIRST, ReportCheck, ReportEnd, ReportEngine, ReportJob, ReportProblem, ReportSession,
+    SELECT_ONE, Selection, WatchState, glob, group_by_source, lacks_report, latest_reports,
+    matches_search, open_command, open_with_system, parse_check_list, problem_of, read_selection,
+    report_args, report_file, save_selection, sync_sources, version_of,
+};
 pub use run::{
     CliRunner, ENGINE_ENV, ENGINE_ENV_OLD, ENGINE_PROGRAM, ENGINE_PROGRAM_OLD, EXIT_CHECKS_FAILED,
     RESULT_EXTENSION, RunControl, RunEvent, RunHandle, RunRequest, Runner, cases, engine_env,

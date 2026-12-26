@@ -6,6 +6,7 @@
 mod checks;
 mod editor;
 mod library;
+mod report_panel;
 mod screenshot;
 mod tests_panel;
 mod waveform;
@@ -17,11 +18,14 @@ use std::time::Duration;
 
 use eframe::egui;
 use studio_core::{
-    Action, Error, FileChooser, FolderDialog, IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE,
-    RunControl, RunEvent, Runner, Settings, Workspace, about_lines, cases, results,
+    Action, CliProber, Compat, CompatCheck, CompatState, Error, FileChooser, FolderDialog,
+    IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
+    Settings, Status, Workspace, about_lines, cases, results,
 };
 use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
-use studio_core::{CaseChecker, CliCaseChecker, CliTestEngine, TestEngine};
+use studio_core::{
+    CaseChecker, CliCaseChecker, CliReportEngine, CliTestEngine, ReportEngine, TestEngine,
+};
 
 pub use checks::{
     CHECKS_HEADING, ChecksPanel, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED, short_value,
@@ -33,6 +37,11 @@ pub use editor::{
     token_color, tokens,
 };
 
+pub use report_panel::{
+    AUTO_REGENERATE, EXPORT_PDF, OPEN_PDF, PdfOpener, READING_CHECKS, REFRESH_CHECKS,
+    REPORT_BUTTON, REPORT_HEADING, ReportPanel, SEARCH_CHECKS, SELECT_ALL, SELECT_NONE,
+    SystemOpener,
+};
 pub use screenshot::{SoftwareRenderer, image_bytes};
 pub use tests_panel::{
     OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
@@ -56,6 +65,15 @@ pub const NAME_LABEL: &str = "Project name";
 
 /// Label of the engine path field in the settings.
 pub const ENGINE_LABEL: &str = "LoHuWiKa program (empty: LOHUWIKA_BIN, then PATH)";
+
+/// Button that probes LoHuWiKa and lohuwika-emu again (studio#007).
+pub const CHECK_AGAIN: &str = "Check again";
+
+/// Toggle of the found and supported versions in the compatibility dialog.
+pub const DETAILS: &str = "Details";
+
+/// Heading of the compatibility dialog.
+pub const COMPAT_HEADING: &str = "Version check";
 
 /// How often the window redraws while a run is going.
 const RUN_REPAINT: Duration = Duration::from_millis(100);
@@ -108,6 +126,13 @@ pub struct App {
     /// Save error of the core setting (`STU014`) and its project folder;
     /// shown once per project, the value is used for this session.
     threads_error: Option<(PathBuf, Error)>,
+    report: ReportPanel,
+    compat: CompatCheck,
+    engine: Status,
+    emu: Status,
+    /// Dialog of an `Incompatible` program is open (R4).
+    compat_dialog: bool,
+    details: bool,
 }
 
 impl App {
@@ -126,12 +151,19 @@ impl App {
         let checker = Arc::new(CliCaseChecker::new(settings.lohuwika_path.clone()));
         let library = LibraryPanel::with_lohuwika_path(settings.lohuwika_path.clone());
         let tests = TestsPanel::new(Box::new(CliTestEngine::new(settings.lohuwika_path.clone())));
-        Self {
+        let report = ReportPanel::new(Box::new(CliReportEngine::new(
+            settings.lohuwika_path.clone(),
+        )));
+        let compat = CompatCheck::new(
+            Compat::CURRENT,
+            Arc::new(CliProber::new(settings.lohuwika_path.clone())),
+        );
+        let mut app = Self {
             workspace: Workspace::new(recent_file),
             dialog,
             chooser: Box::new(NativeChooser),
             name: String::new(),
-            run: RunControl::new(runner),
+            run: RunControl::new(runner).with_check(compat.clone()),
             case: None,
             settings,
             settings_file,
@@ -144,7 +176,49 @@ impl App {
             tests,
             cores: Box::new(SystemCores),
             threads_error: None,
-        }
+            report,
+            compat,
+            engine: Status::not_found(Program::Engine),
+            emu: Status::not_found(Program::Emu),
+            compat_dialog: false,
+            details: false,
+        };
+        app.check_versions();
+        app
+    }
+
+    /// Replaces the version check (tests: a fake prober or other supported
+    /// versions) and checks again.
+    #[must_use]
+    pub fn with_compat_check(mut self, check: CompatCheck) -> Self {
+        self.run.set_check(check.clone());
+        self.compat = check;
+        self.check_versions();
+        self
+    }
+
+    /// Probes both programs now (at start, "Check again", new settings).
+    fn check_versions(&mut self) {
+        let (engine, emu) = self.compat.both();
+        self.engine = engine;
+        self.emu = emu;
+        self.compat_dialog = self.incompatible();
+    }
+
+    fn incompatible(&self) -> bool {
+        [&self.engine, &self.emu]
+            .iter()
+            .any(|status| status.state == CompatState::Incompatible)
+    }
+
+    /// Engine state of the last check (studio#007).
+    pub const fn engine_status(&self) -> &Status {
+        &self.engine
+    }
+
+    /// lohuwika-emu state of the last check (studio#007).
+    pub const fn emu_status(&self) -> &Status {
+        &self.emu
     }
 
     /// Replaces the core count of this machine (tests: a fixed number).
@@ -173,6 +247,25 @@ impl App {
     pub fn with_test_engine(mut self, engine: Box<dyn TestEngine>) -> Self {
         self.tests.set_engine(engine);
         self
+    }
+
+    /// Replaces the engine of the report panel (tests: a fake).
+    #[must_use]
+    pub fn with_report_engine(mut self, engine: Box<dyn ReportEngine>) -> Self {
+        self.report.set_engine(engine);
+        self
+    }
+
+    /// Replaces the PDF viewer of "Open" (tests: a fake).
+    #[must_use]
+    pub fn with_pdf_opener(mut self, opener: Box<dyn PdfOpener>) -> Self {
+        self.report.set_opener(opener);
+        self
+    }
+
+    /// Report panel (studio#021).
+    pub const fn report(&self) -> &ReportPanel {
+        &self.report
     }
 
     /// Project tests (studio#019).
@@ -269,8 +362,15 @@ impl App {
                     let project = self.project_dir();
                     self.tests.toggle(project.as_deref());
                 }
+                if ui
+                    .selectable_label(self.report.is_open(), REPORT_BUTTON)
+                    .clicked()
+                {
+                    self.report.toggle();
+                }
             });
         });
+        self.compat_status_bar(ui);
         let mut import = None;
         egui::Panel::top("import").show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -305,6 +405,20 @@ impl App {
             self.checks
                 .after_run(&result, report.as_deref(), self.run.case());
         }
+        let finished = match self.run.state() {
+            RunEvent::Finished { result } => Some(result.clone()),
+            _ => None,
+        };
+        let project = self
+            .workspace
+            .project()
+            .map(|p| (p.dir().to_path_buf(), p.name().to_string()));
+        self.report.update(
+            ui.ctx(),
+            project.as_ref().map(|(d, n)| (d.as_path(), n.as_str())),
+            finished.as_deref(),
+        );
+        self.report.show(ui);
         self.checks.follow(self.waveform.file());
         self.checks.show(ui, &mut self.waveform);
         self.waveform.show(ui);
@@ -323,9 +437,12 @@ impl App {
         if self.settings_edit.is_some() {
             self.settings_dialog(ui);
         }
+        if self.compat_dialog {
+            self.compat_dialog(ui);
+        }
         if self.workspace.state().about_open() {
             let dialog = egui::Modal::new(egui::Id::unique("about")).show(ui.ctx(), |ui| {
-                for line in about_lines() {
+                for line in about_lines(&self.engine, &self.emu) {
                     ui.label(line);
                 }
                 ui.button("Close").clicked()
@@ -511,7 +628,8 @@ impl App {
         }
         let running = self.run.is_running();
         ui.horizontal(|ui| {
-            let can_run = self.case.is_some() && !running;
+            // Incompatible or unreadable engine: no run (R4, R6).
+            let can_run = self.case.is_some() && !running && !self.engine.blocks();
             if ui.add_enabled(can_run, egui::Button::new("Run")).clicked()
                 && let Some(case) = self.case.clone()
                 && self.editor.save_for_run(&case)
@@ -519,6 +637,10 @@ impl App {
                 // The value at the start counts; a change later is for the next run.
                 self.run.set_threads(self.core_choice().effective());
                 self.run.run(&case, &results_dir);
+                if let Some(status) = self.run.engine_status() {
+                    self.engine = status.clone();
+                    self.compat_dialog |= self.engine.state == CompatState::Incompatible;
+                }
                 if let Some(error) = self.run.error() {
                     print_error(&error_line(error));
                 }
@@ -650,16 +772,78 @@ impl App {
                     self.library
                         .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.tests.set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.report
+                        .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.editor.set_checker(Arc::new(CliCaseChecker::new(
                         settings.lohuwika_path.clone(),
                     )));
                     self.settings = settings;
                     self.settings_edit = None;
+                    self.check_versions();
                 }
                 Err(error) => self.settings_error = Some(error),
             }
         } else if cancel || modal.should_close() {
             self.settings_edit = None;
+        }
+    }
+
+    /// Badge per program that is not `Compatible` (R4 to R6), and "Check again".
+    fn compat_status_bar(&mut self, ui: &mut egui::Ui) {
+        let mut again = false;
+        egui::Panel::bottom("compat_status").show(ui, |ui| {
+            ui.vertical(|ui| {
+                for status in [&self.engine, &self.emu] {
+                    let Some(message) = status.message() else {
+                        continue;
+                    };
+                    // Without emu circuit simulation works: only a note.
+                    if status.program == Program::Emu && status.state == CompatState::NotFound {
+                        ui.weak(message);
+                    } else {
+                        ui.colored_label(ui.visuals().error_fg_color, message);
+                    }
+                }
+                if !self.compat_dialog {
+                    again |= ui.button(CHECK_AGAIN).clicked();
+                }
+            });
+        });
+        if again {
+            self.check_versions();
+        }
+    }
+
+    /// Dialog while a program is `Incompatible` (R4).
+    fn compat_dialog(&mut self, ui: &mut egui::Ui) {
+        let mut again = false;
+        let mut close = false;
+        let modal = egui::Modal::new(egui::Id::unique("compat")).show(ui.ctx(), |ui| {
+            ui.heading(COMPAT_HEADING);
+            for status in [&self.engine, &self.emu] {
+                if status.state == CompatState::Incompatible
+                    && let Some(message) = status.message()
+                {
+                    ui.colored_label(ui.visuals().error_fg_color, message);
+                }
+            }
+            if ui.selectable_label(self.details, DETAILS).clicked() {
+                self.details = !self.details;
+            }
+            if self.details {
+                for status in [&self.engine, &self.emu] {
+                    ui.label(details_line(status));
+                }
+            }
+            ui.horizontal(|ui| {
+                again |= ui.button(CHECK_AGAIN).clicked();
+                close |= ui.button("Close").clicked();
+            });
+        });
+        if again {
+            self.check_versions();
+        } else if close || modal.should_close() {
+            self.compat_dialog = false;
         }
     }
 
@@ -713,6 +897,20 @@ pub fn state_line(run: &RunControl) -> String {
         RunEvent::Stopped => "Stopped".to_string(),
         RunEvent::Failed { error } => format!("Failed: {}", error_line(error)),
     }
+}
+
+/// Line of the Details view: `<program>: found <version>, supported
+/// <version>`; `not found` or `version unknown` instead of `found ...`.
+pub fn details_line(status: &Status) -> String {
+    let found = match (status.state, &status.found) {
+        (CompatState::NotFound, _) => "not found".to_string(),
+        (_, Some(found)) => format!("found {found}"),
+        (_, None) => "version unknown".to_string(),
+    };
+    format!(
+        "{}: {found}, supported {}",
+        status.program, status.supported
+    )
 }
 
 fn file_name(path: &Path) -> String {
