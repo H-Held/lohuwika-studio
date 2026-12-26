@@ -16,6 +16,14 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   ([docs/FIRMWARE.md](docs/FIRMWARE.md)). Waveform reader skips the line
   `# stopped at <t> s`. (Y)
 
+- Live progress of a run (studio#005): Studio passes `--progress=json
+  --progress-interval 0.1` to `lohuwika run` and shows a bar with percent
+  (`Waiting for engine...` before the first line), the pattern state and
+  period, and cache hits and misses (format of LoHuWiKa#019, schema 1). The bar
+  never goes back; lines with a fraction outside 0 to 1, of a wrong type or
+  over 64 KiB are dropped and logged. Other stderr lines stay log text. An
+  engine without the option gives `STU040`; no second try. (Y)
+
 - Version check with LoHuWiKa and lohuwika-emu (studio#007): `--version
   --json` of both programs at start, before each run and on "Check again",
   time limit 5 s; dialog, status-bar message and Details; Run disabled while
@@ -99,6 +107,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Check results, report 1.0: `find ... at  =  3m` with more than one space
+  or a tab around `=` now gives its time, like `at=3m` (studio#037). (Z)
 - Engine test `needs_engine_report_1_1` accepts every report 1.x from 1.1 on;
   LoHuWiKa `dev` writes 1.4 (studio#033, TC-033-1). (none)
 - Check results: click on a measurement moves cursor 1 to its `time` of

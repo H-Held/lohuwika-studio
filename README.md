@@ -49,6 +49,11 @@ a message in the status bar (`STU060` to `STU063`); Run stays disabled.
 |---|---|---|
 | 0.0.0 (`dev`) | 0.1 | 0 |
 
+Live progress needs LoHuWiKa with `lohuwika run --progress=json`
+(LoHuWiKa#019). While a case runs, Studio shows a bar with the share done, the
+state and period of the recurring pattern (`--steady`) and the cache hits and
+misses. All numbers come from the engine. An older engine gives `STU040`.
+
 Rules: LoHuWiKa `docs/VERSIONING.md`. At API MAJOR 0 the MINOR must be equal.
 Studio finds `lohuwika-emu` through the environment variable
 `LOHUWIKA_EMU_BIN`, then `PATH`. Without it, circuit simulation still works.

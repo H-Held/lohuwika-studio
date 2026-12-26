@@ -155,6 +155,8 @@ pub enum Error {
     TestReportVersion {
         version: String,
     },
+    // Live progress (studio#005): STU040.
+    ProgressUnsupported,
     // CPU core setting (studio#006): STU050 to STU051.
     ThreadsUnsupported,
     InvalidThreads {
@@ -279,6 +281,7 @@ impl Error {
             Self::TestsUnreadable { .. } => "STU190",
             Self::TestOutputUnreadable { .. } => "STU191",
             Self::TestReportVersion { .. } => "STU192",
+            Self::ProgressUnsupported => "STU040",
             Self::ThreadsUnsupported => "STU050",
             Self::InvalidThreads { .. } => "STU051",
             Self::ReportCommandMissing { .. } => "STU210",
@@ -453,6 +456,9 @@ impl fmt::Display for Error {
             Self::TestReportVersion { version } => {
                 write!(f, "test report version {version} not supported")
             }
+            Self::ProgressUnsupported => f.write_str(
+                "this LoHuWiKa engine does not support progress output. Update LoHuWiKa to a version that supports --progress=json",
+            ),
             Self::ThreadsUnsupported => f.write_str(
                 "this LoHuWiKa engine does not support --threads. Update LoHuWiKa to a version with core control",
             ),

@@ -20,8 +20,9 @@ use std::time::Duration;
 use eframe::egui;
 use studio_core::{
     Action, CliProber, Compat, CompatCheck, CompatState, Error, FileChooser, FolderDialog,
-    IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
-    Settings, Status, Workspace, about_lines, cases, emu_program, read_case_firmware, results,
+    IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, Progress, RunControl, RunEvent,
+    Runner, Settings, Status, Workspace, about_lines, cases, emu_program, read_case_firmware,
+    results,
 };
 use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
 use studio_core::{
@@ -687,6 +688,9 @@ impl App {
         if let Some(error) = self.run.error() {
             error_label(ui, error);
         }
+        if self.run.state() != &RunEvent::Idle {
+            progress_panel(ui, self.run.progress());
+        }
         self.core_slider(ui, dir);
         self.firmware.show(ui);
         ui.separator();
@@ -942,6 +946,17 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.show(ui);
     }
+}
+
+/// Progress of the run (studio#005): bar with percent, pattern line, cache
+/// line. Before the first progress line the bar says `Waiting for engine...`.
+fn progress_panel(ui: &mut egui::Ui, progress: &Progress) {
+    let fraction = progress.fraction().unwrap_or(0.0);
+    #[allow(clippy::cast_possible_truncation)] // 0 to 1: f32 is precise enough for a bar.
+    let bar = egui::ProgressBar::new(fraction as f32).text(progress.percent_text());
+    ui.add(bar);
+    ui.label(progress.pattern_text());
+    ui.label(progress.cache_text());
 }
 
 /// State line of the run: `Idle`, `Running: <case>`, `Finished: <result>`,

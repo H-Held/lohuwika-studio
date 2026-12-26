@@ -12,6 +12,10 @@ mod waveform;
 #[path = "gui/threads.rs"]
 mod threads;
 
+/// Progress panel (studio#005).
+#[path = "gui/progress.rs"]
+mod progress;
+
 /// Version check dialog and badge (studio#007).
 #[path = "gui/compat.rs"]
 mod compat;

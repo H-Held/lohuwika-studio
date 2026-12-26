@@ -4,13 +4,17 @@
 //! Simulation runs (studio#004). Studio starts the `lohuwika` program as its own
 //! process (`lohuwika run -o <result> --report json <report> --threads <n|auto>
 //! <case>`); it holds no engine logic. `--threads` is always passed, also for
-//! `auto` (studio#006).
+//! `auto` (studio#006). `--progress=json --progress-interval 0.1` is always
+//! passed too; the progress lines on standard error feed [`Progress`]
+//! (studio#005). A firmware run (studio#009) starts lohuwika-emu first and adds
+//! `--cosim <file> --events <file>`.
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
@@ -20,6 +24,10 @@ use crate::cosim::{
 };
 use crate::library::exe_name;
 use crate::probe::find_emu;
+use crate::progress::{
+    LINE_LIMIT, PROGRESS_ARGS, Progress, StderrLine, classify_line, progress_unsupported,
+    read_lines,
+};
 use crate::project::{civil_from_days, now_seconds};
 use crate::run_report::report_path;
 use crate::threads::{THREADS_OPTION, Threads, threads_unsupported};
@@ -109,7 +117,14 @@ pub trait Runner {
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
     /// Core setting of the project, used from the next `start` (studio#006).
     fn set_threads(&mut self, _threads: Threads) {}
-    /// Whole standard error of the last ended run; empty before (studio#015).
+    /// Lines of standard error read since the last call (studio#005), in
+    /// order. All lines of a run are given before or with the call after
+    /// the `poll` that sees its end.
+    fn take_lines(&mut self) -> Vec<StderrLine> {
+        Vec::new()
+    }
+    /// Standard error of the last ended run without the progress lines; empty
+    /// before (studio#015).
     fn stderr(&self) -> String {
         String::new()
     }
@@ -206,7 +221,9 @@ pub fn reserve_result(dir: &Path, case: &Path, seconds: u64) -> Result<PathBuf, 
 struct Active {
     child: Child,
     result: PathBuf,
+    /// Thread that reads standard error; gives the text lines at the end.
     stderr: Option<JoinHandle<String>>,
+    lines: Receiver<StderrLine>,
     stopping: bool,
     /// Firmware run: the emu process (studio#009).
     emu: Option<EmuProcess>,
@@ -245,6 +262,8 @@ pub struct CliRunner {
     ending: Option<Ending>,
     last_events: Option<PathBuf>,
     threads: Threads,
+    /// Lines of the ended run not yet taken.
+    pending: Vec<StderrLine>,
 }
 
 impl CliRunner {
@@ -282,6 +301,7 @@ impl CliRunner {
             ending: None,
             last_events: None,
             threads: Threads::Auto,
+            pending: Vec::new(),
         }
     }
 
@@ -342,6 +362,7 @@ impl Runner for CliRunner {
                 }
             }
         }
+        self.pending.clear();
         let result = self
             .active
             .as_ref()
@@ -388,6 +409,14 @@ impl Runner for CliRunner {
         self.setting = setting;
     }
 
+    fn take_lines(&mut self) -> Vec<StderrLine> {
+        let mut lines = std::mem::take(&mut self.pending);
+        if let Some(active) = &self.active {
+            lines.extend(active.lines.try_iter());
+        }
+        lines
+    }
+
     fn stderr(&self) -> String {
         self.last_stderr.clone()
     }
@@ -426,6 +455,8 @@ impl Runner for CliRunner {
             .stderr
             .and_then(|thread| thread.join().ok())
             .unwrap_or_default();
+        // The reader thread has ended: every line is in the channel now.
+        self.pending.extend(active.lines.try_iter());
         self.last_stderr.clone_from(&stderr);
         let report = report_path(&active.result);
         let firmware = active.emu.is_some();
@@ -462,7 +493,10 @@ impl Runner for CliRunner {
         } else {
             remove_all(&active.result);
             let code = status.and_then(|status| status.code());
-            let error = if threads_unsupported(code, &stderr) {
+            let error = if progress_unsupported(code, &stderr) {
+                // No second try without the option (studio#005 R5).
+                Error::ProgressUnsupported
+            } else if threads_unsupported(code, &stderr) {
                 Error::ThreadsUnsupported
             } else {
                 Error::RunFailed {
@@ -574,6 +608,7 @@ fn spawn_engine(
         .arg(report_path(result))
         .arg(THREADS_OPTION)
         .arg(threads.to_string())
+        .args(PROGRESS_ARGS)
         .args(extra)
         .arg(case)
         .stdin(Stdio::null())
@@ -585,17 +620,28 @@ fn spawn_engine(
         reason: error.to_string(),
     })?;
     // Read standard error on its own thread: a full pipe would stop the engine.
-    let stderr = child.stderr.take().map(|mut pipe| {
+    // Each line goes to the GUI at once; the text lines are also kept.
+    let (sender, lines) = channel();
+    let stderr = child.stderr.take().map(|pipe| {
         std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            let _ = pipe.read_to_end(&mut bytes);
-            String::from_utf8_lossy(&bytes).into_owned()
+            let mut text = String::new();
+            read_lines(pipe, LINE_LIMIT, |raw| {
+                let line = classify_line(raw);
+                if let StderrLine::Text(line) = &line {
+                    text.push_str(line);
+                    text.push('\n');
+                }
+                // The receiver is gone only when the runner is dropped.
+                let _ = sender.send(line);
+            });
+            text
         })
     });
     Ok(Active {
         child,
         result: result.to_path_buf(),
         stderr,
+        lines,
         stopping: false,
         emu: None,
     })
@@ -636,6 +682,8 @@ pub struct RunControl {
     /// Firmware of the next run (studio#009).
     firmware: Option<CaseFirmware>,
     emu_status: Option<Status>,
+    /// Progress of the current or last run (studio#005).
+    progress: Progress,
 }
 
 impl RunControl {
@@ -650,6 +698,7 @@ impl RunControl {
             engine_status: None,
             firmware: None,
             emu_status: None,
+            progress: Progress::new(),
         }
     }
 
@@ -724,6 +773,7 @@ impl RunControl {
                 self.result = Some(handle.result);
                 self.state = RunEvent::Running;
                 self.error = None;
+                self.progress = Progress::new();
             }
             Err(error) => self.error = Some(error),
         }
@@ -747,10 +797,22 @@ impl RunControl {
         self.runner.set_threads(threads);
     }
 
-    /// Updates the state; call once per frame.
+    /// Updates the state and the progress; call once per frame.
     pub fn poll(&mut self) -> &RunEvent {
+        let was_running = self.state == RunEvent::Running;
         self.state = self.runner.poll();
+        for line in self.runner.take_lines() {
+            self.progress.apply(line);
+        }
+        if was_running && self.state != RunEvent::Running {
+            self.progress.finish(&self.state);
+        }
         &self.state
+    }
+
+    /// Progress of the current or last run.
+    pub const fn progress(&self) -> &Progress {
+        &self.progress
     }
 
     pub const fn state(&self) -> &RunEvent {

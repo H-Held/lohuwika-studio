@@ -14,6 +14,10 @@
 //!   `<text>` to stderr, exit `<code>`.
 //! - `tick <file>`: append a line to `<file>` every 20 ms, forever.
 //!
+//! Also (studio#005): `progress <code> <ms> <file>`: with `--progress=json`,
+//! write each line of `<file>` to stderr, `<ms>` apart; then a small CSV,
+//! exit `<code>`. Without the option no lines, as the real engine.
+//!
 //! Also (studio#006): a later line `args <file>` appends all arguments after
 //! the program name, tab separated, as one line to `<file>`.
 //!
@@ -157,6 +161,19 @@ fn main() -> ExitCode {
             }
             let _ = writeln!(std::io::stderr(), "{}", text.join(" "));
             let _ = writeln!(std::io::stderr(), "second line");
+            ExitCode::from(code.parse::<u8>().unwrap_or(1))
+        }
+        ["progress", code, ms, file] => {
+            if args.iter().any(|a| a == "--progress=json") {
+                let delay = Duration::from_millis(ms.parse().unwrap_or(0));
+                for line in fs::read_to_string(file).unwrap_or_default().lines() {
+                    let mut stderr = std::io::stderr();
+                    let _ = writeln!(stderr, "{line}");
+                    let _ = stderr.flush();
+                    sleep(delay);
+                }
+            }
+            let _ = write(result, "time,v(a)\n0,0\n1e-06,1\n");
             ExitCode::from(code.parse::<u8>().unwrap_or(1))
         }
         ["tick", file] => loop {

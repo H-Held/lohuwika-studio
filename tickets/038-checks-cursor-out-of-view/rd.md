@@ -1,10 +1,10 @@
 # 038 - Check results: click on a time outside the zoomed view shows no cursor
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (GUI hook, logic exists)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#034)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/038-checks-cursor-out-of-view
 - Merge into: dev
