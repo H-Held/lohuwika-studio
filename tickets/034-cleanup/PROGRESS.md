@@ -25,7 +25,7 @@ Fast tests, then full run under the machine lock, SUMMARY, archive, merge.
 - 2026-12-26: F1 is the only performance change. Benchmark in the review
   report: median 5065 ms before, 6.69 ms after (5550-line netlist).
 - 2026-12-26: new tickets 036 to 039 (next free numbers; 035 was created on `dev`
-  on `dev`).
+  2026-12-26).
 
 ## Findings
 

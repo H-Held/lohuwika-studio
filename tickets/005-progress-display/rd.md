@@ -1,6 +1,6 @@
 # 005 - Live progress bar with pattern and cache status
 
-- Status: blocked
+- Status: ready
 - Difficulty: hard (stream parsing, UI updates from a running process, depends on an engine protocol that is not fixed yet)
 - Task: S1 (part, S1 stays open)
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/005-progress-display
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`); LoHuWiKa#019 (`lohuwika run --progress=json`: progress, detected recurring patterns, cache status)
+- Needs: none (studio#004, LoHuWiKa#019 done)
 - Related: studio#006, LoHuWiKa#031 (period cache: real cache values; until then `enabled:false`)
 - Decision: none
 - Version impact: Y
