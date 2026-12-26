@@ -83,10 +83,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `lohuwika run --threads <n|auto>` (LoHuWiKa#008); a saved value above the
   cores here is used clamped and the file is kept; errors `STU050` (engine
   without `--threads`) and `STU051` (invalid value). (Y)
-- CI job `engine` (studio#032): builds LoHuWiKa `dev` and runs the 5
-  `#[ignore]` engine tests; the Linux test job fails on
-  `skipped: file writable (root?)` (`scripts/check-skips.sh`). See
-  [docs/TESTING.md](docs/TESTING.md). (none)
+- CI job `engine` (studio#032): builds LoHuWiKa `dev` and runs every
+  `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
+  test job fails on `skipped: file writable (root?)`
+  (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
 
 ### Fixed
 

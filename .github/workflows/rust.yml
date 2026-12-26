@@ -43,8 +43,14 @@ jobs:
         run: cargo fmt --check
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Linux: --show-output, so the next-but-one step sees skip lines
+      # (studio#032).
       - name: Test
-        run: cargo test --workspace --release --locked -- --skip speed_slow
+        run: |
+          show=""
+          if [ "$RUNNER_OS" = Linux ]; then show="--show-output"; fi
+          cargo test --workspace --release --locked -- --skip speed_slow $show \
+            | tee "$RUNNER_TEMP/test.log"
       # Wall time needs the machine for itself: own step, not next to other
       # tests (studio#029). The only speed_slow test; a new one needs its own
       # line here.
@@ -54,17 +60,12 @@ jobs:
             speed_slow::waveform_redraw_wall_time --test-threads=1
       # Read-only tests skip as root (studio#023). In CI a skip line is an
       # error (Henry, 2026-12-21, studio#032): the runner user must not be root.
-      - name: Test (no silent skips, Linux)
+      - name: No silent skips (Linux)
         if: runner.os == 'Linux'
-        run: |
-          log="$RUNNER_TEMP/skip-check.log"
-          cargo test --release --locked -p studio-core \
-            --test import --test project --test library -- --show-output | tee "$log"
-          cargo test --release --locked -p lohuwika-studio \
-            --test library -- --show-output | tee -a "$log"
-          scripts/check-skips.sh "$log"
+        run: scripts/check-skips.sh "$RUNNER_TEMP/test.log"
 
-  # The 5 #[ignore] tests against the real LoHuWiKa engine (studio#032).
+  # All #[ignore] tests of studio-core against the real LoHuWiKa engine
+  # (studio#032), except probe.rs needs_real_programs (needs lohuwika-emu).
   # Branch dev, so a change there shows at the next run here.
   engine:
     name: Test with the real engine (LoHuWiKa dev)
@@ -96,13 +97,16 @@ jobs:
           test -x "$LOHUWIKA_BIN"
           test -x "$LOHUWIKA_REPO/target/release/lohuwika-libcheck"
           log="$RUNNER_TEMP/engine.log"
-          cargo test --release --locked -p studio-core --test library \
-            --test project_tests --test run --test run_report -- --ignored | tee "$log"
-          # Exactly the 5 ignored tests must run. A new ignored test needs a
-          # new number here.
+          cargo test --release --locked -p studio-core --tests -- --ignored \
+            --skip needs_real_programs | tee "$log"
+          # Every #[ignore] test must run and pass: no filter mistake, no
+          # green job with 0 tests.
+          expected=$(find crates/studio-core/tests -name '*.rs' ! -name probe.rs \
+            -exec grep -hE '^\s*#\[ignore' {} + | wc -l)
           passed=$(awk '/^test result: ok\./ { n += $4 } END { print n + 0 }' "$log")
-          echo "passed with the real engine: $passed of 5"
-          test "$passed" -eq 5
+          echo "passed with the real engine: $passed of $expected"
+          test "$expected" -gt 0
+          test "$passed" -eq "$expected"
 
   deny:
     name: Dependencies and licences

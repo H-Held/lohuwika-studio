@@ -101,40 +101,43 @@ The other probe tests use the helpers `fake-engine` and `fake-emu`
 
 ## Real engine in CI
 
-studio#032. Job `engine` in `.github/workflows/rust.yml` (Linux) runs the 5
-`#[ignore]` engine tests of `studio-core` against LoHuWiKa `dev`. Not
-`probe.rs` `needs_real_programs`: it also needs lohuwika-emu.
+studio#032. Job `engine` in `.github/workflows/rust.yml` (Linux) runs every
+`#[ignore]` test of `studio-core` against LoHuWiKa `dev`. Only exception:
+`probe.rs` `needs_real_programs`, which also needs lohuwika-emu.
 
 - Checks out `H-Held/lohuwika` branch `dev` into `lohuwika/` and builds
   `lohuwika` and `lohuwika-libcheck` (release, `--locked`).
 - Sets `LOHUWIKA_REPO` (the checkout, for `library/`) and `LOHUWIKA_BIN`
   (`lohuwika/target/release/lohuwika`; `lohuwika-libcheck` is found next to it).
-- Runs `cargo test --release --locked -p studio-core --test library --test
-  project_tests --test run --test run_report -- --ignored`: `library.rs` 1,
-  `project_tests.rs` 1, `run.rs` 1, `run_report.rs` 2.
-- Fails unless exactly 5 tests passed. A new `#[ignore]` engine test needs the
-  new number in the job.
+- Runs `cargo test --release --locked -p studio-core --tests -- --ignored
+  --skip needs_real_programs`. On 2026-12-26: 7 tests (`library.rs`,
+  `project_tests.rs`, `run.rs`, `report.rs`, `threads.rs` 1 each,
+  `run_report.rs` 2).
+- Fails unless the number of passed tests equals the number of `#[ignore]`
+  lines in `crates/studio-core/tests/*.rs` without `probe.rs`. So a new ignored
+  test runs here without a change of the job, and a filter mistake cannot give
+  a green job.
 - Engine build fails: job red. LoHuWiKa `dev` breaks a studio test: job red,
-  bug ticket in the repository at fault.
+  bug ticket in the repository at fault (example: studio#033).
 
-Same run locally, with one LoHuWiKa checkout for both variables: the cargo test
-command above with `LOHUWIKA_REPO` and `LOHUWIKA_BIN` set.
+Same run locally: the cargo test command above with `LOHUWIKA_REPO` and
+`LOHUWIKA_BIN` set to one LoHuWiKa checkout.
 
 ## No silent skips in CI
 
 Read-only tests skip as root (studio#023): `skipped: file writable (root?)`.
 Locally that stays allowed. In CI it is an error (Henry, 2026-12-21).
 
-- The Linux `test` job runs `import.rs`, `project.rs`, `library.rs` (core) and
-  `library.rs` (app) with `--show-output` and passes the log to
-  `scripts/check-skips.sh`.
+- The Linux `test` job runs the workspace tests with `--show-output` and passes
+  the log to `scripts/check-skips.sh` (step "No silent skips (Linux)"). So every
+  test with such a skip is covered, also new ones.
 - The script fails with `silent skip in CI: <test>` for every line with
   `skipped: ` and `writable (root?)`. It also fails when the log has no
   `test result:` line (no test ran).
-- So CI must never run these tests as root.
+- So CI must never run the tests as root.
 
 ```sh
-cargo test --release --locked -p studio-core --test import --test project --test library -- --show-output | tee test.log
+cargo test --workspace --release --locked -- --skip speed_slow --show-output | tee test.log
 scripts/check-skips.sh test.log
 ```
 
