@@ -419,3 +419,130 @@ fn needs_real_programs() {
         format!("{} (protocol {range})", own["version"].as_str().unwrap())
     );
 }
+
+/// C9: the ESP32-S3 demo board (LoHuWiKa `examples/esp32-demo`, emu#020)
+/// with the real programs. Studio's run must equal the CLI run of the
+/// example README byte for byte (result CSV and events). Needs
+/// `LOHUWIKA_BIN`, `LOHUWIKA_EMU_BIN` (finds its emulators: package layout),
+/// `LOHUWIKA_REPO` (LoHuWiKa checkout) and `LOHUWIKA_EMU_FIRMWARE`
+/// (`demo.bin`). Fails without them. Named `needs_real_programs_*`: the CI
+/// engine job (studio#032) has no lohuwika-emu and skips these.
+mod firmware_demo {
+    mod speed_medium {
+        use std::fs;
+        use std::path::{Path, PathBuf};
+        use std::sync::Arc;
+        use std::time::{Duration, Instant};
+
+        use std::io::{BufRead as _, BufReader};
+        use std::process::{Command, Stdio};
+        use studio_core::{
+            CaseFirmware, CliProber, CliRunner, Compat, CompatCheck, RunControl, RunEvent, Runner,
+            serve_args,
+        };
+
+        fn var(name: &str) -> PathBuf {
+            PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("setup: {name} not set")))
+        }
+
+        /// The CLI run of the README: emu by hand, then `lohuwika run --cosim`.
+        fn cli_run(engine: &Path, emu: &Path, firmware: &Path, demo: &Path, out: &Path) {
+            let mut child = Command::new(emu)
+                .args(serve_args("esp32s3", firmware))
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap();
+            let mut line = String::new();
+            BufReader::new(child.stdout.take().unwrap())
+                .read_line(&mut line)
+                .unwrap();
+            let address = line.trim().strip_prefix("listening on ").unwrap();
+            let cosim = fs::read_to_string(demo.join("cosim.toml"))
+                .unwrap()
+                .replace("tcp:127.0.0.1:4000", address);
+            fs::write(out.join("cosim.toml"), cosim).unwrap();
+            let status = Command::new(engine)
+                .arg("run")
+                .arg(demo.join("circuit.cir"))
+                .arg("--cosim")
+                .arg(out.join("cosim.toml"))
+                .arg("--events")
+                .arg(out.join("events.jsonl"))
+                .arg("-o")
+                .arg(out.join("cli.csv"))
+                .stdout(Stdio::null())
+                .status()
+                .unwrap();
+            assert!(status.success(), "CLI run failed: {status}");
+            let start = Instant::now();
+            while child.try_wait().unwrap().is_none() {
+                assert!(
+                    start.elapsed() < Duration::from_secs(5),
+                    "CLI emu still running"
+                );
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+
+        #[test]
+        #[ignore = "needs LOHUWIKA_BIN, LOHUWIKA_EMU_BIN, LOHUWIKA_REPO, LOHUWIKA_EMU_FIRMWARE"]
+        fn needs_real_programs_esp32_demo() {
+            let engine = var("LOHUWIKA_BIN");
+            let emu = var("LOHUWIKA_EMU_BIN");
+            let demo = var("LOHUWIKA_REPO").join("examples").join("esp32-demo");
+            let firmware = var("LOHUWIKA_EMU_FIRMWARE");
+            let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+            let cases = dir.path().join("cases");
+            let results_dir = dir.path().join("results");
+            fs::create_dir(&cases).unwrap();
+            fs::create_dir(&results_dir).unwrap();
+            fs::copy(demo.join("circuit.cir"), cases.join("circuit.cir")).unwrap();
+            let mut runner = CliRunner::with_lookup(Some(engine.clone()), None, None)
+                .with_emu(Some(emu.clone().into_os_string()));
+            runner.set_firmware(Some(CaseFirmware {
+                file: firmware.clone(),
+                target: "esp32s3".to_string(),
+                pins: Some(demo.join("cosim.toml")),
+            }));
+            let mut control = RunControl::new(Box::new(runner)).with_check(CompatCheck::new(
+                Compat::CURRENT,
+                Arc::new(CliProber::with_lookup(
+                    Some(engine.clone()),
+                    None,
+                    Some(emu.clone().into_os_string()),
+                    None,
+                )),
+            ));
+            control.set_firmware(Some(CaseFirmware {
+                file: firmware.clone(),
+                target: "esp32s3".to_string(),
+                pins: Some(demo.join("cosim.toml")),
+            }));
+            control.run(&cases.join("circuit.cir"), &results_dir);
+            assert_eq!(control.error(), None);
+            let start = Instant::now();
+            while control.poll() == &RunEvent::Running {
+                assert!(
+                    start.elapsed() < Duration::from_secs(120),
+                    "run did not end"
+                );
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            let RunEvent::Finished { result } = control.state().clone() else {
+                panic!("{:?}\n{}", control.state(), control.stderr());
+            };
+            let events = control.events().unwrap();
+            cli_run(&engine, &emu, &firmware, &demo, dir.path());
+            assert!(
+                fs::read(&result).unwrap() == fs::read(dir.path().join("cli.csv")).unwrap(),
+                "result differs from the CLI run"
+            );
+            assert!(
+                fs::read(&events).unwrap() == fs::read(dir.path().join("events.jsonl")).unwrap(),
+                "events differ from the CLI run"
+            );
+            assert!(fs::metadata(&events).unwrap().len() > 0);
+        }
+    }
+}
