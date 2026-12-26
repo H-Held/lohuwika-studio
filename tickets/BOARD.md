@@ -12,7 +12,7 @@ counts.
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 045 | [Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN](045-windows-live-test-crash/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 046 | [Tests panel: pass the part library to `lohuwika test` for projects with devices](046-tests-panel-library/rd.md) | in-progress | easy | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
-| 047 | [Cleanup after 035, 040, 044, 020, 043](047-cleanup/rd.md) | ready | medium | - | dev | none |
+| 047 | [Cleanup after 035, 040, 044, 020, 043](047-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 
 ## Releases
 
