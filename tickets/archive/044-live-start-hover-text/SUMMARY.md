@@ -34,8 +34,7 @@ The hover text of a disabled "Start Monte Carlo" names the real reason.
   studio#040, docs/TESTING.md "Full run"), a superset of `cargo test
   --workspace --release --locked`.
 
-Rejected approach: keep `blocked: bool` and a fixed engine text. The engine
-message of studio#007 says what is wrong and what to do.
+Rejected: `blocked: bool` with a fixed engine text (says less than studio#007).
 
 ## Tests
 
