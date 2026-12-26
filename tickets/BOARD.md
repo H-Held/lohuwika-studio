@@ -11,7 +11,7 @@ counts.
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 049 | [Stimulus editor: clearing a middle field moves the later values left](049-stimulus-form-empty-field-shift/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
-| 051 | [Stimulus editor: a dead check thread never shows STU202 and leaves the check copy](051-project-check-thread-death/rd.md) | ready | easy | - | dev | none |
+| 051 | [Stimulus editor: a dead check thread never shows STU202 and leaves the check copy](051-project-check-thread-death/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 052 | [Stimulus preview: time label always starts at 0](052-preview-time-label/rd.md) | ready | easy | - | dev | none |
 | 053 | [Stimulus editor: "Add stimulus" replaces an existing stimulus without asking](053-add-stimulus-replaces/rd.md) | ready | easy | - | dev | none |
 | 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | ready | easy | - | dev | none |
