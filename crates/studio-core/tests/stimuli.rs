@@ -442,6 +442,57 @@ fn list_values_quotes_and_limits() {
     assert!(sweep.values.is_empty());
 }
 
+// studio#056 C1 (R1) negative: values with a line break, a tab or another
+// control character and `\` or `"` read back the same from the line; the
+// line itself has no control character.
+#[test]
+fn list_values_with_control_characters_round_trip() {
+    let values = [
+        "a\nb\\c",
+        "a\nb\"c",
+        "a b\u{1}\\c",
+        "t\tx\r\u{7f}",
+        "\u{85}",
+    ];
+    let mut sweep = list_sweep(&values);
+    let line = sweep.values_text();
+    assert!(!line.contains(char::is_control), "{line:?}");
+    assert_eq!(
+        line,
+        r#""a\nb\\c" "a\nb\"c" "a b\u0001\\c" "t\tx\r\u007F" "\u0085""#
+    );
+    sweep.set_values_text(&line);
+    assert_eq!(sweep.values, values);
+}
+
+// studio#056 C2 (R1) positive: such values in a `[[sweep]]`: an edit of
+// another value keeps them byte for byte in the file.
+#[test]
+fn list_values_with_line_breaks_kept_in_the_file() {
+    let text = "[[sweep]]\nparam = \"len\"\nvalues = [\"a\\nb\\\\c\", \"a\\nb\\\"c\", \"a b\\u0001\\\\c\", 1]\n";
+    let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+    let mut sweep = doc.sweeps().remove(0);
+    assert_eq!(sweep.values, ["a\nb\\c", "a\nb\"c", "a b\u{1}\\c", "1"]);
+    let line = sweep.values_text().replace(" 1", " 2");
+    sweep.set_values_text(&line);
+    doc.set_sweep(0, &sweep);
+    let read = doc.sweeps().remove(0);
+    assert_eq!(read.values, ["a\nb\\c", "a\nb\"c", "a b\u{1}\\c", "2"]);
+    assert!(doc.text().ends_with(", 2]\n"), "{}", doc.text());
+}
+
+// studio#056 C3 (R2) positive: values without control characters: line as
+// in studio#050.
+#[test]
+fn list_values_without_control_characters_as_before() {
+    assert_eq!(list_sweep(&["1 k", "2 k"]).values_text(), "\"1 k\" \"2 k\"");
+    assert_eq!(list_sweep(&["1k", "2.2k"]).values_text(), "1k 2.2k");
+    assert_eq!(
+        list_sweep(&["a\"b", "", "c\\d"]).values_text(),
+        r#""a\"b" "" c\d"#
+    );
+}
+
 // R3: Monte Carlo setup with items, read back the same.
 #[test]
 fn tolerance_text_and_read_back() {
