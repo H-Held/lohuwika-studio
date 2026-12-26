@@ -268,6 +268,15 @@ fn sine_preview_range() {
     s.harness.get_by_label("-1 .. 1 | 0 .. 0.003 s");
 }
 
+// studio#052 C1 (R1): steps that start at 1 s: the label starts at 1 s too.
+#[test]
+fn steps_preview_label_starts_at_first_time() {
+    let text = example().replace("\"steps 0:1 1.5:0.5\"", "\"steps 1:5 2:6\"");
+    let s = setup(&text);
+    s.harness.get_by_label("5 .. 6 | 1 .. 2.5 s");
+    assert!(s.harness.query_by_label("5 .. 6 | 0 .. 2.5 s").is_none());
+}
+
 /// Sets the "values" field of the only list sweep to `text` and saves.
 fn edit_values(s: &mut Setup, text: &str) {
     let field = s.harness.get_by_role_and_label(Role::TextInput, "values");

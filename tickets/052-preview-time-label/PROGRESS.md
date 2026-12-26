@@ -1,6 +1,6 @@
 # 052 - Progress
 
-Updated: 2026-12-26 11:25 UTC
+Updated: 2026-12-26 11:30 UTC
 
 ## State
 
@@ -11,7 +11,7 @@ with a fixed `0`. Tests in both `tests/stimuli.rs`.
 
 ## Next step
 
-Docs, CHANGELOG, full run, CI, merge.
+Full run (`scripts/full-test.sh`) under the shared lock, CI, merge.
 
 ## Decisions and assumptions
 
@@ -24,6 +24,9 @@ Docs, CHANGELOG, full run, CI, merge.
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p lohuwika-studio --test stimuli`, panel fix reverted (local only) | `steps_preview_label_starts_at_first_time ... FAILED`; 10 passed, 1 failed |
+| same with the fix | `test result: ok. 11 passed; 0 failed` |
+| `cargo test --release --locked -p studio-core --test stimuli` | `test result: ok. 41 passed; 0 failed; 2 ignored` |
 
 ## Test changes
 

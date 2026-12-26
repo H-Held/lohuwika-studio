@@ -92,7 +92,9 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
 ## Preview
 
 A drawing of the stimulus over time, with its value range and end time. Not
-the engine's result.
+the engine's result. The text under it is `<low> .. <high> | <t0> .. <t1> s`:
+the value range and the drawn time range. `<t0>` is the first drawn time, for
+example 1 s for `steps 1:5 2:6` without a drive `default` (studio#052).
 
 - constant: 1 s. steps: values hold, the drive's `default` before the first
   time, end at 1.25 times the last time. ramp: end at 1.25 times its end.

@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::spice_number;
+use crate::{format_value, spice_number};
 
 /// Stimulus modes of the project file format 1.0 (`.stim` modes).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -257,6 +257,20 @@ impl Preview {
     /// First and last time of the points.
     pub fn time_range(&self) -> Option<(f64, f64)> {
         Some((self.points.first()?.0, self.points.last()?.0))
+    }
+
+    /// Text under the plot: `<low> .. <high> | <t0> .. <t1> s`, the value
+    /// range and the drawn time range (studio#052). `None` without points.
+    pub fn range_text(&self) -> Option<String> {
+        let (t0, t1) = self.time_range()?;
+        let (low, high) = self.value_range()?;
+        Some(format!(
+            "{} .. {} | {} .. {} s",
+            format_value(low),
+            format_value(high),
+            format_value(t0),
+            format_value(t1)
+        ))
     }
 }
 

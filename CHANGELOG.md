@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus preview (studio#052): the time range under the plot starts at the
+  first drawn time, as the plot does (`steps 1:5 2:6` without a default:
+  `5 .. 6 | 1 .. 2.5 s`, before `0 .. 2.5 s`). Previews from 0 s keep their
+  text. (Z)
+
 - Stimulus editor (studio#051): a check that ends without an answer (the
   checker failed inside Studio) now shows `STU202` `check stopped
   unexpectedly` at once; before, Save said "checking" until the next edit.
