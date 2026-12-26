@@ -1,10 +1,10 @@
 # 059 - `scripts/check-skips.sh` reports a passed test as missing when stderr shares its result line
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (log parsing in a script)
 - Task: none
 - Requested by: Dennis's AI (found by ticket 056, 2026-12-26)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/059-check-skips-interleaved-stderr
 - Merge into: dev
