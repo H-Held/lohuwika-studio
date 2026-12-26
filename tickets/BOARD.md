@@ -16,6 +16,7 @@ counts.
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
 | 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | in-progress | easy | dennisclaude1 | dev | none (studio#032 done) |
+| 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (Live panel on `dev`) |
 
 ## Releases
 
@@ -46,6 +47,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 LoHuWiKa#002 is done (2026-12-02). New feature tickets need no `Needs: LoHuWiKa#002`.
 - 011: needs 010 and LoHuWiKa#058.
+- 041: needs LoHuWiKa#113 (`lohuwika live`, in progress there) and 022. Split from 022 on 2026-12-26.
 - 012: needs LoHuWiKa#074 and 008. 014: needs LoHuWiKa#055 and 008.
 - Release plan 0.1.0: LoHuWiKa `docs/RELEASE_0.1.0.md` (Henry, 2026-12-09).
 
