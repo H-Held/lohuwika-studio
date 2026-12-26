@@ -9,8 +9,8 @@
 # Result: target/screenshots/buck.csv (lohuwika run of
 # crates/studio-app/examples/buck-12v-to-5v.cir). Renders twice into
 # target/screenshots/run1 and run2; byte difference = failure (R2). Then copies
-# to docs/img. Graphics: wgpu adapter of egui_kittest (CPU adapter first).
-# WGPU_BACKEND=gl with Mesa llvmpipe = software rendering, no GPU needed.
+# to docs/img. Graphics: SoftwareRenderer (crates/studio-app/src/screenshot.rs),
+# CPU only, no GPU needed.
 set -euo pipefail
 
 fail() { echo "screenshot: $*" >&2; exit 1; }
