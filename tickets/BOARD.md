@@ -11,7 +11,6 @@ counts.
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#335 (sidecar devices, stimulus, sweep, check) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#004, LoHuWiKa#112 done) |
-| 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | ready | easy | - | dev | none |
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 039 | [Missing tests for waveform panes, test runner and editor details](039-missing-panel-tests/rd.md) | ready | easy | - | dev | none |
@@ -30,7 +29,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
+- 035 done (2026-12-26): `dev` green on Windows again.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040: 032 done (2026-12-26).
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.

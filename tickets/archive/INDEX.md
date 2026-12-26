@@ -31,3 +31,4 @@
 | 032 | CI job with the real engine and check for silent skips | done | 2026-12-26 | dev | [032](032-ci-real-engine-and-skip-check/SUMMARY.md) |
 | 037 | Check times: at with more than one space or a tab is not found | done | 2026-12-26 | dev | [037](037-meas-at-spaces/SUMMARY.md) |
 | 005 | Live progress bar with pattern and cache status | done | 2026-12-26 | dev | [005](005-progress-display/SUMMARY.md) |
+| 035 | Windows CI red: report tests expect a path with `/` | done | 2026-12-26 | dev | [035](035-windows-report-path/SUMMARY.md) |
