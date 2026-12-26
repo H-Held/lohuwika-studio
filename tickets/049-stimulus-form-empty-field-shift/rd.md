@@ -42,3 +42,6 @@ cleanup studio#047.
 ## Decisions and assumptions
 
 - 2026-12-26: found by cleanup studio#047 ([report](../../docs/reviews/2026-12-26-047-cleanup.md)).
+- 2026-12-26 (studio#050): the sweep "values" field has the same cause: a
+  separator typed at the end is gone in the next frame. Cover it too if the
+  fix keeps form state ([050 summary](../archive/050-sweep-values-with-spaces/SUMMARY.md)).
