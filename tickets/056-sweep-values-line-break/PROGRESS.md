@@ -1,6 +1,6 @@
 # 056 - Progress
 
-Updated: 2026-12-26 12:00 UTC
+Updated: 2026-12-26 12:05 UTC
 
 ## State
 
@@ -11,7 +11,7 @@ is quoted too. New tests in `crates/studio-core/tests/stimuli.rs`.
 
 ## Next step
 
-Fails-before run, docs, CHANGELOG, full run, CI, merge.
+Full run (`scripts/full-test.sh`) under the shared lock, CI, merge.
 
 ## Decisions and assumptions
 
@@ -25,6 +25,8 @@ Fails-before run, docs, CHANGELOG, full run, CI, merge.
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p studio-core --test stimuli`, fix reverted (local only) | `list_values_with_control_characters_round_trip ... FAILED`, `list_values_with_line_breaks_kept_in_the_file ... FAILED`; 42 passed, 2 failed |
+| same with the fix | `test result: ok. 44 passed; 0 failed; 2 ignored` |
 
 ## Test changes
 
