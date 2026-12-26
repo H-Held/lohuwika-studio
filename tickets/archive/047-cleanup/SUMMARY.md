@@ -55,7 +55,7 @@ preview checks the empty name first, F14 to F16 `stimuli_panel.rs`
 | `cargo test --release --locked -p lohuwika-studio --lib --test stimuli --test report --test library` (before the 046 merge) | 5, 5, 8, 19 passed; 0 failed |
 | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
 | `cargo deny check` | `advisories ok, bans ok, licenses ok, sources ok` |
-| GitHub Actions `rust` on the branch | see the merge commit; Linux, macOS, Windows |
+| GitHub Actions `rust` on the branch (`a1a6087`, run 51931985817) | all 5 jobs green: Linux, macOS, Windows, real engine, dependencies |
 
 ## Test changes
 
