@@ -1,6 +1,6 @@
 # 040 - Wall-time redraw test fails in local full runs under load
 
-- Status: blocked
+- Status: ready
 - Difficulty: easy (docs and a script, no product code)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#034)
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/040-wall-time-full-run
 - Merge into: dev
-- Needs: studio#032 (owns `docs/TESTING.md` and the CI file now)
+- Needs: none (studio#032 done 2026-12-26)
 - Related: 029, 006, 021, 034
 - Decision: `decisions/closed/2026-12-15-029-wall-time-ci-step.md`
 - Version impact: none
