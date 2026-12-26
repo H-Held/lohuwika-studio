@@ -738,3 +738,129 @@ fn draft_stays_while_other_fields_change() {
     assert_eq!(values(&h, "to"), ["5", "6"]);
     assert_eq!(gap_notes(&h), 1);
 }
+
+// ----- studio#061: the "drive" field belongs to one device of one document -----
+
+mod drive_field_061 {
+    use super::*;
+
+    /// Types `text` into the "drive" field of device `n`.
+    fn type_drive(harness: &mut Harness<'_, PanelState>, n: usize, text: &str) {
+        let field = harness
+            .get_all_by_role_and_label(Role::TextInput, "drive")
+            .nth(n)
+            .unwrap();
+        field.focus();
+        field.set_text_value_accesskit(text);
+        panel_settle(harness);
+    }
+
+    fn remove_device(harness: &mut Harness<'_, PanelState>, n: usize) {
+        panel_click(harness, REMOVE_DEVICE, n);
+        panel_click(harness, CONFIRM_REMOVE, 0);
+    }
+
+    /// Project folder: device `a` of part `p_one` (drive `x`), device `b`
+    /// of part `p_two` (drive `y`), with both parts in `libraries/`.
+    fn two_parts() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("two.lohuwika.toml"),
+            "format_version = \"1.0\"\nnetlist = \"board.cir\"\n\n\
+             [[devices]]\nname = \"a\"\npart = \"p_one\"\n\n\
+             [[devices]]\nname = \"b\"\npart = \"p_two\"\n",
+        )
+        .unwrap();
+        let own = dir.path().join("libraries");
+        fs::create_dir_all(&own).unwrap();
+        fs::write(own.join("library.toml"), "").unwrap();
+        for (part, drive) in [("p_one", "x"), ("p_two", "y")] {
+            fs::write(
+                own.join(format!("{part}.toml")),
+                format!(
+                    "[part]\nid = \"{part}\"\n\n[[pins]]\nname = \"a\"\n\n\
+                     [[drives]]\nname = \"{drive}\"\ndefault = 0\n"
+                ),
+            )
+            .unwrap();
+        }
+        dir
+    }
+
+    // C1 (R1) negative: the typed name of a removed device is not shown at
+    // the next device. Before studio#061: `["foo"]`.
+    #[test]
+    fn typed_drive_dropped_with_its_device() {
+        let dir = two_ramps();
+        let mut h = panel_harness(dir.path());
+        type_drive(&mut h, 0, "foo");
+        assert_eq!(values(&h, "drive"), ["foo", ""]);
+        remove_device(&mut h, 0);
+        assert_eq!(values(&h, "name"), ["b"]);
+        assert_eq!(values(&h, "drive"), [""]);
+    }
+
+    // C2 (R1) negative: after a removal, every device is pre-filled with a
+    // drive of its own part, and "Add stimulus" adds that drive. Before
+    // studio#061: `b` showed `x`, the drive of `a`.
+    #[test]
+    fn prefilled_drive_of_own_part_after_removal() {
+        let dir = two_parts();
+        let mut h = panel_harness(dir.path());
+        assert_eq!(values(&h, "drive"), ["x", "y"]);
+        remove_device(&mut h, 0);
+        assert_eq!(values(&h, "name"), ["b"]);
+        assert_eq!(values(&h, "drive"), ["y"]);
+        panel_click(&mut h, ADD_STIMULUS, 0);
+        let text = h.state().panel.editor().doc().unwrap().text();
+        assert!(text.contains("stimulus = { y = \"constant 0\" }"), "{text}");
+        assert!(!text.contains("x = "), "{text}");
+    }
+
+    // C3 (R1) negative: "Reload" and another project drop typed names; the
+    // fields are pre-filled again for their own parts.
+    #[test]
+    fn typed_drive_dropped_on_reload_and_other_project() {
+        let dir = two_parts();
+        let mut h = panel_harness(dir.path());
+        type_drive(&mut h, 1, "foo");
+        assert_eq!(values(&h, "drive"), ["x", "foo"]);
+        panel_click(&mut h, RELOAD_STIMULI, 0);
+        assert_eq!(values(&h, "drive"), ["x", "y"]);
+        type_drive(&mut h, 0, "foo");
+        let other = two_ramps();
+        h.state_mut().dir = other.path().to_path_buf();
+        panel_settle(&mut h);
+        assert_eq!(h.state().panel.editor().project_dir(), Some(other.path()));
+        assert_eq!(values(&h, "drive"), ["", ""]);
+    }
+
+    // C4 (R2) positive: the typed name of a later device moves with it when
+    // an earlier device is removed.
+    #[test]
+    fn typed_drive_moves_with_its_device() {
+        let dir = two_ramps();
+        let mut h = panel_harness(dir.path());
+        type_drive(&mut h, 1, "bar");
+        remove_device(&mut h, 0);
+        assert_eq!(values(&h, "name"), ["b"]);
+        assert_eq!(values(&h, "drive"), ["bar"]);
+    }
+
+    // C5 (R2) positive: the typed name stays while other fields change.
+    #[test]
+    fn typed_drive_stays_while_other_fields_change() {
+        let dir = two_ramps();
+        let mut h = panel_harness(dir.path());
+        type_drive(&mut h, 0, "foo");
+        let field = h
+            .get_all_by_role_and_label(Role::TextInput, "to")
+            .nth(1)
+            .unwrap();
+        field.focus();
+        field.set_text_value_accesskit("6");
+        panel_settle(&mut h);
+        assert_eq!(values(&h, "to"), ["5", "6"]);
+        assert_eq!(values(&h, "drive"), ["foo", ""]);
+    }
+}
