@@ -1198,3 +1198,59 @@ fn tolerance_not_a_table_is_refused() {
     );
     assert_eq!(doc.text(), text);
 }
+
+// ----- studio#049: an empty field before a filled one -----
+
+/// `text` with field `n` cleared.
+fn cleared(text: &str, n: usize) -> StimulusForm {
+    let mut form = StimulusForm::parse(text).unwrap();
+    form.fields[n].clear();
+    form
+}
+
+// R1: a cleared middle field is a gap; its text is not written. Before
+// studio#049 the text `ramp 0 0 1` read back as "to" 0, "start" 1.
+#[test]
+fn cleared_middle_field_is_a_gap() {
+    for (text, n) in [
+        ("ramp 0 5 0 1", 1),
+        ("ramp 0 5 0 1", 0),
+        ("sine 0 1 1k 90", 2),
+        ("random 8 2 1 seed=7", 0),
+        ("random 8 2 1 seed=7", 1),
+    ] {
+        assert_eq!(cleared(text, n).gap(), Some(n), "{text} {n}");
+    }
+    // Two empty fields: the first one is named.
+    let mut form = cleared("ramp 0 5 0 1", 2);
+    form.fields[1].clear();
+    assert_eq!(form.gap(), Some(1));
+    // Spaces only count as empty.
+    let mut form = StimulusForm::parse("ramp 0 5 0 1").unwrap();
+    form.fields[1] = "  ".to_string();
+    assert_eq!(form.gap(), Some(1));
+}
+
+// R1 negative: empty fields only at the end, or in fields with a key word,
+// are no gap; their text reads back to the same fields.
+#[test]
+fn cleared_last_field_is_no_gap() {
+    for (text, n, expected) in [
+        ("ramp 0 5 0 1", 3, "ramp 0 5 0"),
+        ("sine 0 1 1k 90", 3, "sine 0 1 1k"),
+        ("random 8 2 1 seed=7", 2, "random 8 2 seed=7"),
+        ("random 8 2 1 seed=7", 3, "random 8 2 1 seed="),
+        ("pwl file=a.csv col=sun", 0, "pwl file= col=sun"),
+        ("constant 40", 0, "constant"),
+    ] {
+        let form = cleared(text, n);
+        assert_eq!(form.gap(), None, "{text} {n}");
+        assert_eq!(form.text(), expected);
+        assert_eq!(StimulusForm::parse(expected).unwrap(), form, "{expected}");
+    }
+    assert_eq!(StimulusForm::new(Mode::Ramp).gap(), None);
+    // R2: full forms have no gap.
+    for text in ["ramp 0 1 1m 2m", "random 8 2 1 seed=7", "steps 0:1 1.5:0.5"] {
+        assert_eq!(StimulusForm::parse(text).unwrap().gap(), None);
+    }
+}

@@ -157,8 +157,24 @@ impl StimulusForm {
         Some(form)
     }
 
-    /// `<mode> <arguments>` as written into the project file. Empty optional
-    /// fields are left out.
+    /// The first empty field that has a filled field after it, among the
+    /// fields written by position (`pwl` and `steps` have none). The text of
+    /// such a form would move the later values into the wrong fields, so the
+    /// editor does not write it (studio#049).
+    pub fn gap(&self) -> Option<usize> {
+        let positional = match self.mode {
+            Mode::Pwl | Mode::Steps => 0,
+            Mode::Random => 3,
+            _ => self.fields.len(),
+        };
+        let filled = |f: &String| !f.trim().is_empty();
+        let fields = self.fields.get(..positional.min(self.fields.len()))?;
+        let last = fields.iter().rposition(filled)?;
+        fields[..last].iter().position(|f| !filled(f))
+    }
+
+    /// `<mode> <arguments>` as written into the project file. Empty fields
+    /// are left out; check [`Self::gap`] first.
     pub fn text(&self) -> String {
         let field = |n: usize| self.fields.get(n).map_or("", |f| f.trim());
         let mut words = vec![self.mode.word().to_string()];
@@ -176,7 +192,12 @@ impl StimulusForm {
                 }
             }
             Mode::Random => {
-                words.extend((0..3).map(|n| field(n).to_string()));
+                words.extend(
+                    (0..3)
+                        .map(field)
+                        .filter(|f| !f.is_empty())
+                        .map(str::to_string),
+                );
                 words.push(format!("seed={}", field(3)));
             }
             _ => words.extend(
