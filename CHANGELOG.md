@@ -90,6 +90,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Check results, report 1.0: `find ... at  =  3m` with more than one space
+  or a tab around `=` now gives its time, like `at=3m` (studio#037). (Z)
 - Engine test `needs_engine_report_1_1` accepts every report 1.x from 1.1 on;
   LoHuWiKa `dev` writes 1.4 (studio#033, TC-033-1). (none)
 - Check results: click on a measurement moves cursor 1 to its `time` of
