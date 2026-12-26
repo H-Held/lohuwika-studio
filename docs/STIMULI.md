@@ -69,7 +69,9 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
 - Stimulus per drive: mode list (constant, steps, ramp, curve (table), sine,
   profile, random (seeded)) and one field per argument; "Add stimulus" with
   the drive name (first free drive of the part), "Remove stimulus". Text that
-  is no mode stays editable as one line.
+  is no mode stays editable as one line. A drive that has a stimulus: "Add
+  stimulus" is disabled with the note `Drive '<drive>' already has a
+  stimulus; edit or remove it above`.
 - Stimulus arguments are written by position. An empty field before a filled
   one (ramp "to" cleared, random "mean" cleared) is not written, so no value
   moves into another field. The note `Fill '<field>' to write the stimulus;

@@ -1,10 +1,10 @@
 # 053 - Stimulus editor: "Add stimulus" replaces an existing stimulus without asking
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (a stimulus the user wrote is lost: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/053-add-stimulus-replaces
 - Merge into: dev
@@ -38,3 +38,4 @@ studio#047.
 ## Decisions and assumptions
 
 - 2026-12-26: found by cleanup studio#047 ([report](../../docs/reviews/2026-12-26-047-cleanup.md)).
+- 2026-12-26: R1 by a disabled button with a note naming the drive.
