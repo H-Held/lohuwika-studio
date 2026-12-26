@@ -6,6 +6,7 @@
 mod checks;
 mod editor;
 mod library;
+mod report_panel;
 mod screenshot;
 mod tests_panel;
 mod waveform;
@@ -21,7 +22,9 @@ use studio_core::{
     IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, RunControl, RunEvent, Runner,
     Settings, Status, Workspace, about_lines, cases, results,
 };
-use studio_core::{CaseChecker, CliCaseChecker, CliTestEngine, TestEngine};
+use studio_core::{
+    CaseChecker, CliCaseChecker, CliReportEngine, CliTestEngine, ReportEngine, TestEngine,
+};
 
 pub use checks::{
     CHECKS_HEADING, ChecksPanel, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED, short_value,
@@ -33,6 +36,11 @@ pub use editor::{
     token_color, tokens,
 };
 
+pub use report_panel::{
+    AUTO_REGENERATE, EXPORT_PDF, OPEN_PDF, PdfOpener, READING_CHECKS, REFRESH_CHECKS,
+    REPORT_BUTTON, REPORT_HEADING, ReportPanel, SEARCH_CHECKS, SELECT_ALL, SELECT_NONE,
+    SystemOpener,
+};
 pub use screenshot::{SoftwareRenderer, image_bytes};
 pub use tests_panel::{
     OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
@@ -112,6 +120,7 @@ pub struct App {
     waveform: WaveformPanel,
     checks: ChecksPanel,
     tests: TestsPanel,
+    report: ReportPanel,
     compat: CompatCheck,
     engine: Status,
     emu: Status,
@@ -136,6 +145,9 @@ impl App {
         let checker = Arc::new(CliCaseChecker::new(settings.lohuwika_path.clone()));
         let library = LibraryPanel::with_lohuwika_path(settings.lohuwika_path.clone());
         let tests = TestsPanel::new(Box::new(CliTestEngine::new(settings.lohuwika_path.clone())));
+        let report = ReportPanel::new(Box::new(CliReportEngine::new(
+            settings.lohuwika_path.clone(),
+        )));
         let compat = CompatCheck::new(
             Compat::CURRENT,
             Arc::new(CliProber::new(settings.lohuwika_path.clone())),
@@ -156,6 +168,7 @@ impl App {
             waveform: WaveformPanel::default(),
             checks: ChecksPanel::default(),
             tests,
+            report,
             compat,
             engine: Status::not_found(Program::Engine),
             emu: Status::not_found(Program::Emu),
@@ -219,6 +232,25 @@ impl App {
     pub fn with_test_engine(mut self, engine: Box<dyn TestEngine>) -> Self {
         self.tests.set_engine(engine);
         self
+    }
+
+    /// Replaces the engine of the report panel (tests: a fake).
+    #[must_use]
+    pub fn with_report_engine(mut self, engine: Box<dyn ReportEngine>) -> Self {
+        self.report.set_engine(engine);
+        self
+    }
+
+    /// Replaces the PDF viewer of "Open" (tests: a fake).
+    #[must_use]
+    pub fn with_pdf_opener(mut self, opener: Box<dyn PdfOpener>) -> Self {
+        self.report.set_opener(opener);
+        self
+    }
+
+    /// Report panel (studio#021).
+    pub const fn report(&self) -> &ReportPanel {
+        &self.report
     }
 
     /// Project tests (studio#019).
@@ -315,6 +347,12 @@ impl App {
                     let project = self.project_dir();
                     self.tests.toggle(project.as_deref());
                 }
+                if ui
+                    .selectable_label(self.report.is_open(), REPORT_BUTTON)
+                    .clicked()
+                {
+                    self.report.toggle();
+                }
             });
         });
         self.compat_status_bar(ui);
@@ -352,6 +390,20 @@ impl App {
             self.checks
                 .after_run(&result, report.as_deref(), self.run.case());
         }
+        let finished = match self.run.state() {
+            RunEvent::Finished { result } => Some(result.clone()),
+            _ => None,
+        };
+        let project = self
+            .workspace
+            .project()
+            .map(|p| (p.dir().to_path_buf(), p.name().to_string()));
+        self.report.update(
+            ui.ctx(),
+            project.as_ref().map(|(d, n)| (d.as_path(), n.as_str())),
+            finished.as_deref(),
+        );
+        self.report.show(ui);
         self.checks.follow(self.waveform.file());
         self.checks.show(ui, &mut self.waveform);
         self.waveform.show(ui);
@@ -641,6 +693,8 @@ impl App {
                     self.library
                         .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.tests.set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.report
+                        .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.editor.set_checker(Arc::new(CliCaseChecker::new(
                         settings.lohuwika_path.clone(),
                     )));

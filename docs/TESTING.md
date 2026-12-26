@@ -60,6 +60,19 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test project_tests -- --ignored
 ```
 
+## Report with the real LoHuWiKa
+
+`crates/studio-core/tests/report.rs` has one `#[ignore]` test
+`needs_engine_report` (studio#021): list, export and `--watch` of the real
+`lohuwika report` (LoHuWiKa#096) in a Studio project; a rerun after a limit
+change must give a new `report: regenerated` line, off within 2 s. Fails
+without `LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test report -- --ignored
+```
+
 ## Version check with the real programs
 
 `crates/studio-core/tests/probe.rs` has one `#[ignore]` test
