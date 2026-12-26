@@ -1,10 +1,10 @@
 # 056 - Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (round trip of one line of the form: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#055)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/056-sweep-values-line-break
 - Merge into: dev
