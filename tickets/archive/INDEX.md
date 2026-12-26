@@ -37,3 +37,5 @@
 | 036 | Windows: line of an included file is marked in the case | done | 2026-12-26 | dev | [036](036-windows-include-line/SUMMARY.md) |
 | 042 | Cleanup after 005, 022, 032, 037, 038 | done | 2026-12-26 | dev | [042](042-cleanup/SUMMARY.md) |
 | 035 | Windows CI red: report tests expect a path with `/` | done | 2026-12-26 | dev | [035](035-windows-report-path/SUMMARY.md) |
+| 040 | Wall-time redraw test fails in local full runs under load | done | 2026-12-26 | dev | [040](040-wall-time-full-run/SUMMARY.md) |
+| 044 | Live panel: disabled start says "Select a case first" also while running | done | 2026-12-26 | dev | [044](044-live-start-hover-text/SUMMARY.md) |
