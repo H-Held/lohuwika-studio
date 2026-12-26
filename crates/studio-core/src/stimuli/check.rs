@@ -237,24 +237,20 @@ impl ProjectCheck {
     /// `file` with `libraries`.
     pub fn poll(&mut self, now: Instant, file: &Path, text: &str, libraries: &[PathBuf]) {
         if let Some((receiver, checked)) = &mut self.running {
-            match receiver.try_recv() {
-                Ok(result) => {
-                    self.result = Some(result);
-                    self.running = None;
-                }
+            let result = match receiver.try_recv() {
+                Ok(result) => result,
                 Err(TryRecvError::Empty) => return,
                 // The thread ended without a result (the checker panicked):
                 // STU202 for the text it checked, so it is shown (studio#051).
-                Err(TryRecvError::Disconnected) => {
-                    self.result = Some(CheckedText {
-                        text: std::mem::take(checked),
-                        outcome: Err(Error::ProjectCheckFailed {
-                            reason: "check stopped unexpectedly".to_string(),
-                        }),
-                    });
-                    self.running = None;
-                }
-            }
+                Err(TryRecvError::Disconnected) => CheckedText {
+                    text: std::mem::take(checked),
+                    outcome: Err(Error::ProjectCheckFailed {
+                        reason: "check stopped unexpectedly".to_string(),
+                    }),
+                },
+            };
+            self.result = Some(result);
+            self.running = None;
         }
         if self.due.is_some_and(|due| due <= now) {
             self.due = None;

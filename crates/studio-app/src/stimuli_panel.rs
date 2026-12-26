@@ -229,7 +229,6 @@ impl StimuliPanel {
             });
     }
 
-    /// Red lines of the problems at `key` (or inside it, `inside`).
     /// [`StimulusEditor::try_edit`]; a refused change goes to `save_error`.
     /// `true` if applied.
     fn try_edit(
@@ -246,6 +245,7 @@ impl StimuliPanel {
         }
     }
 
+    /// Red lines of the problems at `key` (or inside it, `inside`).
     fn errors_at(&self, ui: &mut egui::Ui, key: &str, inside: bool) {
         for problem in self.editor.problems_at(key) {
             if (inside || problem.key == key) && problem.blocks_save() {
@@ -399,12 +399,13 @@ impl StimuliPanel {
                             ui.end_row();
                         }
                     });
-                    if let Some(gap) = form.gap() {
+                    let gap = form.gap();
+                    if let Some(gap) = gap {
                         let label = form.mode.fields().get(gap).copied().unwrap_or_default();
                         ui.label(gap_text(label, text));
                     }
                     if changed {
-                        if form.gap().is_some() {
+                        if gap.is_some() {
                             self.drafts.insert(draft_key, (text.to_string(), form));
                         } else {
                             self.drafts.remove(&draft_key);
