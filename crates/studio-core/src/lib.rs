@@ -14,6 +14,7 @@ mod import;
 mod kicad_sexpr;
 mod library;
 mod probe;
+mod progress;
 mod project;
 mod project_tests;
 mod recent;
@@ -54,6 +55,10 @@ pub use library::{
 pub use probe::{
     CliProber, EMU_ENV, EMU_PROGRAM, EmuInfo, Ended, EngineInfo, PROBE_TIMEOUT, Probe, Prober,
     Unknown, VERSION_ARGS, find_emu, parse_emu, parse_engine, probe_emu, probe_engine,
+};
+pub use progress::{
+    EventKind, LINE_LIMIT, PROGRESS_ARGS, PROGRESS_OPTION, Patterns, Progress, ProgressEvent,
+    RawLine, StderrLine, WAITING, classify_line, parse_line, read_lines,
 };
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
 pub use project_tests::{
