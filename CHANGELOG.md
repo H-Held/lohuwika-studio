@@ -130,6 +130,10 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `fake_runs_ok` and `new_engine_no_error` do not expect `Running` from the
   first `poll` of a short fake run; `Running` of a live process has its own
   test (studio#043, TC-043-1 to TC-043-3). (none)
+- Live panel GUI test expects the case path with the separators of the OS,
+  and its fake engine survives a failed check: a failure no longer aborts
+  the test binary. Windows CI crashed with `0xc0000409` (studio#045,
+  TC-045-1). (none)
 - Windows: a message about an included file with a drive letter
   (`C:\p\lib\models.inc:4: error: ... (line 4)`) no longer marks line 4 of
   the case in the netlist editor (studio#036). A location of the case itself
