@@ -26,6 +26,11 @@ Code: `crates/studio-core/src/stimuli/`, panel
   (unsaved edits are lost). Other save errors: `STU204`.
 - `devices` or `sweep` in another form than `[[...]]` tables: shown as no
   entries, adding is refused with `STU206`. LoHuWiKa reports the form (E1501).
+- `[tolerance]` items in another form than `items = [ {...}, ... ]`, an
+  array of inline tables (for example `[[tolerance.items]]`, `items = {...}`
+  or an entry that is no inline table): every tolerance change is refused with
+  `STU206` at `tolerance.items`, and nothing is written, also not `n`, `seed`
+  or `wc`. `tolerance` itself no table: `STU206` at `tolerance`.
 
 ## Check
 

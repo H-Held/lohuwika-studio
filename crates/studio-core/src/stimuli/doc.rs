@@ -413,7 +413,12 @@ impl ProjectDoc {
     /// Writes `n`, `seed`, `wc` and the items of `tolerance`. Empty text
     /// removes a key; `wc` is written only when true. Items are changed in
     /// place, so their unknown keys stay.
+    ///
+    /// `[tolerance]` or its `items` in a form the editor does not write
+    /// (`[[tolerance.items]]`, an inline table, an entry that is no inline
+    /// table): `STU206`, and nothing is written (studio#048).
     pub fn set_tolerance(&mut self, tolerance: &Tolerance) -> Result<(), Error> {
+        self.check_tolerance_form()?;
         if self.doc.get("tolerance").is_none() {
             self.doc.insert("tolerance", Item::Table(Table::new()));
         }
@@ -463,6 +468,29 @@ impl ProjectDoc {
         items.set_trailing("\n");
         items.set_trailing_comma(true);
         Ok(())
+    }
+
+    /// `Ok` when `[tolerance]` is missing, or a table whose `items` is
+    /// missing or an array of inline tables.
+    fn check_tolerance_form(&self) -> Result<(), Error> {
+        let refused = |key: &str| {
+            Err(Error::ProjectFileForm {
+                key: key.to_string(),
+            })
+        };
+        let Some(item) = self.doc.get("tolerance") else {
+            return Ok(());
+        };
+        let Some(table) = item.as_table_like() else {
+            return refused("tolerance");
+        };
+        match table.get("items") {
+            None => Ok(()),
+            Some(items) => match items.as_array() {
+                Some(list) if list.iter().all(|v| v.as_inline_table().is_some()) => Ok(()),
+                _ => refused("tolerance.items"),
+            },
+        }
     }
 
     pub fn remove_tolerance(&mut self) {
