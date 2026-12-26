@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor: a half-filled stimulus form (studio#049) no longer shows
+  up at another device with the same drive and text. It is dropped on
+  "Reload", when another project opens and with its device; it moves with its
+  device when an earlier device is removed (studio#057). (Z)
+
 - Stimulus editor, list sweep (studio#056): a value with a line break, a tab
   or another control character is shown with TOML escapes (`"a\nb"`), so an
   edit of the "values" line keeps it as it was. Before, such a value with a

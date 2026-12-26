@@ -81,6 +81,7 @@ pub struct StimuliPanel {
     /// Forms with an empty field before a filled one, per device index and
     /// drive, with the file text they were made from. Not written until the
     /// gap is filled, so no value moves into another field (studio#049).
+    /// Dropped on load, "Reload" and with their device (studio#057).
     drafts: HashMap<(usize, String), (String, StimulusForm)>,
 }
 
@@ -131,6 +132,7 @@ impl StimuliPanel {
             .unwrap_or_default();
         self.editor.load(project_dir, libraries);
         self.save_error = None;
+        self.drafts.clear();
     }
 
     /// Follows the open project and takes finished checks. Once per frame.
@@ -172,6 +174,7 @@ impl StimuliPanel {
             if ui.button(RELOAD_STIMULI).clicked() {
                 self.editor.reload();
                 self.save_error = None;
+                self.drafts.clear();
             }
             if let Some(blocker) = blocker {
                 ui.weak(format!("save: {blocker}"));
@@ -361,6 +364,7 @@ impl StimuliPanel {
                 if ui.button(REMOVE_STIMULUS).clicked() {
                     self.editor
                         .edit(now, |doc| doc.remove_stimulus(index, drive));
+                    self.drafts.remove(&(index, drive.to_string()));
                 }
             });
             let draft_key = (index, drive.to_string());
@@ -672,6 +676,19 @@ impl StimuliPanel {
         }
     }
 
+    /// Drafts follow their device: the draft of device `index` goes, later
+    /// devices move one index down (studio#057).
+    fn device_removed(&mut self, index: usize) {
+        self.drafts = std::mem::take(&mut self.drafts)
+            .into_iter()
+            .filter(|((device, _), _)| *device != index)
+            .map(|((device, drive), draft)| {
+                let device = if device > index { device - 1 } else { device };
+                ((device, drive), draft)
+            })
+            .collect();
+    }
+
     /// Modal question before a device goes (C8).
     fn confirm_dialog(&mut self, ui: &mut egui::Ui) {
         let Some(index) = self.editor.pending_remove() else {
@@ -700,7 +717,10 @@ impl StimuliPanel {
             answer = Some(false);
         }
         match answer {
-            Some(true) => self.editor.confirm_remove(Instant::now()),
+            Some(true) => {
+                self.editor.confirm_remove(Instant::now());
+                self.device_removed(index);
+            }
             Some(false) => self.editor.cancel_remove(),
             None => {}
         }
