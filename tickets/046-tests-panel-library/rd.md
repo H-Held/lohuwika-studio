@@ -1,10 +1,10 @@
 # 046 - Tests panel: pass the part library to `lohuwika test` for projects with devices
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (runner option and a test)
 - Task: none
 - Requested by: Dennis's AI (found by ticket 020, 2026-12-26)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/046-tests-panel-library
 - Merge into: dev
