@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor (studio#051): a check that ends without an answer (the
+  checker failed inside Studio) now shows `STU202` `check stopped
+  unexpectedly` at once; before, Save said "checking" until the next edit.
+  The `.studio-check-*` copy is removed in this case too. (Z)
+
 - Stimulus editor, list sweep (studio#050): a value with a space, a quote or
   no text is shown in quotes (`"1 k"`), so an edit of the line keeps it one
   value. Before, `values = ["1 k", "2 k"]` became `[1, "k", 2, "k"]` on the

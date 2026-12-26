@@ -39,7 +39,8 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
 
 - `<copy>` is `.studio-check-<process>-<n>.lohuwika.toml` next to the project
   file, so the netlist, the KiCad netlist and stimulus files resolve as for
-  the file itself. It is removed after the check. Studio itself skips these
+  the file itself. It is removed after the check, also when the check ends
+  without an answer (studio#051). Studio itself skips these
   files when it looks for the project file; `lohuwika` commands on the
   project folder see a second project file while a check runs.
 - Libraries: the LoHuWiKa `library/` next to the programs, and the project
@@ -51,7 +52,9 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
   problems elsewhere (`[[tests]]`, the netlist) are listed under "Other
   problems in the project file" and do not block saving.
 - `lohuwika` not found: `STU030`. An engine without `check-project`, or
-  another failure: `STU202` with the error line. A `project_check_version`
+  another failure: `STU202` with the error line. A check that ends without
+  an answer (an internal failure): `STU202` `check stopped unexpectedly` at
+  once, for the text it checked (studio#051). A `project_check_version`
   other than 1.x: `STU203`. Saving waits until a check works.
 
 ## Panel

@@ -1,6 +1,6 @@
 # 051 - Progress
 
-Updated: 2026-12-26 10:50 UTC
+Updated: 2026-12-26 10:55 UTC
 
 ## State
 
@@ -11,7 +11,7 @@ New tests in `crates/studio-core/tests/stimuli.rs`.
 
 ## Next step
 
-Fails-before run, docs, CHANGELOG, full run, CI, merge.
+Full run (`scripts/full-test.sh`) under the shared lock, CI, merge.
 
 ## Decisions and assumptions
 
@@ -25,6 +25,8 @@ Fails-before run, docs, CHANGELOG, full run, CI, merge.
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p studio-core --test stimuli`, fix reverted (local only) | `panicking_checker_is_stu202_and_leaves_no_copy ... FAILED`, `check_after_a_panic_works_again ... FAILED`; 35 passed, 2 failed |
+| same with the fix | `test result: ok. 37 passed; 0 failed; 2 ignored` |
 
 ## Test changes
 
