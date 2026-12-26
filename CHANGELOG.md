@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- GUI test `progress_rate` no longer fails on a busy Windows runner: it
+  measures the CPU time of the GUI thread per frame (50 ms unchanged); the
+  wall-time check is kept as `speed_slow::progress_rate_wall_time`, run
+  alone (studio#058, TC-058-1). (none)
+
 - Stimulus editor, list sweep (studio#056): a value with a line break, a tab
   or another control character is shown with TOML escapes (`"a\nb"`), so an
   edit of the "values" line keeps it as it was. Before, such a value with a

@@ -59,6 +59,8 @@ None.
 
 Entries stay after archiving.
 
+- 058: TC-058-1, `progress_rate` measures CPU time of the GUI thread (50 ms
+  unchanged); wall time kept as `speed_slow::progress_rate_wall_time`. Row in `docs/TEST_CHANGES.md`.
 - 007: TC-007-1, `crates/studio-core/tests/about.rs` takes probe states; exact
   `LoHuWiKa engine: not connected` kept for `NotFound`. Row in `docs/TEST_CHANGES.md`.
 - 023: TC-023-1 to TC-023-3, read-only save/write tests skip as root (probe

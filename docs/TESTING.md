@@ -60,6 +60,18 @@ studio#029, 008 C4: 20 signals x 1e6 points, frame and tessellation under
 cargo test --release --locked -p lohuwika-studio --test gui -- speed_slow::waveform_redraw_wall_time --test-threads=1
 ```
 
+## Progress frame time
+
+studio#058, 005 C11: 100 progress lines in 1 s, each frame under 50 ms. Two
+tests in `crates/studio-app/tests/gui/progress.rs`:
+
+- `progress::progress_rate`: CPU time of the GUI thread (crate `cpu-time`),
+  as the waveform test above. Stable on a busy machine.
+- `progress::speed_slow::progress_rate_wall_time`: wall time; it also sees a
+  frame that blocks without using CPU. [Full run](#full-run) step 2 runs it
+  alone. The CI step "Test (wall time, alone)" names only the waveform test
+  so far (`.github/` is protected): CI does not run it yet.
+
 ## Tests with the real LoHuWiKa
 
 `crates/studio-core/tests/library.rs` has one `#[ignore]` test against the
