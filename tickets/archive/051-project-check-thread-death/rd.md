@@ -1,10 +1,10 @@
 # 051 - Stimulus editor: a dead check thread never shows STU202 and leaves the check copy
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (error is never shown; a temporary file stays in the project: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/051-project-check-thread-death
 - Merge into: dev
