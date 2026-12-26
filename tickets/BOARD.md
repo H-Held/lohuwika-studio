@@ -12,7 +12,7 @@ counts.
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | ready | hard | - | dev | none (LoHuWiKa#012 done) |
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#112 done) |
-| 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | ready | easy | - | dev | none |
+| 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | ready | easy | - | dev | none |
 | 037 | [Check times: at with more than one space or a tab is not found](037-meas-at-spaces/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 038 | [Check results: click on a time outside the zoomed view shows no cursor](038-checks-cursor-out-of-view/rd.md) | ready | easy | - | dev | none |
