@@ -42,7 +42,11 @@ Windows CI: run 51888401934 on 662b7da, job `Test (windows-2025)` green,
 | lint | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check` | ok; `advisories ok, bans ok, licenses ok, sources ok` |
 
 Full runs: 880a65b (dev 4d00beb merged): 36 binaries, 455 passed, 0 failed,
-8 ignored; wall time alone `ok. 1 passed`. FINAL_RUN
+8 ignored; wall time alone `ok. 1 passed`. dev then moved three times (005,
+038, 039, 036, cleanup 042). Final run on efb8ab6 (dev 2ef3317 merged,
+`--no-fail-fast`): 39 binaries, 518 passed, 0 failed, 10 ignored, exit 0;
+wall time alone `ok. 1 passed; 0 failed`. CI on the merged branch
+(run 51896652306, 3e7b5e4): all jobs green.
 
 ## Test changes
 
