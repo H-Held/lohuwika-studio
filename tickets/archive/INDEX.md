@@ -46,3 +46,4 @@
 | 047 | Cleanup after 035, 040, 044, 020, 043 | done | 2026-12-26 | dev | [047](047-cleanup/SUMMARY.md) |
 | 048 | Stimulus editor: a tolerance edit deletes `[[tolerance.items]]` written as array of tables | done | 2026-12-26 | dev | [048](048-tolerance-items-data-loss/SUMMARY.md) |
 | 050 | Stimulus editor: list sweep splits string values with spaces | done | 2026-12-26 | dev | [050](050-sweep-values-with-spaces/SUMMARY.md) |
+| 049 | Stimulus editor: clearing a middle field moves the later values left | done | 2026-12-26 | dev | [049](049-stimulus-form-empty-field-shift/SUMMARY.md) |

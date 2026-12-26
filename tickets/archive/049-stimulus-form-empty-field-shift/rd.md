@@ -1,10 +1,10 @@
 # 049 - Stimulus editor: clearing a middle field moves the later values left
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (values the user typed go into the wrong field: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/049-stimulus-form-empty-field-shift
 - Merge into: dev
@@ -42,3 +42,6 @@ cleanup studio#047.
 ## Decisions and assumptions
 
 - 2026-12-26: found by cleanup studio#047 ([report](../../docs/reviews/2026-12-26-047-cleanup.md)).
+- 2026-12-26: R1 by a draft form in the panel (the form keeps the empty field
+  until it is filled). Same root cause: panel text fields keep typed text
+  while they have focus (sweep "values" separator, found by 050).
