@@ -1,15 +1,15 @@
 # 043 - Progress
 
-Updated: 2026-12-26 07:05 UTC
+Updated: 2026-12-26 09:00 UTC
 
 ## State
 
 Base commit: `2ef3317` (`dev` at lock time). Fix, reproduction, mutation and
-load checks done. Full run next.
+load checks done. Full run green on `80e6a4c` (dev merged in).
 
 ## Next step
 
-Full run under the shared lock, then merge.
+SUMMARY, archive, merge into `dev`.
 
 ## Decisions and assumptions
 
@@ -32,6 +32,9 @@ Full run under the shared lock, then merge.
 | Mutation: `RunControl::run` does not set `Running` | `new_engine_no_error` FAILED |
 | C1, C3: `run` and `progress` test binaries 20 times each, `--test-threads=16`, load average 7.7 to 10 (other sessions' builds) | 20 of 20 pass |
 | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
+| Full run 1: `scripts/full-test.sh -j 2` (`d104f3e`, load average 18) | FAILED: step 1 519 passed, 0 failed, 10 ignored; step 2 `waveform_redraw_wall_time` median 16.038 ms (limit 16 ms; load, studio#040) |
+| Full run 2: `scripts/full-test.sh -j 2` (`80e6a4c`, load average 1 to 5.6) | `full run: ok`; step 1 41 binaries, 556 passed, 0 failed, 12 ignored; step 2 1 passed (`waveform_redraw_wall_time ... ok`) |
+| `cargo deny check` | `advisories ok, bans ok, licenses ok, sources ok` |
 
 ## Test changes
 
