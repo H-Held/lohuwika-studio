@@ -90,6 +90,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Report tests expect the PDF path with the separators of the OS; Windows CI
+  was red (studio#035, TC-035-1). (none)
 - Engine test `needs_engine_report_1_1` accepts every report 1.x from 1.1 on;
   LoHuWiKa `dev` writes 1.4 (studio#033, TC-033-1). (none)
 - Check results: click on a measurement moves cursor 1 to its `time` of
