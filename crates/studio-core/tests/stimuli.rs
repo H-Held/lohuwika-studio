@@ -1338,3 +1338,366 @@ fn cleared_last_field_is_no_gap() {
         assert_eq!(StimulusForm::parse(text).unwrap().gap(), None);
     }
 }
+
+// ----- studio#054: paths of studio#020 without a test (cleanup 047 F26) -----
+
+mod missing_054 {
+    use super::*;
+    use studio_core::{PartDrive, backup_path, part_drives, project_libraries_with};
+
+    // R1 negative: `sweep` in another form than [[sweep]] gives no entries;
+    // adding one is refused with STU206, and set and remove change nothing.
+    #[test]
+    fn sweep_in_other_form_is_not_changed() {
+        for text in [
+            "format_version = \"1.0\"\nsweep = { param = \"x\" }\n",
+            "format_version = \"1.0\"\nsweep = [ { param = \"x\", values = [1, 2] } ]\n",
+        ] {
+            let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+            assert!(doc.sweeps().is_empty(), "{text}");
+            let error = doc.add_sweep(&sweep_r1()).unwrap_err();
+            assert_eq!(error.code(), "STU206");
+            assert_eq!(
+                error.to_string(),
+                "'sweep' has a form the editor does not change; edit it in the file"
+            );
+            doc.set_sweep(0, &sweep_r1());
+            doc.remove_sweep(0);
+            assert_eq!(doc.text(), text);
+            assert!(!doc.is_modified());
+        }
+    }
+
+    // R1 positive: without `sweep`, or with [[sweep]] tables, a sweep is added.
+    #[test]
+    fn sweep_as_tables_is_added() {
+        let text = "format_version = \"1.0\"\n";
+        let mut doc = ProjectDoc::parse(Path::new("p.lohuwika.toml"), text).unwrap();
+        doc.add_sweep(&sweep_r1()).unwrap();
+        doc.add_sweep(&sweep_r1()).unwrap();
+        assert_eq!(doc.sweeps(), [sweep_r1(), sweep_r1()]);
+        assert_eq!(doc.text().matches("[[sweep]]").count(), 2);
+    }
+
+    // R2 negative: a project file that is not UTF-8 is STU201; the editor is
+    // read-only and the file stays.
+    #[test]
+    fn unreadable_project_file_is_stu201() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("p.lohuwika.toml");
+        let bytes = b"format_version = \"1.0\"\nname = \"\xff\xfe\"\n";
+        fs::write(&file, bytes).unwrap();
+        let error = ProjectDoc::open(&file).unwrap_err();
+        assert_eq!(error.code(), "STU201");
+        assert_eq!(
+            error.to_string(),
+            format!(
+                "cannot read '{}': stream did not contain valid UTF-8",
+                file.display()
+            )
+        );
+        let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+        editor.load(Some(dir.path()), Vec::new());
+        assert!(editor.doc().is_none());
+        assert_eq!(editor.error(), Some(&error));
+        assert_eq!(editor.save_blocker().as_deref(), Some("read-only"));
+        assert_eq!(fs::read(&file).unwrap(), bytes);
+    }
+
+    // R2 positive: the same file as UTF-8 is read.
+    #[test]
+    fn utf8_project_file_is_read() {
+        let (dir, file) = project_with("format_version = \"1.0\"\nname = \"\u{e4}\"\n");
+        let doc = ProjectDoc::open(&file).unwrap();
+        assert_eq!(doc.text(), "format_version = \"1.0\"\nname = \"\u{e4}\"\n");
+        let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+        editor.load(Some(dir.path()), Vec::new());
+        assert!(editor.doc().is_some());
+        assert_eq!(editor.error(), None);
+    }
+
+    /// True when `file` can still be opened for writing, as for root despite
+    /// the read-only flag. Opens in append mode and writes nothing.
+    fn file_is_writable(file: &Path) -> bool {
+        fs::OpenOptions::new().append(true).open(file).is_ok()
+    }
+
+    fn set_readonly(file: &Path, on: bool) {
+        let mut permissions = fs::metadata(file).unwrap().permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(on);
+        fs::set_permissions(file, permissions).unwrap();
+    }
+
+    // R2 negative: an IO error at save (read-only file) is STU204. The editor
+    // keeps it as its error; the file, the edit and the absent backup stay.
+    // R2 positive: writable again, the same edit is saved.
+    #[test]
+    fn save_io_error_is_stu204_and_keeps_edit() {
+        let (dir, file) = fan_board();
+        let before = fs::read_to_string(&file).unwrap();
+        let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+        editor.load(Some(dir.path()), Vec::new());
+        editor.edit(Instant::now(), |doc| doc.set_param(2, "length", "3 m"));
+        editor.wait_for_check(WAIT);
+        assert!(editor.can_save(), "{:?}", editor.save_blocker());
+        set_readonly(&file, true);
+        // As root (Docker, many CI runners) a read-only file stays writable;
+        // the save error cannot occur there (as studio#023, TC-023-1).
+        if file_is_writable(&file) {
+            println!("skipped: file writable (root?)");
+            set_readonly(&file, false);
+            return;
+        }
+        let result = editor.save();
+        set_readonly(&file, false);
+        let error = result.unwrap_err();
+        assert_eq!(error.code(), "STU204");
+        let text = error.to_string();
+        let prefix = format!("cannot save '{}': ", file.display());
+        assert!(text.starts_with(&prefix), "{text}");
+        assert!(text.len() > prefix.len(), "{text}");
+        assert_eq!(editor.error(), Some(&error));
+        assert_eq!(fs::read_to_string(&file).unwrap(), before);
+        assert!(!backup_path(&file).exists());
+        let doc = editor.doc().unwrap();
+        assert!(doc.is_modified());
+        assert!(doc.text().contains("length = \"3 m\""));
+
+        editor.save().unwrap();
+        assert_eq!(editor.error(), None);
+        assert!(
+            fs::read_to_string(&file)
+                .unwrap()
+                .contains("length = \"3 m\"")
+        );
+        assert_eq!(fs::read_to_string(backup_path(&file)).unwrap(), before);
+    }
+
+    // R2 negative: `CliProjectChecker` with a program that does not exist is
+    // STU030 with the program; saving waits. R2 positive: with the program
+    // (fake-engine) the same project is checked without problems.
+    #[test]
+    fn cli_checker_missing_program_is_stu030() {
+        let (dir, _file) = project_with("format_version = \"1.0\"\n");
+        let program = dir.path().join("no-such-lohuwika");
+        let checker = CliProjectChecker::new(Some(program.clone()));
+        let mut editor = StimulusEditor::new(Arc::new(checker));
+        editor.load(Some(dir.path()), Vec::new());
+        editor.wait_for_check(WAIT);
+        let error = match editor.current_check() {
+            Some(Err(error)) => error.clone(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(error.code(), "STU030");
+        assert_eq!(
+            error.to_string(),
+            format!(
+                "cannot find the LoHuWiKa engine program '{}'. Set its path in Settings or the environment variable LOHUWIKA_BIN",
+                program.display()
+            )
+        );
+        editor.edit(Instant::now(), |doc| {
+            doc.add_device("x", "p", &[]).unwrap();
+        });
+        editor.wait_for_check(WAIT);
+        assert!(
+            editor.save_blocker().unwrap().starts_with("STU030: "),
+            "{:?}",
+            editor.save_blocker()
+        );
+        assert_eq!(check_copies(dir.path()), Vec::<String>::new());
+
+        let checker = CliProjectChecker::new(Some(PathBuf::from(FAKE)));
+        let mut editor = StimulusEditor::new(Arc::new(checker));
+        editor.load(Some(dir.path()), Vec::new());
+        editor.wait_for_check(WAIT);
+        assert_eq!(editor.current_check(), Some(&Ok(Vec::new())));
+    }
+
+    // R3: after STU205, "Reload" reads the file on disk: its text, no
+    // changes, no error; then an edit is saved. Negative: before the reload
+    // the save stays refused and the other version stays.
+    #[test]
+    fn reload_after_stu205_reads_the_file() {
+        let (dir, file) = fan_board();
+        let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+        editor.load(Some(dir.path()), Vec::new());
+        editor.edit(Instant::now(), |doc| doc.set_param(2, "length", "3 m"));
+        editor.wait_for_check(WAIT);
+        let other = "format_version = \"1.0\"\n\n[[devices]]\nname = \"a\"\npart = \"p\"\n";
+        fs::write(&file, other).unwrap();
+        for _ in 0..2 {
+            let error = editor.save().unwrap_err();
+            assert_eq!(error.code(), "STU205");
+            assert_eq!(editor.error(), Some(&error));
+            assert_eq!(fs::read_to_string(&file).unwrap(), other);
+        }
+
+        editor.reload();
+        assert_eq!(editor.error(), None);
+        assert_eq!(editor.project_dir(), Some(dir.path()));
+        let doc = editor.doc().unwrap();
+        assert_eq!(doc.text(), other);
+        assert!(!doc.is_modified());
+        assert_eq!(doc.devices().len(), 1);
+        editor.wait_for_check(WAIT);
+        assert_eq!(editor.save_blocker().as_deref(), Some("no changes"));
+        editor.edit(Instant::now(), |doc| doc.set_param(0, "r", "1k"));
+        editor.wait_for_check(WAIT);
+        editor.save().unwrap();
+        assert_eq!(
+            fs::read_to_string(&file).unwrap(),
+            format!("{other}params = {{ r = \"1k\" }}\n")
+        );
+    }
+
+    /// Folder with an empty `library.toml` and a part `test_dimmer` with
+    /// three drives: `dim` (float default), `level` (integer default) and
+    /// `mode` (text default).
+    fn write_library(dir: &Path) {
+        fs::create_dir_all(dir).unwrap();
+        fs::write(dir.join("library.toml"), "").unwrap();
+        fs::write(
+            dir.join("dimmer.toml"),
+            "[part]\nid = \"test_dimmer\"\n\n[[pins]]\nname = \"a\"\n\n\
+             [[drives]]\nname = \"dim\"\nunit = \"1\"\ndefault = 0.25\n\n\
+             [[drives]]\nname = \"level\"\nunit = \"V\"\ndefault = 3\n\n\
+             [[drives]]\nname = \"mode\"\ndefault = \"auto\"\n",
+        )
+        .unwrap();
+    }
+
+    // R3 positive: `libraries/` with a `library.toml` is a library, after the
+    // installed one next to the program.
+    #[test]
+    fn project_libraries_finds_own_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let own = dir.path().join("libraries");
+        write_library(&own);
+        assert_eq!(
+            project_libraries_with(dir.path(), None, None, None),
+            std::slice::from_ref(&own)
+        );
+        let install = tempfile::tempdir().unwrap();
+        let installed = install.path().join("library");
+        fs::create_dir(&installed).unwrap();
+        fs::write(installed.join("library.toml"), "").unwrap();
+        let program = install.path().join("lohuwika");
+        assert_eq!(
+            project_libraries_with(dir.path(), Some(&program), None, None),
+            [installed.clone(), own.clone()]
+        );
+        assert_eq!(
+            project_libraries_with(dir.path(), None, Some(program.as_os_str()), None),
+            [installed, own]
+        );
+    }
+
+    // R3 negative: `libraries/` without a `library.toml`, a `library.toml`
+    // that is a folder, or no folder: no library.
+    #[test]
+    fn project_libraries_needs_manifest() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            project_libraries_with(dir.path(), None, None, None),
+            Vec::<PathBuf>::new()
+        );
+        let own = dir.path().join("libraries");
+        fs::create_dir(&own).unwrap();
+        fs::write(own.join("dimmer.toml"), "[part]\nid = \"test_dimmer\"\n").unwrap();
+        assert_eq!(
+            project_libraries_with(dir.path(), None, None, None),
+            Vec::<PathBuf>::new()
+        );
+        fs::create_dir(own.join("library.toml")).unwrap();
+        assert_eq!(
+            project_libraries_with(dir.path(), None, None, None),
+            Vec::<PathBuf>::new()
+        );
+    }
+
+    const DIMMER_PROJECT: &str = "format_version = \"1.0\"\n\n\
+        [[devices]]\nname = \"lamp\"\npart = \"test_dimmer\"\nnodes = { a = \"n1\" }\n\
+        stimulus = { dim = \"steps 1:5 2:6\" }\n\n\
+        [[devices]]\nname = \"other\"\npart = \"unknown_part\"\nnodes = { a = \"n2\" }\n\
+        stimulus = { dim = \"steps 1:5 2:6\" }\n";
+
+    /// Editor of a project with `libraries/` (see [`write_library`]).
+    fn dimmer_editor() -> (tempfile::TempDir, StimulusEditor) {
+        let (dir, _file) = project_with(DIMMER_PROJECT);
+        write_library(&dir.path().join("libraries"));
+        let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+        let libraries = project_libraries_with(dir.path(), None, None, None);
+        editor.load(Some(dir.path()), libraries);
+        (dir, editor)
+    }
+
+    // R4 positive: the drives of the part are read with their defaults; the
+    // steps preview starts at the default of the drive, at time 0.
+    #[test]
+    fn steps_preview_starts_at_part_drive_default() {
+        let (dir, editor) = dimmer_editor();
+        assert_eq!(
+            editor.drives("test_dimmer"),
+            [
+                PartDrive {
+                    name: "dim".to_string(),
+                    unit: "1".to_string(),
+                    default: Some(0.25),
+                },
+                PartDrive {
+                    name: "level".to_string(),
+                    unit: "V".to_string(),
+                    default: Some(3.0),
+                },
+                PartDrive {
+                    name: "mode".to_string(),
+                    unit: String::new(),
+                    default: None,
+                },
+            ]
+        );
+        let context = editor.preview_context(0, "dim");
+        assert_eq!(context.default, Some(0.25));
+        assert_eq!(context.project_dir, dir.path());
+        assert_eq!(context.libraries, [dir.path().join("libraries")]);
+        let p = preview("steps 1:5 2:6", &context);
+        assert_eq!(
+            p.points,
+            [
+                (0.0, 0.25),
+                (1.0, 0.25),
+                (1.0, 5.0),
+                (2.0, 5.0),
+                (2.0, 6.0),
+                (2.5, 6.0)
+            ]
+        );
+        assert_eq!(p.time_range(), Some((0.0, 2.5)));
+        assert_eq!(editor.preview_context(0, "level").default, Some(3.0));
+    }
+
+    // R4 negative: no number as default, an unknown drive, an unknown part,
+    // no such device or no library: no default; the preview starts at the
+    // first step.
+    #[test]
+    fn steps_preview_without_part_drive_default() {
+        let (dir, editor) = dimmer_editor();
+        for (index, drive) in [(0, "mode"), (0, "nope"), (1, "dim"), (5, "dim")] {
+            let context = editor.preview_context(index, drive);
+            assert_eq!(context.default, None, "{index} {drive}");
+            let p = preview("steps 1:5 2:6", &context);
+            assert_eq!(p.points[0], (1.0, 5.0), "{index} {drive}");
+            assert_eq!(p.time_range(), Some((1.0, 2.5)));
+        }
+        let mut editor = StimulusEditor::new(Arc::new(FakeChecker::default()));
+        editor.load(Some(dir.path()), Vec::new());
+        assert!(editor.drives("test_dimmer").is_empty());
+        assert_eq!(editor.preview_context(0, "dim").default, None);
+        assert!(part_drives(&dir.path().join("missing.toml")).is_empty());
+        let broken = dir.path().join("broken.toml");
+        fs::write(&broken, "[[drives]\nname = \"dim\"\n").unwrap();
+        assert!(part_drives(&broken).is_empty());
+    }
+}

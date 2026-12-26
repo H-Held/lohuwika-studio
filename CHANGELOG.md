@@ -117,6 +117,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 - Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
   `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
   `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
+- Tests for stimulus editor paths without a test (studio#054, cleanup 047
+  F26): `STU206` for `sweep` in another form, `STU201` (file not UTF-8),
+  `STU204` for an IO error at save, `STU030` from `CliProjectChecker`,
+  "Reload" after `STU205`, `project_libraries` with `libraries/`, the steps
+  preview default from the part's `[[drives]]`, and "Add stimulus"
+  pre-filled with the first free drive. (none)
 
 ### Fixed
 
