@@ -1,16 +1,16 @@
 # 042 - Progress
 
-Updated: 2026-12-26 06:20 UTC
+Updated: 2026-12-26 06:46 UTC
 
 ## State
 
-Review done (findings below). Base commit: `d09f8e5` (`dev` at lock time).
-New tickets 043 and 044 are on `dev` (`5dd17fc`). Refactor of the listed
-findings next.
+Review and refactor done. Base commit: `d09f8e5` (`dev` at lock time).
+New tickets 043 and 044 are on `dev` (`5dd17fc`). Full run green on
+`f551b29` (dev with 036 and 039 merged in).
 
 ## Next step
 
-Refactor F1 to F5, affected tests, then the full run under the shared lock.
+SUMMARY, archive, merge into `dev`.
 
 ## Scope
 
@@ -74,6 +74,10 @@ codes (`STU050`, `STU040`).
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p studio-core --lib --test live --test progress --test threads --test project_tests --test report` | 17, 18, 11, 19, 24, 11 passed; 0 failed |
+| `cargo test --workspace --release --locked --no-fail-fast` (`f551b29`) | 39 binaries: 519 passed, 0 failed, 10 ignored; `waveform_redraw_wall_time ... ok` |
+| `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
+| `cargo deny check` | `advisories ok, bans ok, licenses ok, sources ok` |
 
 ## Test changes
 
