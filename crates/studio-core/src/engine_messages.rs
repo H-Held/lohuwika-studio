@@ -29,19 +29,40 @@ fn leading_number(text: &str) -> Option<(usize, &str)> {
     Some((number, &text[end..]))
 }
 
+/// File name of `path` as text. Splits at `/` and `\` on every OS, so a
+/// Windows path gives the same name on Linux (studio#036).
+fn file_name(path: &str) -> &str {
+    path.rsplit(['/', '\\']).next().unwrap_or(path)
+}
+
+/// Length of a leading Windows drive such as `C:\` or `C:/`, else 0.
+fn drive_len(text: &str) -> usize {
+    match text.as_bytes() {
+        [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic() => 2,
+        _ => 0,
+    }
+}
+
+/// `message` starts with a location `<file>:<n>:` of any file. The colon of a
+/// drive letter is part of the file.
+fn has_location(message: &str) -> bool {
+    let drive = drive_len(message);
+    message[drive..]
+        .split_once(':')
+        .and_then(|(_, rest)| leading_number(rest))
+        .is_some_and(|(_, rest)| rest.starts_with(':'))
+}
+
 /// `<n>` of a leading `<case>:<n>:`. The case is matched by its full path as
 /// Studio passes it to LoHuWiKa, or by its file name.
 fn location_line(message: &str, case: &Path) -> Option<usize> {
     let full = case.display().to_string();
-    let name = case
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    [full, name]
-        .iter()
+    let name = file_name(&full);
+    [full.as_str(), name]
+        .into_iter()
         .filter(|prefix| !prefix.is_empty())
         .find_map(|prefix| {
-            let rest = message.strip_prefix(prefix.as_str())?.strip_prefix(':')?;
+            let rest = message.strip_prefix(prefix)?.strip_prefix(':')?;
             let (line, rest) = leading_number(rest)?;
             rest.starts_with(':').then_some(line)
         })
@@ -65,10 +86,11 @@ fn line_word(message: &str) -> Option<usize> {
 /// A location of another file (an included one) gives `None`.
 pub fn line_number(message: &str, case: &Path) -> Option<usize> {
     location_line(message, case).or_else(|| {
-        let other_file = message
-            .split_once(':')
-            .is_some_and(|(_, rest)| leading_number(rest).is_some_and(|(_, r)| r.starts_with(':')));
-        if other_file { None } else { line_word(message) }
+        if has_location(message) {
+            None
+        } else {
+            line_word(message)
+        }
     })
 }
 
