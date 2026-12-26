@@ -12,7 +12,7 @@ counts.
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 048 | [Stimulus editor: a tolerance edit deletes `[[tolerance.items]]` written as array of tables](048-tolerance-items-data-loss/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 049 | [Stimulus editor: clearing a middle field moves the later values left](049-stimulus-form-empty-field-shift/rd.md) | ready | medium | - | dev | none |
-| 050 | [Stimulus editor: list sweep splits string values with spaces](050-sweep-values-with-spaces/rd.md) | ready | easy | - | dev | none |
+| 050 | [Stimulus editor: list sweep splits string values with spaces](050-sweep-values-with-spaces/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 051 | [Stimulus editor: a dead check thread never shows STU202 and leaves the check copy](051-project-check-thread-death/rd.md) | ready | easy | - | dev | none |
 | 052 | [Stimulus preview: time label always starts at 0](052-preview-time-label/rd.md) | ready | easy | - | dev | none |
 | 053 | [Stimulus editor: "Add stimulus" replaces an existing stimulus without asking](053-add-stimulus-replaces/rd.md) | ready | easy | - | dev | none |
