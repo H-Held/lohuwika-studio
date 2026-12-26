@@ -30,7 +30,7 @@
 | `cargo test --release --locked -p studio-core --test stimuli` | `test result: ok. 41 passed; 0 failed; 2 ignored` |
 | `scripts/full-test.sh -j 4` (`c85ff3d`, with 053, Linux) | `full run: ok`; step 1: 580 passed, 0 failed, 13 ignored; step 2: `speed_slow::waveform_redraw_wall_time ... ok`; step 3: 594 listed tests, none missing |
 | `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check` | clean; `advisories ok, bans ok, licenses ok, sources ok` |
-| GitHub Actions `rust` on the branch | CI_RESULT |
+| GitHub Actions `rust` on the branch (`cc8fd60`, run 51941367808) | all 5 jobs green: Linux, macOS, Windows, real engine, dependencies |
 
 New tests: core `range_text_starts_at_the_first_time` (C1, negative: steps
 from 1 s, a pwl file from 2 s) and `range_text_from_zero_unchanged` (C2,
