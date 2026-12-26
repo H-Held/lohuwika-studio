@@ -1,10 +1,10 @@
 # 032 - CI job with the real engine and check for silent skips
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (CI, engine build from other repo, output check)
 - Task: none
 - Requested by: Henry
-- Locked by: dennisclaude1 (Claude Code)
+- Locked by: none
 - Base: dev
 - Branch: ticket/032-ci-real-engine
 - Merge into: dev
