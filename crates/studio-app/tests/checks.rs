@@ -473,3 +473,67 @@ fn report_1_0_hover_text() {
     hover_text(&mut s.harness, "vmax", NO_TIME);
     assert!(s.harness.query_by_label(NO_TIME_REPORT).is_none());
 }
+
+// ---- time outside the zoomed view (studio#038) ---------------------------
+// `ramp.csv` runs from 0 to 4 ms.
+
+fn range(harness: &Harness<'_, App>) -> (f64, f64) {
+    harness.state().waveform().view().unwrap().range()
+}
+
+/// Zooms the waveform view to `a..b` and draws a frame.
+fn zoom(harness: &mut Harness<'_, App>, a: f64, b: f64) {
+    let view = harness.state_mut().waveform_mut().view_mut().unwrap();
+    assert!(view.zoom_box(a, b));
+    harness.run();
+}
+
+/// C1: view on the first 10 % (0 to 0.4 ms), click on `vmid` at 3 ms (75 %):
+/// the view moves to show 3 ms, same span, cursor 1 at 3 ms.
+#[test]
+fn click_outside_view_moves_view_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.0, 0.0004);
+    click_row(&mut s.harness, "vmid");
+    assert_eq!(cursor(&s.harness), Some(0.003));
+    let (start, end) = range(&s.harness);
+    assert!(start <= 0.003 && 0.003 <= end, "range {start}..{end}");
+    assert!(((end - start) - 0.0004).abs() < 1e-12, "span {start}..{end}");
+}
+
+/// C1, at the end of the run: the view stays inside the full range.
+#[test]
+fn click_near_end_keeps_view_inside_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.0, 0.002);
+    click_row(&mut s.harness, "vmid");
+    assert_eq!(cursor(&s.harness), Some(0.003));
+    assert_eq!(range(&s.harness), (0.002, 0.004));
+}
+
+/// C2: time inside the shown range: range unchanged, cursor 1 at the time.
+#[test]
+fn click_inside_view_keeps_range_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.001, 0.0018);
+    click_row(&mut s.harness, "rise");
+    assert_eq!(cursor(&s.harness), Some(0.0015));
+    assert_eq!(range(&s.harness), (0.001, 0.0018));
+}
+
+/// C3: measurement without a time: range and cursors unchanged.
+#[test]
+fn click_without_time_keeps_range_038() {
+    let mut s = setup();
+    finish_with(&mut s, "ramp.csv", Some("ramp.json"));
+    zoom(&mut s.harness, 0.0, 0.0004);
+    for name in ["vavg", "never"] {
+        click_row(&mut s.harness, name);
+        assert_eq!(cursor(&s.harness), None, "{name}");
+        assert_eq!(range(&s.harness), (0.0, 0.0004), "{name}");
+    }
+    hover_text(&mut s.harness, "vavg", NO_TIME_REPORT);
+}
