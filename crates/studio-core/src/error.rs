@@ -4,7 +4,8 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::{Action, Version};
+use crate::probe::Ended;
+use crate::{Action, Program, Version};
 
 /// Errors with stable codes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -165,6 +166,29 @@ pub enum Error {
         path: PathBuf,
         reason: String,
     },
+    // Version compatibility (studio#007): STU060 to STU063.
+    EngineIncompatible {
+        api: Version,
+        /// Supported API as shown: `0.<MINOR>` or `<MAJOR>.x`.
+        supported: String,
+        /// The engine is newer than this Studio supports.
+        newer: bool,
+    },
+    EmuIncompatible {
+        /// Found protocol range as shown: `<min>` or `<min>..<max>`.
+        protocol: String,
+        supported: String,
+        newer: bool,
+    },
+    ProgramNotFound {
+        program: Program,
+    },
+    VersionUnreadable {
+        program: Program,
+        ended: Ended,
+        reason: Option<String>,
+        first_line: String,
+    },
 }
 
 impl Error {
@@ -222,6 +246,10 @@ impl Error {
             Self::ReportCommandMissing { .. } => "STU210",
             Self::ReportFailed { .. } => "STU211",
             Self::ReportSelectionUnreadable { .. } => "STU212",
+            Self::EngineIncompatible { .. } => "STU060",
+            Self::EmuIncompatible { .. } => "STU061",
+            Self::ProgramNotFound { .. } => "STU062",
+            Self::VersionUnreadable { .. } => "STU063",
         }
     }
 }
@@ -389,6 +417,62 @@ impl fmt::Display for Error {
                 "cannot read the report selection in {}: {reason}",
                 path.display()
             ),
+            Self::EngineIncompatible {
+                api,
+                supported,
+                newer,
+            } => {
+                write!(
+                    f,
+                    "LoHuWiKa engine {api} is not compatible with this LoHuWiKa Studio. Studio supports engine API {supported}. "
+                )?;
+                f.write_str(if *newer {
+                    "Please install a matching LoHuWiKa or update LoHuWiKa Studio."
+                } else {
+                    "Please update LoHuWiKa or install a matching LoHuWiKa Studio."
+                })
+            }
+            Self::EmuIncompatible {
+                protocol,
+                supported,
+                newer,
+            } => {
+                write!(
+                    f,
+                    "lohuwika-emu {protocol} is not compatible with this LoHuWiKa Studio. Studio supports protocol {supported}. "
+                )?;
+                f.write_str(if *newer {
+                    "Please install a matching lohuwika-emu or update LoHuWiKa Studio."
+                } else {
+                    "Please update lohuwika-emu or install a matching LoHuWiKa Studio."
+                })
+            }
+            Self::ProgramNotFound { program } => match program {
+                Program::Engine => f.write_str("LoHuWiKa engine not found. Set its path in Settings."),
+                Program::Emu => f.write_str(
+                    "lohuwika-emu not found. Firmware simulation is not available; circuit simulation still works.",
+                ),
+            },
+            Self::VersionUnreadable {
+                program,
+                ended,
+                reason,
+                first_line,
+            } => {
+                let ended = match ended {
+                    Ended::Exit(Some(code)) => format!("exit code {code}"),
+                    Ended::Exit(None) => "ended without exit code".to_string(),
+                    Ended::TimedOut => {
+                        format!("timed out after {} s", crate::PROBE_TIMEOUT.as_secs())
+                    }
+                    Ended::NotStarted => "not started".to_string(),
+                };
+                match reason {
+                    Some(reason) => write!(f, "{program} gave no readable version: {reason}, {ended}.")?,
+                    None => write!(f, "{program} gave no readable version: {ended}.")?,
+                }
+                write!(f, " First output line: \"{first_line}\".")
+            }
         }
     }
 }

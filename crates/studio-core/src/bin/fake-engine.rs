@@ -32,7 +32,7 @@
 //! `fake_args_log = "<file>"`: every call appends its arguments, tab
 //! separated, as one line.
 //!
-//! Also (studio#021): `--version` prints `LoHuWiKa 0.0.9-fake`.
+//! Also (studio#021): `--version` alone prints `LoHuWiKa 0.0.9-fake`.
 //! `report <project file> (--list-checks | --pdf <file> [--watch])` stands
 //! in for `lohuwika report` (LoHuWiKa `docs/api/report.md`). Keys of the
 //! project file: `fake_old = true`: usage error `unknown command 'report'`,
@@ -45,6 +45,10 @@
 //! "<file>"`: appends a line every 20 ms while watching. A folder as project
 //! has no keys. `fake_args_log` as for `test`.
 //!
+//! Also (studio#007): `--version --json` prints the default line of
+//! LoHuWiKa#020 (API 0.1), or runs the script `fake-version.txt` next to the
+//! program; see `src/fake_version.rs`.
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
@@ -54,6 +58,9 @@ use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
 
+#[path = "../fake_version.rs"]
+mod fake_version;
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
@@ -61,9 +68,14 @@ fn main() -> ExitCode {
         Some("check") => return check(args.get(2)),
         Some("test") => return test(&args),
         Some("report") => return report(&args),
-        Some("--version") => {
+        Some("--version") if args.len() == 2 => {
             println!("LoHuWiKa 0.0.9-fake");
             return ExitCode::SUCCESS;
+        }
+        Some("--version") => {
+            return fake_version::main(
+                r#"{"api":"0.1","library_format":"0.2","name":"lohuwika","protocol":0,"version":"0.1.0"}"#,
+            );
         }
         _ => {}
     }
