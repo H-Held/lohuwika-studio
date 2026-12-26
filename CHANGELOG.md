@@ -126,6 +126,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor: the "drive" field of "Add stimulus" no longer shows the
+  text of another device after a device removal, "Reload" or another
+  project; a pre-filled drive is always one of the device's own part
+  (studio#061). (Z)
+
 - Full run: `scripts/check-skips.sh --list` no longer reports a passed test
   as `missing test in full run` when another test's output is on the same
   line as its result (studio#059). A test without a result is still
