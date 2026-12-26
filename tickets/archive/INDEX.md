@@ -24,3 +24,4 @@
 | 031 | Check results: cursor to the time of every measurement (report 1.1) | done | 2026-12-15 | dev | [031](031-checks-cursor-report-time/SUMMARY.md) |
 | 019 | Test runner view: project tests, results, jump to the failing time | done | 2026-12-15 | dev | [019](019-test-runner-view/SUMMARY.md) |
 | 033 | Engine test pins report 1.1, LoHuWiKa dev writes 1.4 | done | 2026-12-26 | dev | [033](033-report-version-pin/SUMMARY.md) |
+| 032 | CI job with the real engine and check for silent skips | done | 2026-12-26 | dev | [032](032-ci-real-engine-and-skip-check/SUMMARY.md) |
