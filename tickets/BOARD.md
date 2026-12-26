@@ -14,6 +14,7 @@ counts.
 | 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#112 done) |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 034 | [Cleanup after 008 to 033 (13 tickets)](034-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
+| 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | ready | easy | - | dev | none |
 
 ## Releases
 
@@ -27,6 +28,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
+- **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
 - 034: cleanup, overdue (13 tickets since 024). Next free agent takes it before new feature tickets.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
