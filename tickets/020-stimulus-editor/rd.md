@@ -1,6 +1,6 @@
 # 020 - Device and stimulus editor
 
-- Status: blocked
+- Status: ready
 - Difficulty: hard (all stimulus modes, round trip into the project sidecar file without changing other content)
 - Task: S4
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/020-stimulus-editor
 - Merge into: dev
-- Needs: LoHuWiKa#012 (stimulus modes and sidecar format on LoHuWiKa `dev`)
+- Needs: none (LoHuWiKa#012 done)
 - Related: LoHuWiKa#062/063 (sweeps and Monte Carlo setup), LoHuWiKa#104 (interference sources as stimuli)
 - Decision: none
 - Version impact: Y

@@ -1,6 +1,6 @@
 # 022 - Live Monte Carlo and layout view
 
-- Status: blocked
+- Status: ready
 - Difficulty: medium (reads the live stream; histograms and tables that update without blocking the GUI)
 - Task: none
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/022-live-monte-carlo-view
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`), LoHuWiKa#112 (live stream on LoHuWiKa `dev`)
+- Needs: none (studio#004, LoHuWiKa#112 done)
 - Related: LoHuWiKa#113 (live while placing), studio#021 (report view)
 - Decision: none
 - Version impact: Y

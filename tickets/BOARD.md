@@ -5,13 +5,13 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; LoHuWiKa#019: `--progress=json` |
+| 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | ready | hard | - | dev | none (studio#004, LoHuWiKa#019 done) |
 | 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | in-progress | hard | dennisclaude1 | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
-| 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#012 |
-| 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | blocked | medium | - | dev | studio#004, LoHuWiKa#112 |
+| 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | ready | hard | - | dev | none (LoHuWiKa#012 done) |
+| 022 | [Live Monte Carlo and layout view](022-live-monte-carlo-view/rd.md) | ready | medium | - | dev | none (studio#004, LoHuWiKa#112 done) |
 | 032 | [CI job with the real engine and check for silent skips](032-ci-real-engine-and-skip-check/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 | 034 | [Cleanup after 008 to 033 (13 tickets)](034-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
 
