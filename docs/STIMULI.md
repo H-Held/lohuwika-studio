@@ -72,6 +72,9 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
   moves into another field. The note `Fill '<field>' to write the stimulus;
   the file keeps '<text>'` shows until it is filled; the file keeps the old
   text. Empty fields at the end are left out at once.
+- A text field with focus shows what was typed, the document gets the
+  value at once. So a space typed at the end of the sweep "values" line stays
+  until the next value is typed. Without focus a field shows the document.
 - Interference sources (LoHuWiKa#104) are no stimulus mode of format 1.0. They
   are SPICE sources of `library/spice/interference.lib`, set in the netlist.
 - Sweep: list, linear (`step`), per decade, per octave; fields as in the

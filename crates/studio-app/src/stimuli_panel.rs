@@ -254,11 +254,22 @@ impl StimuliPanel {
     /// new text when it changed.
     fn field(&self, ui: &mut egui::Ui, label: &str, text: &str, key: &str) -> Option<String> {
         let label = ui.label(label);
-        let mut edited = text.to_string();
-        let changed = ui
+        // While the field has focus it shows what was typed, not the text
+        // of the document: a separator typed at the end ("1 2 " before the
+        // next value) would be gone in the next frame (studio#049).
+        let draft_id = ui.id().with(("field_draft", key));
+        let mut edited = ui
+            .data(|d| d.get_temp::<String>(draft_id))
+            .unwrap_or_else(|| text.to_string());
+        let response = ui
             .add(egui::TextEdit::singleline(&mut edited).desired_width(200.0))
-            .labelled_by(label.id)
-            .changed();
+            .labelled_by(label.id);
+        let changed = response.changed();
+        if response.has_focus() {
+            ui.data_mut(|d| d.insert_temp(draft_id, edited.clone()));
+        } else {
+            ui.data_mut(|d| d.remove::<String>(draft_id));
+        }
         ui.end_row();
         if self.editor.problems_at(key).iter().any(|p| p.key == key) {
             ui.label("");

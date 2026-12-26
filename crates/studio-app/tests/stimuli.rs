@@ -393,3 +393,32 @@ fn cleared_last_field_is_written() {
             .is_none()
     );
 }
+
+// studio#049 (same cause, found by studio#050): the sweep "values" line keeps
+// a space typed at the end while it has focus, so the next value can be
+// typed; the document gets the values at once.
+#[test]
+fn typed_separator_stays_while_field_has_focus() {
+    let text = format!("{}\n[[sweep]]\nparam = \"x\"\nvalues = [1, 2]\n", example());
+    let mut s = setup(&text);
+    let value = |h: &Harness<'_, App>| {
+        h.get_by_role_and_label(Role::TextInput, "values")
+            .accesskit_node()
+            .value()
+            .unwrap_or_default()
+    };
+    assert_eq!(value(&s.harness), "1 2");
+    set_field(&mut s.harness, "values", "1 2 ");
+    assert_eq!(value(&s.harness), "1 2 ");
+    assert!(doc_text(&s.harness).ends_with("values = [1, 2]\n"));
+    set_field(&mut s.harness, "values", "1 2 3");
+    assert_eq!(value(&s.harness), "1 2 3");
+    assert!(doc_text(&s.harness).ends_with("values = [1, 2, 3]\n"));
+    // Negative: without focus the field shows the document again.
+    set_field(&mut s.harness, "values", "1 2 3 ");
+    s.harness
+        .get_by_role_and_label(Role::TextInput, "param")
+        .focus();
+    settle(&mut s.harness);
+    assert_eq!(value(&s.harness), "1 2 3");
+}
