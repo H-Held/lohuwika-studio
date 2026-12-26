@@ -69,6 +69,20 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test threads -- --ignored
 ```
 
+## Stimulus editor with the real LoHuWiKa
+
+`crates/studio-core/tests/stimuli.rs` has two `#[ignore]` tests (studio#020):
+`needs_engine_stimulus_field_errors` and `needs_engine_sweep_and_tolerance`.
+They check the field errors of the real `lohuwika check-project --json`
+(LoHuWiKa#335): E0269 at a ramp, E1534 at a sweep step, E1500 for an unknown
+key that does not block saving. Need `LOHUWIKA_BIN` and `LOHUWIKA_REPO` (for
+`library/`); fail without them.
+
+```sh
+LOHUWIKA_REPO=<LoHuWiKa checkout> LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test stimuli -- --ignored
+```
+
 ## Progress with the real LoHuWiKa
 
 `crates/studio-core/tests/progress.rs` has one `#[ignore]` test

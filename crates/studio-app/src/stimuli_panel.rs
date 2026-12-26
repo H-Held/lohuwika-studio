@@ -327,7 +327,7 @@ impl StimuliPanel {
             match StimulusForm::parse(text) {
                 Some(mut form) => {
                     let mut changed = false;
-                    egui::ComboBox::from_id_salt(("mode", index, drive))
+                    egui::ComboBox::new(("mode", index, drive), "mode")
                         .selected_text(form.mode.label())
                         .show_ui(ui, |ui| {
                             for mode in Mode::ALL {
@@ -469,7 +469,7 @@ impl StimuliPanel {
         let mut changed = false;
         ui.group(|ui| {
             ui.horizontal(|ui| {
-                egui::ComboBox::from_id_salt(("sweep_kind", index))
+                egui::ComboBox::new(("sweep_kind", index), "form")
                     .selected_text(sweep.kind.label())
                     .show_ui(ui, |ui| {
                         for kind in SweepKind::ALL {
@@ -575,7 +575,7 @@ impl StimuliPanel {
                 let key = format!("tolerance.items[{j}]");
                 ui.horizontal(|ui| {
                     let slot = &mut new.items[j];
-                    egui::ComboBox::from_id_salt(("tol_target", j))
+                    egui::ComboBox::new(("tol_target", j), "target")
                         .selected_text(item.target.key())
                         .show_ui(ui, |ui| {
                             for target in TolTarget::ALL {
