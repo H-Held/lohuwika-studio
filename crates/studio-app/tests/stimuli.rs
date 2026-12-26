@@ -268,6 +268,53 @@ fn sine_preview_range() {
     s.harness.get_by_label("-1 .. 1 | 0 .. 0.003 s");
 }
 
+/// Sets the "values" field of the only list sweep to `text` and saves.
+fn edit_values(s: &mut Setup, text: &str) {
+    let field = s.harness.get_by_role_and_label(Role::TextInput, "values");
+    field.focus();
+    field.set_text_value_accesskit(text);
+    settle(&mut s.harness);
+    click(&mut s.harness, SAVE_STIMULI);
+}
+
+/// Text of the "values" field.
+fn values_field(s: &Setup) -> String {
+    s.harness
+        .get_by_role_and_label(Role::TextInput, "values")
+        .value()
+        .unwrap_or_default()
+}
+
+// studio#050 C1 (R1): string values with a space are shown in quotes; a new
+// value added to the line keeps the old ones as they were.
+#[test]
+fn list_sweep_values_with_spaces_kept() {
+    let sweep = "\n[[sweep]]\nparam = \"len\"\nvalues = [\"1 k\", \"2 k\"]\n";
+    let text = format!("{}{sweep}", example());
+    let mut s = setup(&text);
+    let shown = values_field(&s);
+    assert_eq!(shown, "\"1 k\" \"2 k\"");
+    edit_values(&mut s, &format!("{shown} \"3 k\""));
+    assert_eq!(
+        fs::read_to_string(&s.file).unwrap(),
+        text.replace("[\"1 k\", \"2 k\"]", "[\"1 k\", \"2 k\", \"3 k\"]")
+    );
+}
+
+// studio#050 C2 (R2): values without spaces: shown and split as before.
+#[test]
+fn list_sweep_values_without_spaces_unchanged() {
+    let sweep = "\n[[sweep]]\nparam = \"len\"\nvalues = [1, 2, 3]\n";
+    let text = format!("{}{sweep}", example());
+    let mut s = setup(&text);
+    assert_eq!(values_field(&s), "1 2 3");
+    edit_values(&mut s, "1 4 3");
+    assert_eq!(
+        fs::read_to_string(&s.file).unwrap(),
+        text.replace("[1, 2, 3]", "[1, 4, 3]")
+    );
+}
+
 // C7: a sidecar with a syntax error shows STU200; the editor is read-only.
 #[test]
 fn syntax_error_is_read_only() {

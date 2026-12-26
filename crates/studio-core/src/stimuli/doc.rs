@@ -91,6 +91,67 @@ pub struct Sweep {
     pub step: String,
 }
 
+impl Sweep {
+    /// `values` as one line of the form (studio#050): separated by spaces;
+    /// a value with a space, a quote or no text is a TOML basic string in
+    /// quotes (`"1 k"`, `\` and `"` escaped), so it stays one value.
+    pub fn values_text(&self) -> String {
+        self.values
+            .iter()
+            .map(|text| {
+                if text.is_empty() || text.contains(|c: char| c.is_whitespace() || c == '"') {
+                    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+                } else {
+                    text.clone()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Sets `values` from a line of [`Self::values_text`]: words separated by
+    /// spaces; text in quotes (TOML string) is one value. A quote without
+    /// its end takes the rest of the line.
+    pub fn set_values_text(&mut self, text: &str) {
+        self.values = list_words(text);
+    }
+}
+
+/// Words of `text` for [`Sweep::set_values_text`].
+fn list_words(text: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut rest = text.trim_start();
+    while !rest.is_empty() {
+        if let Some(inner) = rest.strip_prefix('"') {
+            // End: the first quote not escaped by a backslash.
+            let mut escaped = false;
+            let end = inner.char_indices().find_map(|(at, c)| {
+                let end = c == '"' && !escaped;
+                escaped = c == '\\' && !escaped;
+                end.then_some(at)
+            });
+            let (quoted, after) = match end {
+                Some(at) => (&inner[..at], &inner[at + 1..]),
+                None => (inner, ""),
+            };
+            let word = match format!("\"{quoted}\"").parse::<Value>() {
+                Ok(Value::String(s)) => s.value().clone(),
+                _ => quoted.to_string(),
+            };
+            words.push(word);
+            rest = after;
+        } else {
+            let end = rest
+                .find(|c: char| c.is_whitespace() || c == '"')
+                .unwrap_or(rest.len());
+            words.push(rest[..end].to_string());
+            rest = &rest[end..];
+        }
+        rest = rest.trim_start();
+    }
+    words
+}
+
 /// Target of a tolerance item.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TolTarget {

@@ -125,6 +125,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   written again when the field is filled; a note names the field
   (studio#049). (Z)
 
+- Stimulus editor, list sweep (studio#050): a value with a space, a quote or
+  no text is shown in quotes (`"1 k"`), so an edit of the line keeps it one
+  value. Before, `values = ["1 k", "2 k"]` became `[1, "k", 2, "k"]` on the
+  first edit. Values without spaces are shown and split as before. (Z)
+
 - Stimulus editor: a tolerance change no longer deletes `[tolerance]` items
   written as `[[tolerance.items]]`, an inline table or a list with an entry
   that is no inline table. Such a change is refused with `STU206` at
