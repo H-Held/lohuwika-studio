@@ -1,10 +1,10 @@
 # 043 - Run test race: a short fake run can end before the first poll
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (test code only, no product code)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#042)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/043-run-after-finish-race
 - Merge into: dev
