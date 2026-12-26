@@ -14,7 +14,7 @@ counts.
 | 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | in-progress | easy | dennisclaude1 | dev | none (studio#032 done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
-| 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | ready | easy | - | dev | none |
+| 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 
 ## Releases
 
