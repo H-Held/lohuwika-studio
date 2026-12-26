@@ -9,12 +9,10 @@ counts.
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
-| 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | blocked | hard | - | dev | LoHuWiKa#335 (sidecar devices, stimulus, sweep, check) |
-| 036 | [Windows: line of an included file is marked in the case](036-windows-include-line/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
+| 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | in-progress | hard | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
-| 042 | [Cleanup after 005, 022, 032, 037, 038](042-cleanup/rd.md) | in-progress | medium | dennisclaude1 | dev | none |
-| 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | ready | easy | - | dev | none |
-| 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | ready | easy | - | dev | none |
+| 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
+| 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 
 ## Releases
 
@@ -28,7 +26,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- **042: cleanup, due after the merge of 022 (2026-12-26). Takes priority over new feature tickets.**
 - 035 done (2026-12-26): `dev` green on Windows again.
 - 043, 044: found by cleanup 042 (2026-12-26), `Needs: none`.
 - 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
@@ -38,7 +35,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - 018: Henry's request of 2026-12-11 (library browser and editor).
 - 003, 004: studio#002 merged on 2026-12-07.
 
-- Next cleanup: also review 007, 021 and 006. They were merged after cleanup 034 was created and were out of its scope (coordinator, 2026-12-26).
+- Next cleanup: also the files skipped by cleanup 042 ([report](../docs/reviews/2026-12-26-042-cleanup.md#skipped-files)) (2026-12-26).
 
 ## Waiting (and why)
 

@@ -31,6 +31,7 @@ use serde_json::Value;
 
 use crate::Error;
 use crate::project::{PROJECT_FILE, now_seconds};
+use crate::report::joined;
 use crate::run::{EXIT_CHECKS_FAILED, find_engine, reserve_result};
 use crate::run_report::{array_field, missing, number_field, text_field};
 
@@ -250,10 +251,6 @@ fn drain(pipe: Option<impl Read + Send + 'static>) -> Option<JoinHandle<String>>
             String::from_utf8_lossy(&bytes).into_owned()
         })
     })
-}
-
-fn joined(thread: Option<JoinHandle<String>>) -> String {
-    thread.and_then(|t| t.join().ok()).unwrap_or_default()
 }
 
 impl TestEngine for CliTestEngine {

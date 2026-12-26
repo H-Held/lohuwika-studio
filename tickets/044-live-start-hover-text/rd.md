@@ -1,10 +1,10 @@
 # 044 - Live panel: disabled start says "Select a case first" also while running
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (one button, GUI texts)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#042)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/044-live-start-hover-text
 - Merge into: dev
