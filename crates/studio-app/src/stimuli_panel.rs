@@ -78,11 +78,57 @@ pub struct StimuliPanel {
     new_drive: Vec<String>,
     /// Last save error.
     save_error: Option<studio_core::Error>,
-    /// Forms with an empty field before a filled one, per device index and
-    /// drive, with the file text they were made from. Not written until the
-    /// gap is filled, so no value moves into another field (studio#049).
-    /// Dropped on load, "Reload" and with their device (studio#057).
-    drafts: HashMap<(usize, String), (String, StimulusForm)>,
+    /// Forms with a gap that are not written yet (studio#049, #057).
+    drafts: Drafts,
+}
+
+/// Forms with an empty field before a filled one, per device index and
+/// drive, with the file text they were made from. Not written until the gap
+/// is filled, so no value moves into another field (studio#049). Dropped on
+/// load, "Reload" and with their device (studio#057).
+#[derive(Default)]
+struct Drafts(HashMap<(usize, String), (String, StimulusForm)>);
+
+impl Drafts {
+    /// The draft of `drive` of device `index` while the file still has
+    /// `text`; a draft made from another text is dropped.
+    fn current(&mut self, index: usize, drive: &str, text: &str) -> Option<StimulusForm> {
+        let key = (index, drive.to_string());
+        match self.0.get(&key) {
+            Some((base, form)) if base == text => Some(form.clone()),
+            _ => {
+                self.0.remove(&key);
+                None
+            }
+        }
+    }
+
+    /// Keeps `form`, made from the file text `text`.
+    fn keep(&mut self, index: usize, drive: &str, text: &str, form: StimulusForm) {
+        self.0
+            .insert((index, drive.to_string()), (text.to_string(), form));
+    }
+
+    fn remove(&mut self, index: usize, drive: &str) {
+        self.0.remove(&(index, drive.to_string()));
+    }
+
+    fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    /// Drafts follow their device: the draft of device `index` goes, later
+    /// devices move one index down (studio#057).
+    fn device_removed(&mut self, index: usize) {
+        self.0 = std::mem::take(&mut self.0)
+            .into_iter()
+            .filter(|((device, _), _)| *device != index)
+            .map(|((device, drive), draft)| {
+                let device = if device > index { device - 1 } else { device };
+                ((device, drive), draft)
+            })
+            .collect();
+    }
 }
 
 impl StimuliPanel {
@@ -96,7 +142,7 @@ impl StimuliPanel {
             new_part: String::new(),
             new_drive: Vec::new(),
             save_error: None,
-            drafts: HashMap::new(),
+            drafts: Drafts::default(),
         }
     }
 
@@ -131,6 +177,11 @@ impl StimuliPanel {
             .map(|dir| project_libraries(dir, self.lohuwika_path.as_deref()))
             .unwrap_or_default();
         self.editor.load(project_dir, libraries);
+        self.forget_edits();
+    }
+
+    /// Clears the panel state that belongs to the document read before.
+    fn forget_edits(&mut self) {
         self.save_error = None;
         self.drafts.clear();
     }
@@ -173,8 +224,7 @@ impl StimuliPanel {
             }
             if ui.button(RELOAD_STIMULI).clicked() {
                 self.editor.reload();
-                self.save_error = None;
-                self.drafts.clear();
+                self.forget_edits();
             }
             if let Some(blocker) = blocker {
                 ui.weak(format!("save: {blocker}"));
@@ -364,17 +414,10 @@ impl StimuliPanel {
                 if ui.button(REMOVE_STIMULUS).clicked() {
                     self.editor
                         .edit(now, |doc| doc.remove_stimulus(index, drive));
-                    self.drafts.remove(&(index, drive.to_string()));
+                    self.drafts.remove(index, drive);
                 }
             });
-            let draft_key = (index, drive.to_string());
-            let draft = match self.drafts.get(&draft_key) {
-                Some((base, form)) if base == text => Some(form.clone()),
-                _ => None,
-            };
-            if draft.is_none() {
-                self.drafts.remove(&draft_key);
-            }
+            let draft = self.drafts.current(index, drive, text);
             match draft.or_else(|| StimulusForm::parse(text)) {
                 Some(mut form) => {
                     let mut changed = false;
@@ -410,9 +453,9 @@ impl StimuliPanel {
                     }
                     if changed {
                         if gap.is_some() {
-                            self.drafts.insert(draft_key, (text.to_string(), form));
+                            self.drafts.keep(index, drive, text, form);
                         } else {
-                            self.drafts.remove(&draft_key);
+                            self.drafts.remove(index, drive);
                             let new = form.text();
                             self.editor
                                 .edit(now, |doc| doc.set_stimulus(index, drive, &new));
@@ -676,19 +719,6 @@ impl StimuliPanel {
         }
     }
 
-    /// Drafts follow their device: the draft of device `index` goes, later
-    /// devices move one index down (studio#057).
-    fn device_removed(&mut self, index: usize) {
-        self.drafts = std::mem::take(&mut self.drafts)
-            .into_iter()
-            .filter(|((device, _), _)| *device != index)
-            .map(|((device, drive), draft)| {
-                let device = if device > index { device - 1 } else { device };
-                ((device, drive), draft)
-            })
-            .collect();
-    }
-
     /// Modal question before a device goes (C8).
     fn confirm_dialog(&mut self, ui: &mut egui::Ui) {
         let Some(index) = self.editor.pending_remove() else {
@@ -719,7 +749,7 @@ impl StimuliPanel {
         match answer {
             Some(true) => {
                 self.editor.confirm_remove(Instant::now());
-                self.device_removed(index);
+                self.drafts.device_removed(index);
             }
             Some(false) => self.editor.cancel_remove(),
             None => {}

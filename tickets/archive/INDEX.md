@@ -56,3 +56,4 @@
 | 054 | Stimulus editor: missing tests found by cleanup 047 | done | 2026-12-26 | dev | [054](054-stimulus-editor-missing-tests/SUMMARY.md) |
 | 058 | `progress::progress_rate` measures wall time per frame and fails on busy Windows runners | done | 2026-12-26 | dev | [058](058-progress-rate-wall-time/SUMMARY.md) |
 | 059 | `scripts/check-skips.sh` reports a passed test as missing when stderr shares its result line | done | 2026-12-26 | dev | [059](059-check-skips-interleaved-stderr/SUMMARY.md) |
+| 060 | Cleanup after 056, 057, 054, 058, 059 | done | 2026-12-26 | dev | [060](060-cleanup/SUMMARY.md) |

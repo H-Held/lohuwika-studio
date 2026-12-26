@@ -88,8 +88,8 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
   and stays one value (studio#050). A value with a line break, a tab or
   another control character is quoted too, with TOML escapes (`\n`, `\t`,
   `\r`, `\uXXXX`), so it reads back the same (studio#056). A quote without
-  its end takes the rest of the line. Monte Carlo: runs (`n`), seed, worst case, items (element, type or
-  param, percent, dist).
+  its end takes the rest of the line. Monte Carlo: runs (`n`), seed, worst
+  case, items (element, type or param, percent, dist).
 - Numbers and `true`/`false` are written as TOML values; other text as a
   string (`"2 m"`, `"1k"`, `"{x}"`).
 
