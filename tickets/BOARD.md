@@ -38,6 +38,8 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - 018: Henry's request of 2026-12-11 (library browser and editor).
 - 003, 004: studio#002 merged on 2026-12-07.
 
+- Next cleanup: also review 007, 021 and 006. They were merged after cleanup 034 was created and were out of its scope (coordinator, 2026-12-26).
+
 ## Waiting (and why)
 
 - 022: needs 004 and LoHuWiKa#112 (live stream) (Henry, 2026-12-11).
