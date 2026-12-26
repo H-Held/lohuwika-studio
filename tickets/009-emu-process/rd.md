@@ -1,6 +1,6 @@
 # 009 - Start lohuwika-emu with a run, firmware co-simulation from Studio
 
-- Status: blocked
+- Status: ready
 - Difficulty: hard (two child processes, ports, crash and hang handling, no leftovers)
 - Task: S6 (part)
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/009-emu-process
 - Merge into: dev
-- Needs: studio#004 (runner on `dev`); studio#007 (compat check on `dev`); LoHuWiKa#057 (`--cosim` on LoHuWiKa `dev`)
+- Needs: none (done: studio#004; studio#007, 2026-12-26; LoHuWiKa#057, 2026-12-14)
 - Related: studio#010, studio#011, emu#010 (error `bye`)
 - Decision: none
 - Version impact: Y

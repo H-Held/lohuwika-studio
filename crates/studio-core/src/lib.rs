@@ -7,11 +7,13 @@
 mod about;
 mod case_check;
 mod case_doc;
+mod compat;
 mod engine_messages;
 mod error;
 mod import;
 mod kicad_sexpr;
 mod library;
+mod probe;
 mod project;
 mod project_tests;
 mod recent;
@@ -31,6 +33,7 @@ pub use case_doc::{
     CASE_EXTENSION, CASE_TEMPLATE, CaseDoc, NEW_CASE_STEM, UNDO_MAX, find, line_count, line_of,
     line_range, new_case,
 };
+pub use compat::{Compat, CompatCheck, CompatState, Program, ProtocolRange, Status};
 pub use engine_messages::{LineMessage, line_messages, line_number};
 pub use error::Error;
 pub use import::{
@@ -45,6 +48,10 @@ pub use library::{
     PartInfo, Resolution, apply_import, backup_path, category_tree, curve_preview,
     find_installed_library, find_libcheck, lohuwika_dirs, parse_libcheck_json, part_matches,
     place_diagnostics, plan_import, read_curve, scan_library, validate_part_id,
+};
+pub use probe::{
+    CliProber, EMU_ENV, EMU_PROGRAM, EmuInfo, Ended, EngineInfo, PROBE_TIMEOUT, Probe, Prober,
+    Unknown, VERSION_ARGS, find_emu, parse_emu, parse_engine, probe_emu, probe_engine,
 };
 pub use project::{PROJECT_FILE, PROJECT_FOLDERS, PROJECT_FORMAT, Project, validate_name};
 pub use project_tests::{

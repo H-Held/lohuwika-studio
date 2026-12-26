@@ -1,14 +1,13 @@
 # Ticket board
 
-Last updated: 2026-12-21. Rules: [README.md](README.md). Only the state on `dev`
+Last updated: 2026-12-26. Rules: [README.md](README.md). Only the state on `dev`
 counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
 | 005 | [Live progress bar with pattern and cache status](005-progress-display/rd.md) | blocked | hard | - | dev | studio#004: runner on `dev`; LoHuWiKa#019: `--progress=json` |
 | 006 | [CPU core slider, per project](006-core-slider/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#004, LoHuWiKa#008 done) |
-| 007 | [Version compatibility check LoHuWiKa and emu](007-compat-check/rd.md) | in-progress | hard | dennisclaude1 | dev | none (LoHuWiKa#020, emu#003, studio#004 done) |
-| 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | blocked | hard | - | dev | studio#004 (runner on `dev`); studio#007 (compat check on `dev`); LoHuWiKa#057 (`--cosim` on LoHuWiKa `dev`) |
+| 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | ready | hard | - | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
@@ -31,7 +30,8 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - 034: cleanup, overdue (13 tickets since 024). Next free agent takes it before new feature tickets.
-- 007: Must for 0.1.0. 006, 021: all needs done (2026-12-21).
+- 009: all needs done since 007 merged (2026-12-26); LoHuWiKa#057 done 2026-12-14. Must for 0.2.0.
+- 006, 021: all needs done (2026-12-21).
 - **Priority (Henry, 2026-12-21): 032 first.** Real engine in CI, skip check (Henry, 2026-12-21, test rebuild).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
@@ -62,8 +62,8 @@ None.
 
 Entries stay after archiving.
 
-- 007 will change `crates/studio-core/tests/about.rs` (expected engine line
-  depends on probe state). Row in `docs/TEST_CHANGES.md` comes with that ticket.
+- 007: TC-007-1, `crates/studio-core/tests/about.rs` takes probe states; exact
+  `LoHuWiKa engine: not connected` kept for `NotFound`. Row in `docs/TEST_CHANGES.md`.
 - 023: TC-023-1 to TC-023-3, read-only save/write tests skip as root (probe
   first, `skipped: file writable (root?)`). Rows in `docs/TEST_CHANGES.md`.
 - 028: TC-028-1, `waveform_cursor_delta_and_frequency` expects `1/Δt = 1.000 kHz` (SI format). Row in `docs/TEST_CHANGES.md`.
