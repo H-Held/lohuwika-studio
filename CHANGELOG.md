@@ -120,6 +120,11 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Stimulus editor, list sweep (studio#056): a value with a line break, a tab
+  or another control character is shown with TOML escapes (`"a\nb"`), so an
+  edit of the "values" line keeps it as it was. Before, such a value with a
+  `\` or `"` changed on any edit of the line. (Z)
+
 - Stimulus preview (studio#052): the time range under the plot starts at the
   first drawn time, as the plot does (`steps 1:5 2:6` without a default:
   `5 .. 6 | 1 .. 2.5 s`, before `0 .. 2.5 s`). Previews from 0 s keep their
