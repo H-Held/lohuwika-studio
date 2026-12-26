@@ -21,8 +21,8 @@ cargo=(cargo test --workspace --release --locked "$@")
 status=0
 
 "${cargo[@]}" -- --list > "$logs/list.log"
-"${cargo[@]}" -- --skip speed_slow --show-output 2>&1 | tee "$logs/test.log" || status=1
-"${cargo[@]}" -- speed_slow --test-threads=1 --show-output 2>&1 | tee "$logs/slow.log" || status=1
+"${cargo[@]}" --no-fail-fast -- --skip speed_slow --show-output 2>&1 | tee "$logs/test.log" || status=1
+"${cargo[@]}" --no-fail-fast -- speed_slow --test-threads=1 --show-output 2>&1 | tee "$logs/slow.log" || status=1
 scripts/check-skips.sh --list "$logs/list.log" "$logs/test.log" "$logs/slow.log" || status=1
 
 if [ "$status" -eq 0 ]; then echo "full run: ok (logs: $logs)"; else echo "full run: FAILED (logs: $logs)"; fi
