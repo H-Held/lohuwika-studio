@@ -1,10 +1,10 @@
 # 061 - Stimulus editor: the typed drive name stays with the device index after removal, reload or project change
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (state of the panel is not reset: bug, as studio#057)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#060)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/061-new-drive-other-device
 - Merge into: dev
