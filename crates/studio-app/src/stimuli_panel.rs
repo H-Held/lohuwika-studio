@@ -6,6 +6,7 @@
 //! and checking live in `studio_core::StimulusEditor`; LoHuWiKa's
 //! `check-project` gives the field errors.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -51,6 +52,11 @@ pub fn confirm_remove_text(name: &str) -> String {
     format!("Remove device '{name}' and its stimuli?")
 }
 
+/// Note under a form with an empty field before a filled one.
+pub fn gap_text(field: &str, text: &str) -> String {
+    format!("Fill '{field}' to write the stimulus; the file keeps '{text}'")
+}
+
 /// Size of a preview plot.
 const PLOT_SIZE: egui::Vec2 = egui::vec2(320.0, 90.0);
 
@@ -68,6 +74,10 @@ pub struct StimuliPanel {
     new_drive: Vec<String>,
     /// Last save error.
     save_error: Option<studio_core::Error>,
+    /// Forms with an empty field before a filled one, per device index and
+    /// drive, with the file text they were made from. Not written until the
+    /// gap is filled, so no value moves into another field (studio#049).
+    drafts: HashMap<(usize, String), (String, StimulusForm)>,
 }
 
 impl StimuliPanel {
@@ -81,6 +91,7 @@ impl StimuliPanel {
             new_part: String::new(),
             new_drive: Vec::new(),
             save_error: None,
+            drafts: HashMap::new(),
         }
     }
 
@@ -243,11 +254,22 @@ impl StimuliPanel {
     /// new text when it changed.
     fn field(&self, ui: &mut egui::Ui, label: &str, text: &str, key: &str) -> Option<String> {
         let label = ui.label(label);
-        let mut edited = text.to_string();
-        let changed = ui
+        // While the field has focus it shows what was typed, not the text
+        // of the document: a separator typed at the end ("1 2 " before the
+        // next value) would be gone in the next frame (studio#049).
+        let draft_id = ui.scope_id().with(("field_draft", key));
+        let mut edited = ui
+            .data(|d| d.get_temp::<String>(draft_id))
+            .unwrap_or_else(|| text.to_string());
+        let response = ui
             .add(egui::TextEdit::singleline(&mut edited).desired_width(200.0))
-            .labelled_by(label.id)
-            .changed();
+            .labelled_by(label.id);
+        let changed = response.changed();
+        if response.has_focus() {
+            ui.data_mut(|d| d.insert_temp(draft_id, edited.clone()));
+        } else {
+            ui.data_mut(|d| d.remove::<String>(draft_id));
+        }
         ui.end_row();
         if self.editor.problems_at(key).iter().any(|p| p.key == key) {
             ui.label("");
@@ -337,7 +359,15 @@ impl StimuliPanel {
                         .edit(now, |doc| doc.remove_stimulus(index, drive));
                 }
             });
-            match StimulusForm::parse(text) {
+            let draft_key = (index, drive.to_string());
+            let draft = match self.drafts.get(&draft_key) {
+                Some((base, form)) if base == text => Some(form.clone()),
+                _ => None,
+            };
+            if draft.is_none() {
+                self.drafts.remove(&draft_key);
+            }
+            match draft.or_else(|| StimulusForm::parse(text)) {
                 Some(mut form) => {
                     let mut changed = false;
                     egui::ComboBox::new(("mode", index, drive), "mode")
@@ -365,10 +395,19 @@ impl StimuliPanel {
                             ui.end_row();
                         }
                     });
+                    if let Some(gap) = form.gap() {
+                        let label = form.mode.fields().get(gap).copied().unwrap_or_default();
+                        ui.label(gap_text(label, text));
+                    }
                     if changed {
-                        let new = form.text();
-                        self.editor
-                            .edit(now, |doc| doc.set_stimulus(index, drive, &new));
+                        if form.gap().is_some() {
+                            self.drafts.insert(draft_key, (text.to_string(), form));
+                        } else {
+                            self.drafts.remove(&draft_key);
+                            let new = form.text();
+                            self.editor
+                                .edit(now, |doc| doc.set_stimulus(index, drive, &new));
+                        }
                     }
                 }
                 None => {
