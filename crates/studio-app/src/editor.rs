@@ -148,8 +148,10 @@ pub fn layout_job(
     mark: Color32,
 ) -> LayoutJob {
     let mut job = LayoutJob::default();
+    // 1-based line of the token; `tokens` never spans two lines, so only a
+    // line end token moves it on.
+    let mut line = 1;
     for (range, token) in tokens(text) {
-        let line = line_of(text, range.start);
         let format = TextFormat {
             font_id: font.clone(),
             color: token_color(token, plain),
@@ -160,7 +162,9 @@ pub fn layout_job(
             },
             ..Default::default()
         };
-        job.append(&text[range], 0.0, format);
+        let part = &text[range];
+        line += part.matches('\n').count();
+        job.append(part, 0.0, format);
     }
     job
 }

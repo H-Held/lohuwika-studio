@@ -27,3 +27,4 @@
 | 007 | Version compatibility check with LoHuWiKa and lohuwika-emu | done | 2026-12-26 | dev | [007](007-compat-check/SUMMARY.md) |
 | 021 | Report view: choose checks, export PDF, regenerate automatically | done | 2026-12-26 | dev | [021](021-report-view/SUMMARY.md) |
 | 006 | CPU core slider, per project | done | 2026-12-26 | dev | [006](006-core-slider/SUMMARY.md) |
+| 034 | Cleanup after 008 to 033 (13 tickets) | done | 2026-12-26 | dev | [034](034-cleanup/SUMMARY.md) |

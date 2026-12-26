@@ -1,10 +1,10 @@
 # 005 - Live progress bar with pattern and cache status
 
-- Status: ready
+- Status: in-progress
 - Difficulty: hard (stream parsing, UI updates from a running process, depends on an engine protocol that is not fixed yet)
 - Task: S1 (part, S1 stays open)
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/005-progress-display
 - Merge into: dev

@@ -110,7 +110,8 @@ pub fn image_bytes(image: &ColorImage) -> Vec<u8> {
     image.pixels.iter().flat_map(|c| c.to_array()).collect()
 }
 
-fn clamp_px(value: f32, max: usize) -> usize {
+/// `value` rounded to a pixel index in `0..=max`.
+pub(crate) fn clamp_px(value: f32, max: usize) -> usize {
     (value.round().max(0.0) as usize).min(max)
 }
 
