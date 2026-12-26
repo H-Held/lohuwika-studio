@@ -9,8 +9,6 @@ counts.
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
 | 020 | [Device and stimulus editor](020-stimulus-editor/rd.md) | in-progress | hard | dennisclaude1 | dev | none (LoHuWiKa#335 done) |
-| 035 | [Windows CI red: report tests expect a path with `/`](035-windows-report-path/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
-| 040 | [Wall-time redraw test fails in local full runs under load](040-wall-time-full-run/rd.md) | in-progress | easy | dennisclaude1 | dev | none (studio#032 done) |
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 043 | [Run test race: a short fake run can end before the first poll](043-run-after-finish-race/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 044 | [Live panel: disabled start says "Select a case first" also while running](044-live-start-hover-text/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
@@ -27,9 +25,9 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- **035: `dev` red on Windows since 021 (2026-12-26). Fix first.**
+- 035 done (2026-12-26): `dev` green on Windows again.
 - 043, 044: found by cleanup 042 (2026-12-26), `Needs: none`.
-- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040: 032 done (2026-12-26).
+- 036 to 039: found by cleanup 034 (2026-12-26), `Needs: none`. 040 done (2026-12-26): full run `scripts/full-test.sh`.
 - **010: ready since studio#009 merged (2026-12-26). Must for 0.2.0, critical path 010 → 011.** Events file per run: `<result>.events.jsonl` ([docs/FIRMWARE.md](../docs/FIRMWARE.md)).
 - 025 to 027: found by cleanup 024 (2026-12-14), `Needs: none`.
 - 023: test bug found by the ultrasonic board simulation (Lucas, 2026-12-11), `Needs: none`.
@@ -53,7 +51,7 @@ None.
 
 ## Open decisions
 
-None.
+- [2026-12-26-040-agents-full-run-command](../decisions/open/2026-12-26-040-agents-full-run-command.md): `AGENTS.md` names `scripts/full-test.sh` for all tests? Blocks nothing (studio#040).
 
 ## Test changes
 
@@ -66,3 +64,4 @@ Entries stay after archiving.
 - 028: TC-028-1, `waveform_cursor_delta_and_frequency` expects `1/Δt = 1.000 kHz` (SI format). Row in `docs/TEST_CHANGES.md`.
 - 029: TC-029-1, redraw test measures CPU time of the drawing thread (limit 16 ms kept); wall time as `speed_slow::waveform_redraw_wall_time`. Row in `docs/TEST_CHANGES.md`.
 - 033: TC-033-1, `needs_engine_report_1_1` accepts report 1.x from 1.1 on (LoHuWiKa `dev` writes 1.4). Row in `docs/TEST_CHANGES.md`.
+- 035: TC-035-1, report tests build the expected PDF path with OS separators (`pdf_path`); line still exact. Row in `docs/TEST_CHANGES.md`.
