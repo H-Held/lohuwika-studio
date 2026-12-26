@@ -1,15 +1,16 @@
 # 050 - Progress
 
-Updated: 2026-12-26 10:30 UTC
+Updated: 2026-12-26 10:35 UTC
 
 ## State
 
-Fix in work: `Sweep::values_text` and `Sweep::set_values_text`
-(`crates/studio-core/src/stimuli/doc.rs`); the panel uses them.
+Fix done: `Sweep::values_text` and `Sweep::set_values_text`
+(`crates/studio-core/src/stimuli/doc.rs`); the panel uses them. Tests, docs
+(`docs/STIMULI.md`) and CHANGELOG done.
 
 ## Next step
 
-Tests (fails before, passes after; negative), docs, CHANGELOG, full run.
+Full run (`scripts/full-test.sh`) under the shared lock, CI, merge.
 
 ## Decisions and assumptions
 
@@ -27,6 +28,9 @@ Tests (fails before, passes after; negative), docs, CHANGELOG, full run.
 
 | Command | Result (summary line) |
 |---|---|
+| `cargo test --release --locked -p lohuwika-studio --test stimuli`, panel fix reverted (local only) | `list_sweep_values_with_spaces_kept ... FAILED`, `left: "1 k 2 k"`; 6 passed, 1 failed |
+| same with the fix | `test result: ok. 7 passed; 0 failed` |
+| `cargo test --release --locked -p studio-core --test stimuli` | `test result: ok. 31 passed; 0 failed; 2 ignored` |
 
 ## Test changes
 
