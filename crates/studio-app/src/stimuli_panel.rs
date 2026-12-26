@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 use studio_core::{
-    CliProjectChecker, Device, Mode, Preview, Problem, ProjectChecker, StimulusEditor,
+    CliProjectChecker, Device, Mode, Preview, Problem, ProjectChecker, ProjectDoc, StimulusEditor,
     StimulusForm, Sweep, SweepKind, TolItem, TolTarget, Tolerance, format_value, preview,
     project_libraries,
 };
@@ -189,10 +189,7 @@ impl StimuliPanel {
                     self.sweep(ui, index, sweep);
                 }
                 if ui.button(ADD_SWEEP).clicked() {
-                    let _ = self
-                        .editor
-                        .try_edit(Instant::now(), |doc| doc.add_sweep(&Sweep::default()))
-                        .map_err(|error| self.save_error = Some(error));
+                    self.try_edit(Instant::now(), |doc| doc.add_sweep(&Sweep::default()));
                 }
                 ui.separator();
                 ui.strong("Monte Carlo and worst case");
@@ -218,6 +215,22 @@ impl StimuliPanel {
     }
 
     /// Red lines of the problems at `key` (or inside it, `inside`).
+    /// [`StimulusEditor::try_edit`]; a refused change goes to `save_error`.
+    /// `true` if applied.
+    fn try_edit(
+        &mut self,
+        now: Instant,
+        change: impl FnOnce(&mut ProjectDoc) -> Result<(), studio_core::Error>,
+    ) -> bool {
+        match self.editor.try_edit(now, change) {
+            Ok(()) => true,
+            Err(error) => {
+                self.save_error = Some(error);
+                false
+            }
+        }
+    }
+
     fn errors_at(&self, ui: &mut egui::Ui, key: &str, inside: bool) {
         for problem in self.editor.problems_at(key) {
             if (inside || problem.key == key) && problem.blocks_save() {
@@ -431,15 +444,9 @@ impl StimuliPanel {
                     .part(&part)
                     .map(|p| p.pins.clone())
                     .unwrap_or_default();
-                match self
-                    .editor
-                    .try_edit(Instant::now(), |doc| doc.add_device(&name, &part, &pins))
-                {
-                    Ok(()) => {
-                        self.new_name.clear();
-                        self.new_part.clear();
-                    }
-                    Err(error) => self.save_error = Some(error),
+                if self.try_edit(Instant::now(), |doc| doc.add_device(&name, &part, &pins)) {
+                    self.new_name.clear();
+                    self.new_part.clear();
                 }
             }
         });
@@ -482,11 +489,7 @@ impl StimuliPanel {
                     self.editor.edit(now, |doc| doc.remove_sweep(index));
                 }
             });
-            for problem in self.editor.problems_at(&key) {
-                if problem.key == key && problem.blocks_save() {
-                    ui.colored_label(ui.visuals().error_fg_color, problem.text());
-                }
-            }
+            self.errors_at(ui, &key, false);
             egui::Grid::new(("sweep_grid", index)).show(ui, |ui| {
                 if let Some(text) = self.field(ui, "param", &sweep.param, &format!("{key}.param")) {
                     new.param = text;
@@ -537,10 +540,7 @@ impl StimuliPanel {
                     seed: "1".to_string(),
                     ..Tolerance::default()
                 };
-                let _ = self
-                    .editor
-                    .try_edit(now, |doc| doc.set_tolerance(&start))
-                    .map_err(|error| self.save_error = Some(error));
+                self.try_edit(now, |doc| doc.set_tolerance(&start));
             }
             return;
         };
@@ -551,11 +551,7 @@ impl StimuliPanel {
             if ui.button(REMOVE_TOLERANCE).clicked() {
                 remove = true;
             }
-            for problem in self.editor.problems_at("tolerance") {
-                if problem.key == "tolerance" && problem.blocks_save() {
-                    ui.colored_label(ui.visuals().error_fg_color, problem.text());
-                }
-            }
+            self.errors_at(ui, "tolerance", false);
             changed |= ui
                 .checkbox(&mut new.worst_case, "worst case (instead of Monte Carlo)")
                 .changed();
@@ -618,10 +614,7 @@ impl StimuliPanel {
         if remove {
             self.editor.edit(now, |doc| doc.remove_tolerance());
         } else if changed {
-            let _ = self
-                .editor
-                .try_edit(now, |doc| doc.set_tolerance(&new))
-                .map_err(|error| self.save_error = Some(error));
+            self.try_edit(now, |doc| doc.set_tolerance(&new));
         }
     }
 
@@ -662,7 +655,7 @@ impl StimuliPanel {
 
 /// Draws a preview: frame, band, curve, value and time range, note.
 fn plot(ui: &mut egui::Ui, preview: &Preview) {
-    if let (Some((t0, t1)), Some((lo, hi))) = (preview.time_range(), preview.value_range()) {
+    if let (Some((t0, t1)), Some((low, high))) = (preview.time_range(), preview.value_range()) {
         let (rect, _) = ui.allocate_exact_size(PLOT_SIZE, egui::Sense::hover());
         let painter = ui.painter_at(rect);
         let visuals = ui.visuals();
@@ -673,11 +666,11 @@ fn plot(ui: &mut egui::Ui, preview: &Preview) {
             egui::StrokeKind::Inside,
         );
         let span_t = if t1 > t0 { t1 - t0 } else { 1.0 };
-        let (lo, hi) = if hi > lo {
-            let pad = (hi - lo) * 0.1;
-            (lo - pad, hi + pad)
+        let (lo, hi) = if high > low {
+            let pad = (high - low) * 0.1;
+            (low - pad, high + pad)
         } else {
-            (lo - 1.0, hi + 1.0)
+            (low - 1.0, high + 1.0)
         };
         let at = |t: f64, v: f64| {
             egui::pos2(
@@ -696,8 +689,8 @@ fn plot(ui: &mut egui::Ui, preview: &Preview) {
         ));
         ui.weak(format!(
             "{} .. {} | 0 .. {} s",
-            format_value(preview.value_range().map_or(0.0, |r| r.0)),
-            format_value(preview.value_range().map_or(0.0, |r| r.1)),
+            format_value(low),
+            format_value(high),
             format_value(t1)
         ));
     }
