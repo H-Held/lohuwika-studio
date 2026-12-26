@@ -103,12 +103,18 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   `#[ignore]` test of `studio-core` except the lohuwika-emu one; the Linux
   test job fails on `skipped: file writable (root?)`
   (`scripts/check-skips.sh`). See [docs/TESTING.md](docs/TESTING.md). (none)
+- Local full run `scripts/full-test.sh` (studio#040): all tests except
+  `speed_slow` in parallel, then `speed_slow` alone, as in CI;
+  `scripts/check-skips.sh --list` fails on a test without a result line
+  (`missing test in full run: <test>`). See [docs/TESTING.md](docs/TESTING.md). (none)
 - Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
   `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
   `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
 
 ### Fixed
 
+- Report tests expect the PDF path with the separators of the OS; Windows CI
+  was red (studio#035, TC-035-1). (none)
 - Run tests no longer fail now and then on a busy machine: `run_after_finish`,
   `fake_runs_ok` and `new_engine_no_error` do not expect `Running` from the
   first `poll` of a short fake run; `Running` of a live process has its own
