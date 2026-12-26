@@ -20,11 +20,13 @@ use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use lohuwika_studio::{
-    App, LIVE_BUTTON, LIVE_HEADING, NAME_LABEL, START_MC, STOP_STREAM, WORST_HEADING,
+    App, LIVE_BUTTON, LIVE_HEADING, NAME_LABEL, SELECT_CASE, START_MC, STOP_STREAM, STREAM_RUNNING,
+    WORST_HEADING, start_hover_text,
 };
 use studio_core::{
-    CaseChecker, CheckOutcome, Error, FolderDialog, LiveEnd, LiveEngine, LiveJob, LiveLine,
-    NO_RUNS, RunEvent, RunHandle, RunRequest, Runner, parse_live_line, stats_line, worst_line,
+    CaseChecker, CheckOutcome, Compat, CompatCheck, EmuInfo, EngineInfo, Error, FolderDialog,
+    LiveEnd, LiveEngine, LiveJob, LiveLine, NO_RUNS, Probe, Prober, RunEvent, RunHandle,
+    RunRequest, Runner, Version, parse_live_line, stats_line, worst_line,
 };
 
 struct FakeDialog {
@@ -150,9 +152,15 @@ struct Setup {
 
 /// Project "Live" with case `a.cir` selected, live panel open.
 fn setup() -> Setup {
+    setup_with(None)
+}
+
+/// As [`setup`]; with `compat`, the version check of `compat` (its dialog
+/// closed).
+fn setup_with(compat: Option<CompatCheck>) -> Setup {
     let parent = tempfile::tempdir().unwrap();
     let calls = Arc::new(Mutex::new(Calls::default()));
-    let app = App::new(
+    let mut app = App::new(
         Box::new(FakeDialog {
             answer: Some(parent.path().to_path_buf()),
         }),
@@ -162,9 +170,16 @@ fn setup() -> Setup {
     )
     .with_case_checker(Arc::new(NoCheck))
     .with_live_engine(Box::new(FakeEngine(Arc::clone(&calls))));
+    let dialog = compat.is_some();
+    if let Some(compat) = compat {
+        app = app.with_compat_check(compat);
+    }
     let mut harness = Harness::new_ui_state(|ui, app: &mut App| app.show(ui), app);
     harness.set_size(Vec2::new(1600.0, 1000.0));
     harness.run();
+    if dialog {
+        click(&mut harness, "Close");
+    }
     click(&mut harness, "New project");
     let field = harness.get_by_role_and_label(Role::TextInput, NAME_LABEL);
     field.focus();
@@ -351,6 +366,122 @@ fn start_disabled_without_case() {
     let start = setup.harness.get_by_role_and_label(Role::Button, START_MC);
     assert!(start.accesskit_node().is_disabled());
     assert!(setup.calls.lock().unwrap().started.is_empty());
+}
+
+/// Engine with API 2.0 against supported API 1.0: `Incompatible`.
+struct Api2;
+
+impl Prober for Api2 {
+    fn probe_engine(&self) -> Probe<EngineInfo> {
+        Probe::Found(EngineInfo {
+            version: "2.0.0".to_string(),
+            api: Version { major: 2, minor: 0 },
+        })
+    }
+
+    fn probe_emu(&self) -> Probe<EmuInfo> {
+        Probe::NotFound
+    }
+}
+
+/// Hovers the start button until `expected` is shown (10 s limit). Fails
+/// at once when `wrong` is shown.
+fn start_hover_shows(harness: &mut Harness<'_, App>, expected: &str, wrong: &str) {
+    let start = harness.get_by_role_and_label(Role::Button, START_MC);
+    assert!(start.accesskit_node().is_disabled());
+    start.hover();
+    let begin = Instant::now();
+    while harness.query_by_label(expected).is_none() {
+        assert!(
+            harness.query_by_label(wrong).is_none(),
+            "wrong hover text {wrong:?}"
+        );
+        assert!(begin.elapsed() < Duration::from_secs(10), "no {expected:?}");
+        harness.step();
+    }
+    assert!(
+        harness.query_by_label(wrong).is_none(),
+        "{wrong:?} shown too"
+    );
+}
+
+/// C1 (R1, studio#044): no case: hover text `Select a case first`.
+#[test]
+fn start_hover_without_case_selects_case() {
+    let mut setup = setup();
+    click(&mut setup.harness, "File");
+    click(&mut setup.harness, "Close project");
+    start_hover_shows(&mut setup.harness, SELECT_CASE, STREAM_RUNNING);
+}
+
+/// C2 (R2, studio#044): case selected, analysis running: the hover text
+/// names the stream, not the case.
+#[test]
+fn start_hover_while_running_names_stream() {
+    let mut setup = setup();
+    click(&mut setup.harness, START_MC);
+    assert!(setup.harness.state().live().session().is_running());
+    start_hover_shows(&mut setup.harness, STREAM_RUNNING, SELECT_CASE);
+    assert_eq!(setup.calls.lock().unwrap().started.len(), 1);
+}
+
+/// C3 (R3, studio#044): case selected, engine `Incompatible`: the hover
+/// text is the engine message (studio#007), not the case.
+#[test]
+fn start_hover_engine_incompatible_names_engine() {
+    let compat = Compat {
+        engine_api: Version { major: 1, minor: 0 },
+        ..Compat::CURRENT
+    };
+    let mut setup = setup_with(Some(CompatCheck::new(compat, Arc::new(Api2))));
+    let message = setup.harness.state().engine_status().message().unwrap();
+    assert!(
+        message.starts_with("LoHuWiKa engine 2.0 is not compatible"),
+        "{message}"
+    );
+    assert!(message.ends_with("(STU060)"), "{message}");
+    // The status-bar badge shows the message too: count both.
+    let before = setup.harness.query_all_by_label(&message).count();
+    let start = setup.harness.get_by_role_and_label(Role::Button, START_MC);
+    assert!(start.accesskit_node().is_disabled());
+    start.hover();
+    let begin = Instant::now();
+    while setup.harness.query_all_by_label(&message).count() == before {
+        assert!(
+            setup.harness.query_by_label(SELECT_CASE).is_none(),
+            "wrong hover text {SELECT_CASE:?}"
+        );
+        assert!(
+            begin.elapsed() < Duration::from_secs(10),
+            "no engine hover text"
+        );
+        setup.harness.step();
+    }
+    assert!(setup.harness.query_by_label(SELECT_CASE).is_none());
+    assert!(setup.calls.lock().unwrap().started.is_empty());
+}
+
+/// C4 (R4, studio#044): the reason function, without a window.
+#[test]
+fn start_hover_text_reasons() {
+    let engine = "LoHuWiKa engine 2.0 is not compatible (STU060)";
+    assert_eq!(start_hover_text(false, false, None), Some(SELECT_CASE));
+    assert_eq!(start_hover_text(true, true, None), Some(STREAM_RUNNING));
+    assert_eq!(start_hover_text(true, false, Some(engine)), Some(engine));
+    assert_eq!(start_hover_text(true, false, None), None, "enabled");
+    // Edge cases: no case wins over the engine, the stream over the engine.
+    assert_eq!(
+        start_hover_text(false, false, Some(engine)),
+        Some(SELECT_CASE)
+    );
+    assert_eq!(
+        start_hover_text(false, true, Some(engine)),
+        Some(SELECT_CASE)
+    );
+    assert_eq!(
+        start_hover_text(true, true, Some(engine)),
+        Some(STREAM_RUNNING)
+    );
 }
 
 /// C11: the program ends before the last run: STU220, the last state stays

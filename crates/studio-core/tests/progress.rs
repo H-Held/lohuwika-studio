@@ -342,6 +342,8 @@ fn old_engine() {
 }
 
 /// C15: an engine with the option gives no `STU040`: `Running`, then `Finished`.
+/// TC-043-3: `Running` is the state `run` sets, not the first `poll`; the
+/// 100 ms fake can end before that `poll` on a busy machine.
 #[test]
 fn new_engine_no_error() {
     let f = Folder::new();
@@ -349,7 +351,7 @@ fn new_engine_no_error() {
     let mut run = fake_control();
     run.run(&case, &f.results());
     assert_eq!(run.error(), None);
-    assert_eq!(run.poll(), &RunEvent::Running);
+    assert_eq!(run.state(), &RunEvent::Running);
     assert!(matches!(wait_end(&mut run), RunEvent::Finished { .. }));
     assert_eq!(run.error(), None);
     assert_eq!(run.progress().problems(), 0);

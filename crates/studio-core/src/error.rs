@@ -173,6 +173,36 @@ pub enum Error {
         path: PathBuf,
         reason: String,
     },
+    // Device and stimulus editor (studio#020): STU200 to STU209.
+    ProjectFileSyntax {
+        path: PathBuf,
+        line: usize,
+        col: usize,
+        reason: String,
+    },
+    ProjectFileUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
+    ProjectCheckFailed {
+        reason: String,
+    },
+    ProjectCheckVersion {
+        version: String,
+    },
+    CannotSaveProjectFile {
+        path: PathBuf,
+        reason: String,
+    },
+    ProjectFileChanged {
+        path: PathBuf,
+    },
+    ProjectFileForm {
+        key: String,
+    },
+    NoProjectFile {
+        dir: PathBuf,
+    },
     // Live Monte Carlo view (studio#022): STU220 to STU229.
     LiveEnded {
         reason: String,
@@ -268,6 +298,14 @@ impl Error {
             Self::ReportCommandMissing { .. } => "STU210",
             Self::ReportFailed { .. } => "STU211",
             Self::ReportSelectionUnreadable { .. } => "STU212",
+            Self::ProjectFileSyntax { .. } => "STU200",
+            Self::ProjectFileUnreadable { .. } => "STU201",
+            Self::ProjectCheckFailed { .. } => "STU202",
+            Self::ProjectCheckVersion { .. } => "STU203",
+            Self::CannotSaveProjectFile { .. } => "STU204",
+            Self::ProjectFileChanged { .. } => "STU205",
+            Self::ProjectFileForm { .. } => "STU206",
+            Self::NoProjectFile { .. } => "STU207",
             Self::LiveEnded { .. } => "STU220",
             Self::LiveVersion { .. } => "STU221",
             Self::LiveConnect { .. } => "STU222",
@@ -451,6 +489,39 @@ impl fmt::Display for Error {
                 f,
                 "cannot read the report selection in {}: {reason}",
                 path.display()
+            ),
+            Self::ProjectFileSyntax {
+                path,
+                line,
+                col,
+                reason,
+            } => write!(f, "cannot read '{}': {line}:{col}: {reason}", path.display()),
+            Self::ProjectFileUnreadable { path, reason } => {
+                write!(f, "cannot read '{}': {reason}", path.display())
+            }
+            Self::ProjectCheckFailed { reason } => {
+                write!(f, "lohuwika check-project failed: {reason}")
+            }
+            Self::ProjectCheckVersion { version } => write!(
+                f,
+                "project check version '{version}' is not supported; Studio reads 1.x"
+            ),
+            Self::CannotSaveProjectFile { path, reason } => {
+                write!(f, "cannot save '{}': {reason}", path.display())
+            }
+            Self::ProjectFileChanged { path } => write!(
+                f,
+                "'{}' changed on disk since it was read; reload it first",
+                path.display()
+            ),
+            Self::ProjectFileForm { key } => write!(
+                f,
+                "'{key}' has a form the editor does not change; edit it in the file"
+            ),
+            Self::NoProjectFile { dir } => write!(
+                f,
+                "no project file (*.lohuwika.toml) in '{}'",
+                dir.display()
             ),
             Self::LiveEnded { reason } => write!(f, "live stream ended: {reason}"),
             Self::LiveVersion { version } => write!(

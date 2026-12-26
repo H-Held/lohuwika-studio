@@ -7,6 +7,13 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Device and stimulus editor (studio#020): panel "Stimuli" for `[[devices]]`
+  with their `stimulus`, `[[sweep]]` and `[tolerance]` of the project file
+  (LoHuWiKa#335, format 1.0); all seven stimulus modes with a preview; field
+  errors from `lohuwika check-project --json`, Save only without them; edits
+  keep all other bytes and unknown keys; errors `STU200` to `STU207`. See
+  [docs/STIMULI.md](docs/STIMULI.md). (Y)
+
 - Live progress of a run (studio#005): Studio passes `--progress=json
   --progress-interval 0.1` to `lohuwika run` and shows a bar with percent
   (`Waiting for engine...` before the first line), the pattern state and
@@ -113,8 +120,16 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Live panel: the hover text of a disabled "Start Monte Carlo" names the real
+  reason (studio#044). No case: `Select a case first`. A running stream: `A
+  Monte Carlo stream is running. Stop it first`. A blocked engine: the engine
+  message of the version check (studio#007). (Z)
 - Report tests expect the PDF path with the separators of the OS; Windows CI
   was red (studio#035, TC-035-1). (none)
+- Run tests no longer fail now and then on a busy machine: `run_after_finish`,
+  `fake_runs_ok` and `new_engine_no_error` do not expect `Running` from the
+  first `poll` of a short fake run; `Running` of a live process has its own
+  test (studio#043, TC-043-1 to TC-043-3). (none)
 - Live panel GUI test expects the case path with the separators of the OS,
   and its fake engine survives a failed check: a failure no longer aborts
   the test binary. Windows CI crashed with `0xc0000409` (studio#045,
