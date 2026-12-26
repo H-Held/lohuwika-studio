@@ -1,10 +1,10 @@
 # 049 - Stimulus editor: clearing a middle field moves the later values left
 
-- Status: ready
+- Status: in-progress
 - Difficulty: medium (values the user typed go into the wrong field: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/049-stimulus-form-empty-field-shift
 - Merge into: dev
