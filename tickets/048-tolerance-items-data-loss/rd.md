@@ -1,10 +1,10 @@
 # 048 - Stimulus editor: a tolerance edit deletes `[[tolerance.items]]` written as array of tables
 
-- Status: ready
+- Status: in-progress
 - Difficulty: medium (user data (project file) is lost: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#047)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/048-tolerance-items-data-loss
 - Merge into: dev
