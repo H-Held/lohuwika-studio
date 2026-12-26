@@ -12,7 +12,7 @@ counts.
 | 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
 | 054 | [Stimulus editor: missing tests found by cleanup 047](054-stimulus-editor-missing-tests/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 | 056 | [Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit](056-sweep-values-line-break/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
-| 057 | [Stimulus editor: a draft form stays after device removal, reload or project change](057-stimulus-draft-other-device/rd.md) | ready | easy | - | dev | none |
+| 057 | [Stimulus editor: a draft form stays after device removal, reload or project change](057-stimulus-draft-other-device/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 
 ## Releases
 

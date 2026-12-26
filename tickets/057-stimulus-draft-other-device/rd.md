@@ -1,10 +1,10 @@
 # 057 - Stimulus editor: a draft form stays after device removal, reload or project change
 
-- Status: ready
+- Status: in-progress
 - Difficulty: easy (state of the panel is not reset: bug)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#055)
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/057-stimulus-draft-other-device
 - Merge into: dev
