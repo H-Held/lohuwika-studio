@@ -52,3 +52,4 @@
 | 052 | Stimulus preview: time label always starts at 0 | done | 2026-12-26 | dev | [052](052-preview-time-label/SUMMARY.md) |
 | 055 | Cleanup after 048, 050, 049, 051, 053 | done | 2026-12-26 | dev | [055](055-cleanup/SUMMARY.md) |
 | 056 | Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit | done | 2026-12-26 | dev | [056](056-sweep-values-line-break/SUMMARY.md) |
+| 057 | Stimulus editor: a draft form stays after device removal, reload or project change | done | 2026-12-26 | dev | [057](057-stimulus-draft-other-device/SUMMARY.md) |
