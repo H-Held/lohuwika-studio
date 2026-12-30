@@ -126,6 +126,8 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Dependencies `zbus` 5.19.2 and `zvariant` 5.15.2 (accessibility on Linux, through `eframe`): fixes of RUSTSEC-2026-0724,
+  RUSTSEC-2026-0740 and RUSTSEC-2026-0741. The CI job "Dependencies and licences" is green again. (Z)
 - Stimulus editor: the "drive" field of "Add stimulus" no longer shows the
   text of another device after a device removal, "Reload" or another
   project; a pre-filled drive is always one of the device's own part
