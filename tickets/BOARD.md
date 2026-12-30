@@ -46,7 +46,7 @@ None.
 
 None.
 
-Closed on 2026-12-30, both A, the change itself is still to do:
+Closed on 2026-12-30, both A, done on 2026-12-30 (CI run 52798094028: all jobs green):
 
 - [040](../decisions/closed/2026-12-26-040-agents-full-run-command.md): `AGENTS.md` names `scripts/full-test.sh` for all tests.
 - [058](../decisions/closed/2026-12-26-058-ci-wall-time-step.md): the CI wall-time step also runs `progress_rate_wall_time`.

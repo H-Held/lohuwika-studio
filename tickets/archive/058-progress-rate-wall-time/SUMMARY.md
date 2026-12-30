@@ -45,7 +45,8 @@ TC-058-1, see Result.
 - CI does not run `speed_slow::progress_rate_wall_time`: the step "Test
   (wall time, alone)" in `.github/workflows/rust.yml` names only
   `speed_slow::waveform_redraw_wall_time`, and its comment says "The only
-  speed_slow test". `.github/` is protected: one line there needs Henry.
+  speed_slow test". `.github/` is protected.
+  Done on 2026-12-30 after the decision `2026-12-26-058-ci-wall-time-step` (A, Henry).
 
 ## Version impact
 

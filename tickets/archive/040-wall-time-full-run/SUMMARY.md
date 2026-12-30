@@ -56,7 +56,8 @@ None. No test, limit or time class changed.
 
 ## Open points
 
-- Decision `2026-12-26-040-agents-full-run-command` (open, Henry).
+None. Decision `2026-12-26-040-agents-full-run-command`: A (Henry, 2026-12-30), `AGENTS.md` names
+`scripts/full-test.sh` since then.
 
 ## Version impact
 
