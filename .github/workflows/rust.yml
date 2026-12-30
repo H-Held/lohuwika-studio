@@ -52,12 +52,14 @@ jobs:
           cargo test --workspace --release --locked -- --skip speed_slow $show \
             | tee "$RUNNER_TEMP/test.log"
       # Wall time needs the machine for itself: own step, not next to other
-      # tests (studio#029). The only speed_slow test; a new one needs its own
-      # line here.
+      # tests (studio#029, studio#058). A new speed_slow test needs its own
+      # command here.
       - name: Test (wall time, alone)
         run: |
           cargo test --release --locked -p lohuwika-studio --test gui -- \
             speed_slow::waveform_redraw_wall_time --test-threads=1
+          cargo test --release --locked -p lohuwika-studio --test gui -- \
+            progress::speed_slow::progress_rate_wall_time --test-threads=1
       # Read-only tests skip as root (studio#023). In CI a skip line is an
       # error (Henry, 2026-12-21, studio#032): the runner user must not be root.
       - name: No silent skips (Linux)
