@@ -44,8 +44,12 @@ None.
 
 ## Open decisions
 
-- [2026-12-26-040-agents-full-run-command](../decisions/open/2026-12-26-040-agents-full-run-command.md): `AGENTS.md` names `scripts/full-test.sh` for all tests? Blocks nothing (studio#040).
-- [2026-12-26-058-ci-wall-time-step](../decisions/open/2026-12-26-058-ci-wall-time-step.md): CI wall-time step also runs `progress_rate_wall_time` (`.github/` protected)? Blocks nothing (studio#058).
+None.
+
+Closed on 2026-12-30, both A, the change itself is still to do:
+
+- [040](../decisions/closed/2026-12-26-040-agents-full-run-command.md): `AGENTS.md` names `scripts/full-test.sh` for all tests.
+- [058](../decisions/closed/2026-12-26-058-ci-wall-time-step.md): the CI wall-time step also runs `progress_rate_wall_time`.
 
 ## Test changes
 

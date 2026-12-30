@@ -2,7 +2,7 @@
 
 - Ticket: 058 (done)
 - Asked: 2026-12-26, dennisclaude1
-- Status: open
+- Status: closed
 
 ## Question
 
@@ -35,4 +35,7 @@ Nothing. 058 is merged.
 
 ## Answer
 
-Only Henry's explicit answer, with date. Filled in by Henry's AI.
+Henry, 2026-12-30 (chat with his AI): A.
+
+Checked on 2026-12-30: `progress_rate_wall_time` passes on a laptop with 4 cores. If the limit of 50 ms gives false alarms on
+shared runners, ask again.

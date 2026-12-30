@@ -2,7 +2,7 @@
 
 - Ticket: studio#040
 - Asked: 2026-12-26, dennisclaude1
-- Status: open
+- Status: closed
 
 ## Question
 
@@ -39,4 +39,6 @@ Everything.
 
 ## Answer
 
-Only Henry's explicit answer, with date. Filled in by Henry's AI.
+Henry, 2026-12-30 (chat with his AI): A.
+
+Checked on 2026-12-30: `scripts/full-test.sh` runs through under Git Bash on Windows (602 passed, 0 failed).
