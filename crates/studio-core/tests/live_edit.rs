@@ -244,6 +244,65 @@ fn values_from_before_the_start_are_used() {
     assert_eq!(bench.last("set_param")["value"], 3000.0);
 }
 
+/// studio#063: elements of a netlist read again.
+#[test]
+fn sliders_follow_a_changed_netlist() {
+    let param = |element: &str, value: f64| EditParam {
+        element: element.to_string(),
+        value,
+        ..r1()
+    };
+    let mut bench = Bench::new();
+    for element in ["R1", "R2", "R3", "R4"] {
+        bench.session.add_slider(param(element, 1000.0));
+    }
+    // R2 is moved, R4 is moved to the later value of the netlist.
+    for (at, value) in [(1, 3000.0), (3, 2000.0)] {
+        bench.session.sliders_mut()[at].shown = value;
+        bench.session.commit(at);
+    }
+    bench.session.sliders_mut()[2].max = 5000.0;
+    let kept = bench.session.sliders()[2].clone();
+    bench.session.follow_netlist(&[
+        param("r1", 2000.0),
+        param("R2", 2000.0),
+        param("R3", 1000.0),
+        param("R4", 2000.0),
+    ]);
+    let sliders = bench.session.sliders();
+    let values: Vec<f64> = sliders.iter().map(|s| s.value).collect();
+    assert_eq!(values, [2000.0, 3000.0, 1000.0, 2000.0]);
+    let shown: Vec<f64> = sliders.iter().map(|s| s.shown).collect();
+    assert_eq!(shown, values);
+    assert_eq!((sliders[0].min, sliders[0].max), (200.0, 20_000.0));
+    assert_eq!(sliders[2], kept);
+    bench.session.start(Path::new("a.cir"));
+    bench.session.poll(bench.now);
+    assert_eq!(bench.count("set_param"), 1, "only R2 differs");
+    assert_eq!(bench.last("set_param")["element"], "R2");
+    assert_eq!(bench.last("set_param")["value"], 3000.0);
+}
+
+/// studio#063: a slider without its element goes.
+#[test]
+fn slider_without_its_element_goes() {
+    let mut bench = Bench::new();
+    bench.session.add_slider(r1());
+    bench.session.add_slider(EditParam {
+        element: "V1".to_string(),
+        key: "dc",
+        value: 5.0,
+    });
+    // Same name, other value: not the source V1.
+    let left = EditParam {
+        element: "V1".to_string(),
+        ..r1()
+    };
+    bench.session.follow_netlist(&[left, r1()]);
+    let names: Vec<String> = bench.session.sliders().iter().map(|s| s.name()).collect();
+    assert_eq!(names, ["R1 r"]);
+}
+
 /// C3 (R3): the simulated time follows the clock at every speed, ±10 %.
 #[test]
 fn simulated_time_follows_the_speed() {

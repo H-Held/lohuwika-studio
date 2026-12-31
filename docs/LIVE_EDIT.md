@@ -25,6 +25,9 @@ code: `crates/studio-core/src/live_edit.rs` only.
 - "Pause" and "Resume"; the pause is not caught up. "Stop live" ends the
   process at once; curve and sliders stay. The next start uses the values of
   the sliders. The netlist file never changes.
+- You changed the netlist: "Start live" reads it again. A slider you did not
+  move takes the new value, a moved one keeps its own. A slider without its
+  element goes.
 - "Speed": simulated time per real second, 1 ms, 10 ms (default), 100 ms or
   1 s. An engine that is slower runs behind.
 - "Step (ms)": longest simulated time of one request, 10 ms at the start, at
