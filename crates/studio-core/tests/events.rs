@@ -3,6 +3,9 @@
 
 //! Pin events of a firmware run (studio#010): digital rows and UART lines.
 
+// Whole file is test code: helpers may unwrap like the tests (clippy.toml allow-*-in-tests).
+#![cfg(test)]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
