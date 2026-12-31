@@ -379,6 +379,50 @@ fn other_case_ends_the_run() {
     assert_eq!(setup.harness.state().live_edit().session().sliders(), []);
 }
 
+/// studio#063: the netlist changed after the slider was added: slider and run
+/// have the same value; a slider without its element goes.
+#[test]
+fn start_reads_a_changed_netlist() {
+    let mut setup = setup();
+    let case = setup._parent.path().join("Live/cases/a.cir");
+    for slider in ["R1 r = 1000", "V1 dc = 5"] {
+        click(&mut setup.harness, ADD_SLIDER);
+        click(&mut setup.harness, slider);
+    }
+    fs::write(&case, "a\nI1 a 0 5\nR1 a 0 2k\n.end\n").unwrap();
+    click(&mut setup.harness, START_LIVE);
+    setup.until("running", |s| s.status() == EditStatus::Running);
+    assert_eq!(setup.asked("set_param").len(), 0);
+    let sliders = setup.harness.state().live_edit().session().sliders();
+    assert_eq!(sliders.len(), 1, "{sliders:?}");
+    assert_eq!((sliders[0].value, sliders[0].shown), (2000.0, 2000.0));
+}
+
+/// studio#063: a netlist that cannot be read takes no slider away.
+#[test]
+fn unreadable_netlist_keeps_the_sliders() {
+    let mut setup = setup();
+    click(&mut setup.harness, ADD_SLIDER);
+    click(&mut setup.harness, "R1 r = 1000");
+    let before = setup
+        .harness
+        .state()
+        .live_edit()
+        .session()
+        .sliders()
+        .to_vec();
+    fs::remove_file(setup._parent.path().join("Live/cases/a.cir")).unwrap();
+    // Without a new frame before: the case list would drop the case.
+    setup
+        .harness
+        .get_by_role_and_label(Role::Button, START_LIVE)
+        .click();
+    setup.harness.step();
+    let session = setup.harness.state().live_edit().session();
+    assert_ne!(session.status(), &EditStatus::Idle, "not started");
+    assert_eq!(session.sliders(), before);
+}
+
 mod speed_medium {
     use super::*;
 

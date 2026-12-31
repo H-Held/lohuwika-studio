@@ -6,12 +6,12 @@
 //! firmware, partial result line.
 
 use lohuwika_studio::{
-    FIRMWARE_CHECKBOX, FIRMWARE_FILE_LABEL, FIRMWARE_HEADING, PINS_LABEL, RELOAD_TARGETS,
-    SAVE_FIRMWARE,
+    CHECK_AGAIN, FIRMWARE_CHECKBOX, FIRMWARE_FILE_LABEL, FIRMWARE_HEADING, PINS_LABEL,
+    RELOAD_TARGETS, SAVE_FIRMWARE,
 };
 use studio_core::{
-    CaseFirmware, Compat, CompatCheck, EmuInfo, EngineInfo, PROJECT_FILE, Probe, Prober,
-    ProtocolRange, Version, read_case_firmware,
+    CaseFirmware, Compat, CompatCheck, CompatState, EmuInfo, EngineInfo, PROJECT_FILE, Probe,
+    Prober, ProtocolRange, Version, read_case_firmware,
 };
 
 use super::*;
@@ -124,6 +124,14 @@ fn emu(script: &str) -> (tempfile::TempDir, PathBuf) {
 fn firmware_harness(
     emu: Option<PathBuf>,
 ) -> (tempfile::TempDir, Harness<'static, App>, Arc<Mutex<Seen>>) {
+    firmware_harness_with(emu, Arc::new(OkProber))
+}
+
+/// As [`firmware_harness`] with the version check of `prober`.
+fn firmware_harness_with(
+    emu: Option<PathBuf>,
+    prober: Arc<dyn Prober>,
+) -> (tempfile::TempDir, Harness<'static, App>, Arc<Mutex<Seen>>) {
     let parent = tempfile::tempdir().unwrap();
     let seen = Arc::new(Mutex::new(Seen::default()));
     let app = App::new(
@@ -137,7 +145,7 @@ fn firmware_harness(
             last: RunEvent::Idle,
         }),
     )
-    .with_compat_check(CompatCheck::new(Compat::CURRENT, Arc::new(OkProber)))
+    .with_compat_check(CompatCheck::new(Compat::CURRENT, prober))
     .with_emu_program(emu);
     // Tall window: the firmware fields and Save fit below Run.
     let mut harness = Harness::builder()
@@ -338,4 +346,75 @@ fn section_closed_without_firmware_open_with_it() {
         radio_labels(&harness)[0],
         "scripted (Scripted microcontroller, available)"
     );
+}
+
+/// lohuwika-emu that is missing until the flag is set.
+struct InstalledLater(Arc<Mutex<bool>>);
+
+impl Prober for InstalledLater {
+    fn probe_engine(&self) -> Probe<EngineInfo> {
+        OkProber.probe_engine()
+    }
+
+    fn probe_emu(&self) -> Probe<EmuInfo> {
+        if *self.0.lock().unwrap() {
+            OkProber.probe_emu()
+        } else {
+            Probe::NotFound
+        }
+    }
+}
+
+/// A run without firmware checks no lohuwika-emu: the state of "Check again"
+/// stays, not the one of an older firmware run (studio#064).
+#[test]
+fn run_without_firmware_keeps_the_emu_state() {
+    let (_emu_dir, program) = emu("");
+    let there = Arc::new(Mutex::new(false));
+    let prober = InstalledLater(there.clone());
+    let (parent, mut harness, seen) = firmware_harness_with(Some(program), Arc::new(prober));
+    enable(&mut harness);
+    type_into(&mut harness, FIRMWARE_FILE_LABEL, "blink.elf");
+    harness.get_by_label_contains("scripted (").click();
+    harness.run();
+    click(&mut harness, "Run");
+    assert_eq!(seen.lock().unwrap().starts, 0);
+    assert_eq!(harness.state().emu_status().state, CompatState::NotFound);
+    *there.lock().unwrap() = true;
+    click(&mut harness, CHECK_AGAIN);
+    assert_eq!(harness.state().emu_status().state, CompatState::Compatible);
+    harness
+        .get_by_role_and_label(Role::CheckBox, FIRMWARE_CHECKBOX)
+        .click();
+    harness.run();
+    click(&mut harness, "Run");
+    assert_eq!(seen.lock().unwrap().starts, 1);
+    assert_eq!(seen.lock().unwrap().firmware.last(), Some(&None));
+    assert_eq!(harness.state().emu_status().state, CompatState::Compatible);
+    drop(parent);
+}
+
+/// The other way round: a run with firmware shows the state of its own check
+/// (studio#064).
+#[test]
+fn run_with_firmware_shows_its_own_emu_state() {
+    let (_emu_dir, program) = emu("");
+    let there = Arc::new(Mutex::new(false));
+    let prober = InstalledLater(there.clone());
+    let (_parent, mut harness, seen) = firmware_harness_with(Some(program), Arc::new(prober));
+    enable(&mut harness);
+    type_into(&mut harness, FIRMWARE_FILE_LABEL, "blink.elf");
+    harness.get_by_label_contains("scripted (").click();
+    harness.run();
+    assert_eq!(harness.state().emu_status().state, CompatState::NotFound);
+    *there.lock().unwrap() = true;
+    click(&mut harness, "Run");
+    assert_eq!(seen.lock().unwrap().starts, 1);
+    assert_eq!(harness.state().emu_status().state, CompatState::Compatible);
+    seen.lock().unwrap().end = Some(RunEvent::Stopped);
+    harness.run();
+    *there.lock().unwrap() = false;
+    click(&mut harness, "Run");
+    assert_eq!(seen.lock().unwrap().starts, 1);
+    assert_eq!(harness.state().emu_status().state, CompatState::NotFound);
 }

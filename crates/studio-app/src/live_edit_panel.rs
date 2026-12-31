@@ -108,12 +108,15 @@ impl LiveEditPanel {
         self.read_params();
     }
 
-    fn read_params(&mut self) {
+    /// Reads the elements of the case; `false`: it cannot be read.
+    fn read_params(&mut self) -> bool {
         let text = self.case.as_ref().map(std::fs::read);
+        let read = matches!(text, Some(Ok(_)));
         self.params = match text {
             Some(Ok(bytes)) => edit_params(&String::from_utf8_lossy(&bytes)),
             _ => Vec::new(),
         };
+        read
     }
 
     /// Status line: state, simulated time and its speed.
@@ -225,7 +228,9 @@ impl LiveEditPanel {
             if start.clicked()
                 && let Some(case) = self.case.clone()
             {
-                self.read_params();
+                if self.read_params() {
+                    self.session.follow_netlist(&self.params);
+                }
                 self.session.start(&case);
                 self.open_curve(&case, waveform);
             }

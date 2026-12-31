@@ -519,6 +519,27 @@ impl EditSession {
         }
     }
 
+    /// The elements of the netlist read again, before a start (studio#063). A
+    /// slider that was not moved takes a new value of the netlist, a moved one
+    /// keeps its own; a slider without its element goes.
+    pub fn follow_netlist(&mut self, params: &[EditParam]) {
+        self.sliders.retain_mut(|slider| {
+            let old = &slider.param;
+            let new = params
+                .iter()
+                .find(|p| p.key == old.key && p.element.eq_ignore_ascii_case(&old.element));
+            let Some(new) = new else { return false };
+            if new.value.to_bits() != old.value.to_bits() {
+                if slider.value.to_bits() == old.value.to_bits() {
+                    *slider = EditSlider::new(new.clone());
+                } else {
+                    slider.param = new.clone();
+                }
+            }
+            true
+        });
+    }
+
     /// No sliders (another case).
     pub fn clear_sliders(&mut self) {
         self.sliders.clear();
