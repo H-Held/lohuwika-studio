@@ -7,6 +7,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Live layout view (studio#041): the "Live" panel attached to `lohuwika live`
+  shows a table per layout check with the changed values, highlighted for 2 s,
+  and the errors of a board that cannot be read (E1420) while the last state
+  stays. Needs LoHuWiKa with `lohuwika live` (LoHuWiKa#113). See
+  [docs/LIVE.md](docs/LIVE.md#layout-checks-while-placing). (Y)
+
 - Device and stimulus editor (studio#020): panel "Stimuli" for `[[devices]]`
   with their `stimulus`, `[[sweep]]` and `[tolerance]` of the project file
   (LoHuWiKa#335, format 1.0); all seven stimulus modes with a preview; field

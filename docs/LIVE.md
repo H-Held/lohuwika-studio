@@ -30,6 +30,26 @@ code: `crates/studio-core/src/live.rs` only.
   click on the same run takes the file. An attached stream has no netlist:
   its runs cannot be opened.
 
+## Layout checks while placing
+
+Studio#041. `lohuwika live` (LoHuWiKa#113) checks a KiCad board after every
+save. Start it by hand and attach to its port:
+
+```sh
+lohuwika live board.kicad_pcb --live tcp:127.0.0.1:9000
+```
+
+- One table per check: its totals and the values that changed since the last
+  result: entry, value, before, after, trend. At most 100 rows, then
+  `and <n> more`. A check Studio does not know is a table like the others.
+- Changed values are highlighted for 2 s, with `new` in the first column.
+- With `--netlist` and `--mc` the statistics of the runs are below the tables.
+- Status line: `Running: board state <rev>, <done> of <total> runs`.
+- `error` lines are red lines below the status, for example `error E1420:
+  cannot read board after save (<reason>)`. Tables and statistics stay. The
+  next board state removes the error. A table of an older state than the
+  newest says `of board state <rev>`.
+
 ## Stream
 
 - Studio starts with `--live stdout`, not `tcp:`. Reason: a short analysis can
@@ -44,8 +64,9 @@ code: `crates/studio-core/src/live.rs` only.
 - Lines before `hello`, unknown kinds and lines that are not JSON are
   skipped.
 - `board_rev` (LoHuWiKa#113, optional): a line of an older revision than the
-  shown one is ignored. A newer revision replaces the shown state. Lines
-  without it (LoHuWiKa#112) are always read.
+  newest one is ignored. A newer revision replaces the runs; a layout table
+  stays until the next line of its check. An `error` line replaces nothing.
+  Lines without `board_rev` (LoHuWiKa#112) are always read.
 - End: all runs arrived (`done` equals `total` in the last `mc_stats`):
   `Finished`, whatever the exit code (exit 3 is a yield below 100 %).
   Otherwise `STU220`.
@@ -61,5 +82,8 @@ code: `crates/studio-core/src/live.rs` only.
 
 ## Limits
 
-- Layout lines and `lohuwika live` (LoHuWiKa#113): studio#041.
+- `lohuwika live` is not started by Studio. When it ends before all runs are
+  in, or without runs, the status is `STU220` with `connection closed`.
+- Of the layout findings only the number is shown (`findings`). `params`
+  lines are not shown.
 - The rerun of run k computes runs 1 to k again.

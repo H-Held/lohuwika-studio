@@ -1,10 +1,10 @@
 # 041 - Live layout view: `lohuwika live` in the Live panel
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (new line kind, highlight timing, check against a program that is not on LoHuWiKa `dev` yet)
 - Task: none
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/041-live-layout-view
 - Merge into: dev
