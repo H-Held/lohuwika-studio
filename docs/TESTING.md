@@ -295,3 +295,20 @@ LOHUWIKA_EMU_FIRMWARE=<lohuwika-emu checkout>/downloads/examples/esp32s3/demo.bi
 The tests of `cosim.rs` use `fake-emu` (`serve`, `list-targets`) and
 `fake-engine run --cosim`; see their file comments. `speed_medium` holds the
 tests that wait for the 5 s start limit or the 2 s end grace.
+
+## Product acceptance
+
+studio#011. `studio-app/tests/gui/examples.rs`: the failures of the acceptance
+(`STU080`, `STU081`, `STU083`) with the fakes in every run; the example itself
+with the real programs by hand:
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+LOHUWIKA_REPO=<LoHuWiKa checkout> \
+LOHUWIKA_EMU_BIN=<lohuwika-emu checkout>/target/release/lohuwika-emu \
+cargo test --release --locked -p lohuwika-studio --test gui -- --ignored needs_real
+```
+
+lohuwika-emu needs its emulators and the example firmware (`examples/` of the
+package or `downloads/examples/` of a checkout). The two tests take about 5 s.
+Studio's result and events must equal the run of `lohuwika run` byte for byte.

@@ -291,6 +291,17 @@ pub enum Error {
         path: PathBuf,
         reason: String,
     },
+    // Examples of LoHuWiKa (studio#011): STU100 to STU102.
+    ExamplesNotFound {
+        path: PathBuf,
+    },
+    ExampleFirmwareMissing {
+        file: PathBuf,
+    },
+    ExampleUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
 }
 
 impl Error {
@@ -379,6 +390,9 @@ impl Error {
             Self::NoPinEvents { .. } => "STU090",
             Self::BadEventLine { .. } => "STU091",
             Self::EventsUnreadable { .. } => "STU092",
+            Self::ExamplesNotFound { .. } => "STU100",
+            Self::ExampleFirmwareMissing { .. } => "STU101",
+            Self::ExampleUnreadable { .. } => "STU102",
         }
     }
 }
@@ -696,6 +710,19 @@ impl fmt::Display for Error {
             }
             Self::EventsUnreadable { path, reason } => {
                 write!(f, "events {} cannot be read: {reason}", path.display())
+            }
+            Self::ExamplesNotFound { path } => write!(
+                f,
+                "examples not found next to lohuwika ({})",
+                path.display()
+            ),
+            Self::ExampleFirmwareMissing { file } => write!(
+                f,
+                "example firmware {} not found; install lohuwika-emu with examples",
+                file.display()
+            ),
+            Self::ExampleUnreadable { path, reason } => {
+                write!(f, "example {} cannot be read: {reason}", path.display())
             }
         }
     }

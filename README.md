@@ -16,6 +16,7 @@ Pictures: `scripts/screenshots.sh`, see [docs/TESTING.md](docs/TESTING.md#pictur
 > (Run, Stop, result list), see [crates/](crates/README.md). Waveform
 > viewer: [docs/WAVEFORMS.md](docs/WAVEFORMS.md). Check results (PASS/FAIL):
 > [docs/CHECKS.md](docs/CHECKS.md). Live Monte Carlo: [docs/LIVE.md](docs/LIVE.md).
+> Examples: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 > Live edit: [docs/LIVE_EDIT.md](docs/LIVE_EDIT.md). Devices and
 > stimuli: [docs/STIMULI.md](docs/STIMULI.md). See [docs/PLAN.md](docs/PLAN.md).
 

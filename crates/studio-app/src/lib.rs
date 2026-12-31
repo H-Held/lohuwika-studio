@@ -25,14 +25,15 @@ use eframe::egui;
 use studio_core::{
     Action, CliProber, Compat, CompatCheck, CompatState, Error, FileChooser, FolderDialog,
     IMPORT_NEEDS_PROJECT, ImportButton, KICAD_NOTE, Program, Progress, RunControl, RunEvent,
-    Runner, Settings, Status, Workspace, about_lines, cases, emu_program, read_case_firmware,
-    results,
+    Runner, Settings, Status, Workspace, about_lines, cases, emu_program, engine_env,
+    read_case_firmware, results,
 };
 use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
 use studio_core::{
     CaseChecker, CliCaseChecker, CliLiveEngine, CliReportEngine, CliSessionLink, CliTestEngine,
     LiveEngine, ProjectChecker, ReportEngine, SessionLink, TestEngine,
 };
+use studio_core::{EXAMPLE_CASE, Example, example_firmware, find_examples};
 
 pub use checks::{
     CHECKS_HEADING, ChecksPanel, NO_TIME, NO_TIME_REPORT, PASS_COLOR, UNDEFINED, short_value,
@@ -78,7 +79,7 @@ pub use library::{
     CHOOSE_LIBRARY_TITLE, FOLDER_LABEL, IMPORT_TITLE, LIBRARY_BUTTON, LibraryPanel, SEARCH_LABEL,
     part_line,
 };
-pub use pins_view::{PIN_LEVELS, PINS_HEADING, UART_HEADING, UART_HEX, uart_line_text};
+pub use pins_view::{NO_UART, PIN_LEVELS, PINS_HEADING, UART_HEADING, UART_HEX, uart_line_text};
 pub use waveform::{
     CLOSE_RESULT, CURSOR_LABELS, EXPORT_PNG, EXPORT_TITLE, FIT_ALL, FOCUS_SPAN, NO_SIGNAL,
     NO_VALUE, NativeSaveDialog, OPEN_RESULT, OPEN_RESULT_TITLE, PaneMode, SaveDialog,
@@ -98,6 +99,9 @@ pub const CHECK_AGAIN: &str = "Check again";
 
 /// Toggle of the found and supported versions in the compatibility dialog.
 pub const DETAILS: &str = "Details";
+
+/// Submenu of Help with the examples shipped with LoHuWiKa (studio#011).
+pub const EXAMPLES_MENU: &str = "Examples";
 
 /// Heading of the compatibility dialog.
 pub const COMPAT_HEADING: &str = "Version check";
@@ -158,6 +162,8 @@ pub struct App {
     report: ReportPanel,
     live: LivePanel,
     live_edit: LiveEditPanel,
+    /// Examples of the installed LoHuWiKa, or `STU100` (studio#011).
+    examples: Result<Vec<Example>, Error>,
     compat: CompatCheck,
     engine: Status,
     emu: Status,
@@ -217,6 +223,7 @@ impl App {
             report,
             live,
             live_edit,
+            examples: Ok(Vec::new()),
             compat,
             engine: Status::not_found(Program::Engine),
             emu: Status::not_found(Program::Emu),
@@ -224,6 +231,7 @@ impl App {
             details: false,
         };
         app.check_versions();
+        app.find_examples();
         app
     }
 
@@ -243,6 +251,22 @@ impl App {
         self.engine = engine;
         self.emu = emu;
         self.compat_dialog = self.incompatible();
+    }
+
+    /// Looks for the examples of LoHuWiKa: at start, "Check again", new settings.
+    fn find_examples(&mut self) {
+        self.examples = find_examples(
+            self.settings.lohuwika_path.as_deref(),
+            engine_env().as_deref(),
+            std::env::var_os("PATH").as_deref(),
+        );
+    }
+
+    /// Replaces the list of examples (tests: a fixed folder).
+    #[must_use]
+    pub fn with_examples(mut self, examples: Result<Vec<Example>, Error>) -> Self {
+        self.examples = examples;
+        self
     }
 
     fn incompatible(&self) -> bool {
@@ -410,6 +434,7 @@ impl App {
         self.editor.on_close_request(ui);
         let project_before = self.project_dir();
         let mut action = None;
+        let mut example = None;
         egui::Panel::top("menu").show(ui, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
                 ui.menu_button("File", |ui| {
@@ -434,6 +459,7 @@ impl App {
                     }
                 });
                 ui.menu_button("Help", |ui| {
+                    example = examples_menu(ui, &self.examples);
                     self.menu_item(ui, Action::OpenAbout, &mut action);
                 });
                 if ui
@@ -600,9 +626,39 @@ impl App {
                 print_error(&error_line(&error));
             }
         }
+        let opened = example.is_some_and(|example| self.open_example(&example));
         self.after_project_switch(project_before.as_deref());
+        if opened {
+            self.select_example_case();
+        }
         if self.workspace.state().quit_requested() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    /// Copy of `example` as the open project; the error is shown as for "New
+    /// project".
+    fn open_example(&mut self, example: &Example) -> bool {
+        let emu = self.firmware.emu().map(Path::to_path_buf);
+        let opened = self
+            .workspace
+            .open_example(example, emu.as_deref(), self.dialog.as_mut());
+        if !opened && let Some(error) = self.workspace.error() {
+            print_error(&error_line(error));
+        }
+        opened
+    }
+
+    /// One click on "Run" is enough after opening an example.
+    fn select_example_case(&mut self) {
+        let case = self
+            .project_dir()
+            .map(|dir| dir.join("cases").join(EXAMPLE_CASE))
+            .filter(|case| case.is_file());
+        if let Some(case) = case
+            && self.editor.open(&case)
+        {
+            self.case = Some(case);
         }
     }
 
@@ -838,8 +894,13 @@ impl App {
             print_error(&error_line(error));
             return None;
         }
-        match read_case_firmware(dir, &case_name(case)) {
-            Ok(firmware) => Some(firmware.map(|firmware| firmware.resolved(dir))),
+        let firmware = read_case_firmware(dir, &case_name(case)).and_then(|firmware| {
+            firmware
+                .map(|firmware| example_firmware(firmware.resolved(dir), self.firmware.emu()))
+                .transpose()
+        });
+        match firmware {
+            Ok(firmware) => Some(firmware),
             Err(error) => {
                 print_error(&error_line(&error));
                 self.firmware.set_error(error);
@@ -955,6 +1016,7 @@ impl App {
                     self.settings = settings;
                     self.settings_edit = None;
                     self.check_versions();
+                    self.find_examples();
                 }
                 Err(error) => self.settings_error = Some(error),
             }
@@ -986,6 +1048,7 @@ impl App {
         });
         if again {
             self.check_versions();
+            self.find_examples();
         }
     }
 
@@ -1017,6 +1080,7 @@ impl App {
         });
         if again {
             self.check_versions();
+            self.find_examples();
         } else if close || modal.should_close() {
             self.compat_dialog = false;
         }
@@ -1060,6 +1124,29 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.show(ui);
     }
+}
+
+/// "Examples" of the Help menu (studio#011): the example clicked. Without
+/// examples the entry is disabled and `STU100` is below it.
+fn examples_menu(ui: &mut egui::Ui, examples: &Result<Vec<Example>, Error>) -> Option<Example> {
+    let list = match examples {
+        Ok(list) => list,
+        Err(error) => {
+            ui.add_enabled(false, egui::Button::new(EXAMPLES_MENU));
+            error_label(ui, error);
+            return None;
+        }
+    };
+    let mut clicked = None;
+    ui.menu_button(EXAMPLES_MENU, |ui| {
+        for example in list {
+            if ui.button(&example.label).clicked() {
+                clicked = Some(example.clone());
+                ui.close();
+            }
+        }
+    });
+    clicked
 }
 
 /// Progress of the run (studio#005): bar with percent, pattern line, cache

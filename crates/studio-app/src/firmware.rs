@@ -71,6 +71,11 @@ impl FirmwarePanel {
         self.asked = false;
     }
 
+    /// lohuwika-emu program; `None`: not found.
+    pub fn emu(&self) -> Option<&Path> {
+        self.emu.as_deref()
+    }
+
     /// Target list of `list-targets`.
     pub const fn targets(&self) -> &TargetList {
         &self.targets

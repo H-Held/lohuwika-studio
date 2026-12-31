@@ -487,7 +487,7 @@ impl WaveformPanel {
         if let Some(path) = &self.exported {
             ui.label(format!("Exported {}", path.display()));
         }
-        if !self.pins.events.lines.is_empty() {
+        if self.pins.has_console() {
             let cursor = self.view.as_ref().and_then(|view| view.cursor(0));
             let clicked = egui::Panel::bottom("waveform_uart")
                 .resizable(true)

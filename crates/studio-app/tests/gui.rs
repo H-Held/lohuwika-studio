@@ -32,6 +32,10 @@ mod panes;
 #[path = "gui/pins.rs"]
 mod pins;
 
+/// Examples menu and product acceptance (studio#011).
+#[path = "gui/examples.rs"]
+mod examples;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

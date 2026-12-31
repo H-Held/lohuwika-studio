@@ -7,6 +7,13 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Examples (studio#011): Help → Examples lists the examples shipped with
+  LoHuWiKa and opens one as a project copy. "ESP32-S3 demo" also gets the
+  firmware of the lohuwika-emu package: one click on Run shows the LED curve,
+  the pins and the UART lines. Errors `STU100` to `STU102`. The UART console
+  says `no UART data` for a run without bytes. See
+  [docs/EXAMPLES.md](docs/EXAMPLES.md). (Y)
+
 - Pin and UART view (studio#010): after a run with firmware the waveform panel
   shows one digital row per pin (edges, PWM with dead time, pulses) on the
   time axis of the curves, the level of each pin at the cursors, and a UART

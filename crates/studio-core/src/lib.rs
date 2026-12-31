@@ -11,6 +11,7 @@ mod compat;
 mod cosim;
 mod engine_messages;
 mod error;
+mod examples;
 mod import;
 mod kicad_sexpr;
 mod library;
@@ -50,6 +51,10 @@ pub use cosim::{
 };
 pub use engine_messages::{LineMessage, line_messages, line_number};
 pub use error::Error;
+pub use examples::{
+    EXAMPLE_CASE, EXAMPLES_FOLDER, Example, copy_example, example_firmware, find_examples,
+    list_examples,
+};
 pub use import::{
     FileChooser, FileKind, IMPORT_LIMIT, IMPORT_NEEDS_PROJECT, ImportButton, ImportResult,
     Imported, KICAD_NOTE, classify, import_files,
@@ -128,5 +133,6 @@ pub use wave::{
     si_value, unit_of, with_unit, write_png,
 };
 pub use workspace::{
-    FolderDialog, IMPORT_RESULTS_MAX, NEW_PROJECT_TITLE, OPEN_PROJECT_TITLE, Workspace,
+    COPY_EXAMPLE_TITLE, FolderDialog, IMPORT_RESULTS_MAX, NEW_PROJECT_TITLE, OPEN_PROJECT_TITLE,
+    Workspace,
 };
