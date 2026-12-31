@@ -1,10 +1,10 @@
 # 012 - Live edit: change part values while the simulation runs
 
-- Status: in-progress
+- Status: done
 - Difficulty: hard (session process, streaming curves, controls)
 - Task: none
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/012-live-edit
 - Merge into: dev

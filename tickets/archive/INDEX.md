@@ -4,6 +4,7 @@
 |---|---|---|---|---|---|
 | 001 | Rust GUI base | done | 2026-11-29 | dev | [001](001-rust-base/SUMMARY.md) |
 | 002 | Project workspace: create, open, manage | done | 2026-12-07 | dev | [002](002-project-workspace/SUMMARY.md) |
+| 012 | Live edit: change part values while the simulation runs | done | 2026-12-31 | dev | [012](012-live-edit/SUMMARY.md) |
 | 017 | Cargo.lock pins a yanked serde; cargo deny fails | done | 2026-12-11 | dev | [017](017-yanked-serde/SUMMARY.md) |
 | 018 | Library browser and part editor | done | 2026-12-11 | dev | [018](018-library-browser-editor/SUMMARY.md) |
 | 023 | Read-only save tests fail when run as root | done | 2026-12-11 | dev | [023](023-root-read-only-tests/SUMMARY.md) |

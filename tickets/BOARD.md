@@ -8,7 +8,6 @@ counts.
 | 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | in-progress | hard | dennisclaude1 | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
-| 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | in-progress | hard | dennisclaude1 | dev | LoHuWiKa#074 (done); studio#008 (done) |
 
 ## Releases
 
@@ -17,12 +16,12 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 "Must" tickets (critical path first), then any `ready` ticket.
 
 - 0.1.0 Must: **004 → 008**, 007, 013, 015, 016. Nice: 014, 003.
-- 0.2.0 Must: **009 → 010 → 011**. Nice: 012, 014.
-- Later: 012. Done: 006, 005 (2026-12-26).
+- 0.2.0 Must: **009 → 010 → 011**. Nice: 014.
+- Done: 012 (2026-12-31), 006, 005 (2026-12-26).
 
 ## Can start now
 
-- 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012: locked 2026-12-31 by dennisclaude1.
+- 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012 done 2026-12-31: panel "Live edit" changes values while the simulation runs.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 
 - Next cleanup: also the files skipped by cleanup 060 ([report](../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)) (2026-12-26).
@@ -52,6 +51,7 @@ Closed on 2026-12-30, both A, done on 2026-12-30 (CI run 52798094028: all jobs g
 
 Entries stay after archiving.
 
+- 012: TC-012-1, `highlight_ends_after_2_s` finds the update in which the values appeared. Row in `docs/TEST_CHANGES.md`.
 - 058: TC-058-1, `progress_rate` measures CPU time of the GUI thread (50 ms
   unchanged); wall time kept as `speed_slow::progress_rate_wall_time`. Row in `docs/TEST_CHANGES.md`.
 - 007: TC-007-1, `crates/studio-core/tests/about.rs` takes probe states; exact
