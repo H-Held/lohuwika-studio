@@ -5,7 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | ready | medium | - | dev | none (studio#008, studio#009 done) |
+| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#008, studio#009 done) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 
 ## Releases
