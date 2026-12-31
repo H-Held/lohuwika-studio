@@ -4,7 +4,7 @@
 //! Pins and UART of a firmware run in the waveform panel (studio#010).
 
 use egui_kittest::kittest::Queryable as _;
-use lohuwika_studio::{App, PINS_HEADING, UART_HEADING, UART_HEX};
+use lohuwika_studio::{App, NO_UART, PINS_HEADING, UART_HEADING, UART_HEX};
 
 use super::*;
 
@@ -65,8 +65,9 @@ fn pins_one_row_under_the_curves() {
     let (area, row) = (panel.data_rect().unwrap(), panel.pin_rows()[0].1);
     assert_eq!((row.left(), row.right()), (area.left(), area.right()));
     assert!(row.top() > area.center().y && row.bottom() <= area.bottom());
-    // No UART bytes: no console.
-    assert!(harness.query_by_label(UART_HEADING).is_none());
+    // TC-011-1: no UART bytes: the console says it.
+    harness.get_by_label(UART_HEADING);
+    harness.get_by_label(NO_UART);
 }
 
 /// C2, C3, C8: lines of the console, hex view.
