@@ -503,7 +503,7 @@ pub trait LiveEngine {
 
 /// Reads `pipe` line by line on its own thread and sends every line. Keeps
 /// nothing: a stream of 100 000 runs must not fill the memory.
-fn send_lines(
+pub(crate) fn send_lines(
     pipe: Option<impl Read + Send + 'static>,
     lines: Sender<String>,
 ) -> Option<JoinHandle<()>> {

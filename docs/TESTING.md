@@ -149,6 +149,18 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test report -- --ignored
 ```
 
+## Live edit with the real LoHuWiKa
+
+`crates/studio-core/tests/live_edit.rs` has one `#[ignore]` test
+`needs_engine_live_edit` (studio#012): RC low-pass, R1 from 1k to 2k at 5 ms;
+the curve must follow the formula with the new time constant. Fails without
+`LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test live_edit -- --ignored
+```
+
 ## Live layout with the real LoHuWiKa
 
 `crates/studio-core/tests/live_layout.rs` has one `#[ignore]` test
