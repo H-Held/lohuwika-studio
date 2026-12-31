@@ -44,6 +44,9 @@ No entry: the case runs as before, lohuwika-emu is not started.
 lohuwika-emu is found through `LOHUWIKA_EMU_BIN`, then `PATH`. It must find
 its emulators itself: package layout (`emulators/` next to the program).
 
+The waveform panel shows the pins and the UART of the run:
+[WAVEFORMS.md](WAVEFORMS.md#pins-and-uart) (studio#010).
+
 ## Errors
 
 | Code | Text | When |

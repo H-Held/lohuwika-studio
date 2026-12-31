@@ -7,6 +7,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Pin and UART view (studio#010): after a run with firmware the waveform panel
+  shows one digital row per pin (edges, PWM with dead time, pulses) on the
+  time axis of the curves, the level of each pin at the cursors, and a UART
+  console with text or hex; a click on a line sets the cursor. Errors `STU090`
+  to `STU092`. See [docs/WAVEFORMS.md](docs/WAVEFORMS.md#pins-and-uart). (Y)
+
 - Firmware co-simulation (studio#009): case setting firmware file, emu target
   (from `lohuwika-emu list-targets`) and pin map in `studio-project.toml`;
   Run starts `lohuwika-emu serve`, waits up to 5 s for `listening on`, writes
