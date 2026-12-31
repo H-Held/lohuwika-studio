@@ -1,16 +1,16 @@
 # 011 - ESP32 example in Studio and product acceptance test
 
-- Status: in-progress
+- Status: blocked
 - Difficulty: medium (example menu, end-to-end test against CLI)
 - Task: product acceptance (PRODUCT_PLAN.md)
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/011-esp32-acceptance
 - Merge into: dev
-- Needs: none (done: studio#010, 2026-12-31; LoHuWiKa#058)
+- Needs: decision 011 (CI job); a Windows machine for C1 to C3 by hand
 - Related: emu#020, emu#018 (package with ELF), studio#013
-- Decision: none
+- Decision: [011](../../decisions/open/2026-12-31-011-ci-acceptance-job.md)
 - Version impact: Y
 
 ## Goal

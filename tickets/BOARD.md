@@ -5,7 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#010, LoHuWiKa#058 done) |
+| 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | decision 011 (CI job); Windows by hand |
 
 ## Releases
 
@@ -20,7 +20,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012 done 2026-12-31: panel "Live edit" changes values while the simulation runs.
-- 009 done 2026-12-31: a case can run with firmware (lohuwika-emu). 010 done 2026-12-31: pins and UART in the waveform panel. 011 can start.
+- 009 done 2026-12-31: a case can run with firmware (lohuwika-emu). 010 done 2026-12-31: pins and UART in the waveform panel. 011: merged except the CI job.
 
 - Next cleanup: also the files skipped by cleanup 060 ([report](../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)) (2026-12-26).
 
@@ -28,6 +28,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 
 LoHuWiKa#002 is done (2026-12-02). New feature tickets need no `Needs: LoHuWiKa#002`.
+- 011: examples menu and acceptance tests are on `dev`. Waits for decision 011 (CI job with emulators) and a run by hand on Windows.
 - 014: needs LoHuWiKa#055 and 008.
 - Release plan 0.1.0: LoHuWiKa `docs/RELEASE_0.1.0.md` (Henry, 2026-12-09).
 
@@ -37,7 +38,7 @@ None.
 
 ## Open decisions
 
-None.
+- [011](../decisions/open/2026-12-31-011-ci-acceptance-job.md): CI job for the product acceptance; needs `.github/`.
 
 Closed on 2026-12-30, both A, done on 2026-12-30 (CI run 52798094028: all jobs green):
 
@@ -48,6 +49,7 @@ Closed on 2026-12-30, both A, done on 2026-12-30 (CI run 52798094028: all jobs g
 
 Entries stay after archiving.
 
+- 011: TC-011-1, a firmware run without UART bytes shows `no UART data`. Row in `docs/TEST_CHANGES.md`.
 - 012: TC-012-1, `highlight_ends_after_2_s` finds the update in which the values appeared. Row in `docs/TEST_CHANGES.md`.
 - 058: TC-058-1, `progress_rate` measures CPU time of the GUI thread (50 ms
   unchanged); wall time kept as `speed_slow::progress_rate_wall_time`. Row in `docs/TEST_CHANGES.md`.
