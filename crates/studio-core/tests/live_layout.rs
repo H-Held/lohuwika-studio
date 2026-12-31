@@ -119,7 +119,7 @@ fn older_error_ignored() {
     let before = state.summary().clone();
     state.apply(r#"{"kind":"error","board_rev":2,"code":"E1420","text":"old"}"#);
     assert_eq!(state.summary(), &before);
-    assert_eq!(state.ignored, 4 + 1, "4 `params` lines and the old one");
+    assert_eq!(state.ignored, 3 + 1, "3 `params` lines and the old one");
 }
 
 /// R3: one check fails, the others go on: its error stays next to the new
