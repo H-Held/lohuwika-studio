@@ -6,8 +6,8 @@ counts.
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | decision 011 (CI job); Windows by hand |
-| 063 | [Live edit: a slider keeps the old value when the netlist changed](063-slider-old-netlist-value/rd.md) | ready | easy | - | dev | none |
-| 064 | [A run without firmware shows an old lohuwika-emu state](064-old-emu-state/rd.md) | ready | easy | - | dev | none |
+| 063 | [Live edit: a slider keeps the old value when the netlist changed](063-slider-old-netlist-value/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
+| 064 | [A run without firmware shows an old lohuwika-emu state](064-old-emu-state/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 
 ## Releases
 
