@@ -62,3 +62,4 @@
 | 059 | `scripts/check-skips.sh` reports a passed test as missing when stderr shares its result line | done | 2026-12-26 | dev | [059](059-check-skips-interleaved-stderr/SUMMARY.md) |
 | 060 | Cleanup after 056, 057, 054, 058, 059 | done | 2026-12-26 | dev | [060](060-cleanup/SUMMARY.md) |
 | 061 | Stimulus editor: the typed drive name stays with the device index after removal, reload or project change | done | 2026-12-26 | dev | [061](061-new-drive-other-device/SUMMARY.md) |
+| 062 | Cleanup after 061, 041, 012, 009, 010 | done | 2026-12-31 | dev | [062](062-cleanup/SUMMARY.md) |

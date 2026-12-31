@@ -553,3 +553,22 @@ fn needs_engine_live() {
     let opened = session.take_opened().unwrap();
     assert!(fs::read_to_string(opened).unwrap().starts_with("time,"));
 }
+
+/// Lines of a process that ended before anybody read them are not lost.
+#[test]
+fn lines_before_the_end_are_kept() {
+    let mut engine = CliLiveEngine::with_lookup(Some(PathBuf::from(FAKE)), None, None);
+    let job = LiveJob::Analysis;
+    engine.start(job, &[OsString::from("--version")]).unwrap();
+    let start = Instant::now();
+    let end = loop {
+        if let Some(end) = engine.poll(job) {
+            break end;
+        }
+        assert!(start.elapsed() < Duration::from_secs(10), "no end");
+        sleep(Duration::from_millis(5));
+    };
+    assert_eq!(end.exit_code, Some(0));
+    assert_eq!(engine.lines(job), ["LoHuWiKa 0.0.9-fake"]);
+    assert!(engine.lines(job).is_empty());
+}

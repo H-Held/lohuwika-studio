@@ -737,6 +737,24 @@ fn case_firmware_setting_invalid_stu085() {
     }
 }
 
+#[test]
+fn case_firmware_setting_without_target_stu085() {
+    let parent = tempfile::tempdir().unwrap();
+    let project = Project::create(parent.path(), "board").unwrap();
+    let file = project.dir().join(PROJECT_FILE);
+    let base = fs::read_to_string(&file).unwrap();
+    let entry = "[firmware.\"board.cir\"]\nfile = \"a.elf\"";
+    fs::write(&file, format!("{base}\n{entry}\n")).unwrap();
+    let error = read_case_firmware(project.dir(), "board.cir").unwrap_err();
+    assert_eq!(
+        error,
+        Error::InvalidFirmwareSetting {
+            case: "board.cir".to_string(),
+            reason: "'target' is missing".to_string(),
+        }
+    );
+}
+
 mod speed_medium {
     use super::*;
 

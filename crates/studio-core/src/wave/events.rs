@@ -211,9 +211,14 @@ impl PinRow {
 
     /// Next change after `ps`: time and new level.
     fn change_after(&self, ps: u64) -> Option<(u64, bool)> {
-        let level = self.level_ps(ps);
-        let index = self.index_at(ps);
-        if let Some(segment) = index.and_then(|i| self.segments.get(i)) {
+        self.change_from(self.index_at(ps), ps)
+    }
+
+    /// As [`Self::change_after`]; `index` is [`Self::index_at`] of `ps`.
+    fn change_from(&self, index: Option<usize>, ps: u64) -> Option<(u64, bool)> {
+        let current = index.and_then(|i| self.segments.get(i));
+        let level = current.is_some_and(|s| s.level_at(ps));
+        if let Some(segment) = current {
             let end = index
                 .and_then(|i| self.segments.get(i + 1))
                 .map_or(u64::MAX, |s| s.start);
@@ -247,11 +252,19 @@ impl PinRow {
     pub fn edges(&self, t0: f64, t1: f64, limit: usize) -> Vec<(f64, bool)> {
         let (mut ps, end) = (to_ps(t0), to_ps(t1));
         let mut edges = Vec::new();
+        let mut index = self.index_at(ps);
         while edges.len() < limit
-            && let Some((next, level)) = self.change_after(ps).filter(|(next, _)| *next <= end)
+            && let Some((next, level)) =
+                self.change_from(index, ps).filter(|(next, _)| *next <= end)
         {
             edges.push((to_s(next), level));
             ps = next;
+            // The segment of `next` is this one or a later one: no new search.
+            let mut later = index.map_or(0, |i| i + 1);
+            while self.segments.get(later).is_some_and(|s| s.start <= ps) {
+                index = Some(later);
+                later += 1;
+            }
         }
         edges
     }
