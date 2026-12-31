@@ -8,8 +8,8 @@ counts.
 | 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | in-progress | hard | dennisclaude1 | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
-| 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | blocked | hard | - | dev | LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (done) |
-| 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | blocked | medium | - | dev | LoHuWiKa#113 (`lohuwika live` on LoHuWiKa `dev`); studio#022 (done) |
+| 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | in-progress | hard | dennisclaude1 | dev | LoHuWiKa#074 (done); studio#008 (done) |
+| 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | in-progress | medium | dennisclaude1 | dev | LoHuWiKa#113 (done); studio#022 (done) |
 
 ## Releases
 
@@ -23,7 +23,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- No ticket is `ready` (2026-12-26). All tickets found by cleanups 024 to
+- 041, 012: their needs LoHuWiKa#113 and LoHuWiKa#074 are done (2026-12-31). All tickets found by cleanups 024 to
   060 are done.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 
@@ -34,8 +34,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 LoHuWiKa#002 is done (2026-12-02). New feature tickets need no `Needs: LoHuWiKa#002`.
 - 011: needs 010 and LoHuWiKa#058.
-- 041: needs LoHuWiKa#113 (`lohuwika live`, in progress there); 022 done. Split from 022 on 2026-12-26.
-- 012: needs LoHuWiKa#074 and 008. 014: needs LoHuWiKa#055 and 008.
+- 014: needs LoHuWiKa#055 and 008.
 - Release plan 0.1.0: LoHuWiKa `docs/RELEASE_0.1.0.md` (Henry, 2026-12-09).
 
 ## Stale locks

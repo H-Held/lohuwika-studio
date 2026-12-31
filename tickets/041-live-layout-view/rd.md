@@ -1,14 +1,14 @@
 # 041 - Live layout view: `lohuwika live` in the Live panel
 
-- Status: blocked
+- Status: in-progress
 - Difficulty: medium (new line kind, highlight timing, check against a program that is not on LoHuWiKa `dev` yet)
 - Task: none
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/041-live-layout-view
 - Merge into: dev
-- Needs: LoHuWiKa#113 (`lohuwika live` with `layout` and `board_rev` lines on LoHuWiKa `dev`); studio#022 (done)
+- Needs: LoHuWiKa#113 (done); studio#022 (done)
 - Related: studio#022 (split from it), eda#007 (panel in KiCad)
 - Decision: none
 - Version impact: Y

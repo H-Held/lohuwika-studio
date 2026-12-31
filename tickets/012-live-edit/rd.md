@@ -1,14 +1,14 @@
 # 012 - Live edit: change part values while the simulation runs
 
-- Status: blocked
+- Status: in-progress
 - Difficulty: hard (session process, streaming curves, controls)
 - Task: none
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/012-live-edit
 - Merge into: dev
-- Needs: LoHuWiKa#074 (`lohuwika session` on LoHuWiKa `dev`); studio#008 (waveform view on `dev`)
+- Needs: LoHuWiKa#074 (done); studio#008 (done)
 - Related: studio#005
 - Decision: none
 - Version impact: Y
