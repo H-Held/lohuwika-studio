@@ -1588,6 +1588,7 @@ dependencies = [
  "eframe",
  "egui_kittest",
  "rfd",
+ "serde_json",
  "studio-core",
  "tempfile",
 ]

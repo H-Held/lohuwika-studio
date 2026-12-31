@@ -203,18 +203,24 @@ fn highlight_ends_after_2_s() {
         sleep(Duration::from_millis(5));
     }
     assert_eq!(session.status(), &LiveStatus::Finished);
-    let shown = *session.update_times().last().unwrap();
+    // TC-012-1: the lines can arrive in more than one update, so the values
+    // appeared in one of the updates, not always in the last one. It is the
+    // last update with the full time.
+    let left = |at: &Instant| session.highlight_left("decoupling", *at);
+    let shown = session
+        .update_times()
+        .into_iter()
+        .rfind(|at| left(at) == Some(HIGHLIGHT_TIME))
+        .expect("an update with the full highlight time");
     let ms = Duration::from_millis;
-    assert_eq!(
-        session.highlight_left("decoupling", shown),
-        Some(HIGHLIGHT_TIME)
-    );
     let late = shown + HIGHLIGHT_TIME - ms(1);
     assert_eq!(session.highlight_left("decoupling", late), Some(ms(1)));
     assert_eq!(session.repaint_after(late), Some(ms(1)));
     let off = shown + HIGHLIGHT_TIME;
     assert_eq!(session.highlight_left("decoupling", off), None);
-    assert_eq!(session.repaint_after(off), None);
+    // Another check can appear later than this one.
+    let all_off = *session.update_times().last().unwrap() + HIGHLIGHT_TIME;
+    assert_eq!(session.repaint_after(all_off), None);
     assert_eq!(session.highlight_left("kelvin", shown), None);
 }
 

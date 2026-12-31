@@ -7,6 +7,12 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Live edit (studio#012): panel "Live edit" runs the selected case with
+  `lohuwika session`; sliders for R, C, L and constant sources change the
+  value while the curve grows; pause, speed 1 ms to 1 s per second, step;
+  errors `STU110` and `STU111`. Needs LoHuWiKa with `lohuwika session`
+  (LoHuWiKa#074). See [docs/LIVE_EDIT.md](docs/LIVE_EDIT.md). (Y)
+
 - Live layout view (studio#041): the "Live" panel attached to `lohuwika live`
   shows a table per layout check with the changed values, highlighted for 2 s,
   and the errors of a board that cannot be read (E1420) while the last state

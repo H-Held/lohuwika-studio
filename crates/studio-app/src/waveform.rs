@@ -190,6 +190,32 @@ impl WaveformPanel {
         self.box_start = None;
     }
 
+    /// More samples of the shown live curve (studio#012). Signals, panes and
+    /// cursors stay. A view that ends at the newest sample follows it, with
+    /// its span; the whole curve stays the whole curve.
+    pub fn update_live(&mut self, wave: Waveform) {
+        if self.shown.len() != wave.signals.len() {
+            self.shown = wave.default_shown();
+        }
+        let new = wave
+            .span()
+            .map(|(first, last)| TimeView::new(first, last))
+            .map(|mut view| {
+                let Some(old) = &self.view else { return view };
+                for cursor in 0..2 {
+                    view.set_cursor(cursor, old.cursor(cursor));
+                }
+                let ((start, end), full, now) = (old.range(), old.full(), view.full());
+                let moved = if end >= full.1 { now.1 - end } else { 0.0 };
+                if start > full.0 || end < full.1 {
+                    view.zoom_box(start + moved, end + moved);
+                }
+                view
+            });
+        self.view = new;
+        self.wave = Some(wave);
+    }
+
     /// Opens the result of a finished run once.
     pub fn open_after_run(&mut self, result: &Path) {
         if self.run_result.as_deref() != Some(result) {
