@@ -290,3 +290,29 @@ fn firmware_missing_stu101() {
     };
     assert_eq!(example_firmware(own.clone(), Some(&program)), Ok(own));
 }
+
+/// A setting that names an existing image stays, also when another
+/// lohuwika-emu has its own one or none.
+#[test]
+fn existing_firmware_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let image = |folder: &str| {
+        let folder = dir.path().join(folder).join("examples").join("esp32s3");
+        folder.join("demo.bin")
+    };
+    write(&image("old"), "old");
+    let program = dir.path().join("new").join("lohuwika-emu");
+    write(&program, "program");
+    let firmware = CaseFirmware {
+        file: image("old"),
+        target: "esp32s3".to_string(),
+        pins: None,
+    };
+    for _ in 0..2 {
+        assert_eq!(
+            example_firmware(firmware.clone(), Some(&program)),
+            Ok(firmware.clone())
+        );
+        write(&image("new"), "new");
+    }
+}
