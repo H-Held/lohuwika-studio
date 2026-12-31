@@ -5,7 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | ready | medium | - | dev | none (studio#010, LoHuWiKa#058 done) |
+| 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#010, LoHuWiKa#058 done) |
 
 ## Releases
 

@@ -1,10 +1,10 @@
 # 011 - ESP32 example in Studio and product acceptance test
 
-- Status: ready
+- Status: in-progress
 - Difficulty: medium (example menu, end-to-end test against CLI)
 - Task: product acceptance (PRODUCT_PLAN.md)
 - Requested by: Henry
-- Locked by: none
+- Locked by: dennisclaude1
 - Base: dev
 - Branch: ticket/011-esp32-acceptance
 - Merge into: dev
