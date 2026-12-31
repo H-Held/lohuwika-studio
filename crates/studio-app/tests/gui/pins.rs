@@ -207,3 +207,31 @@ fn pins_without_curves_and_many_rows() {
     let top = panel.pin_rows()[0].1.top();
     assert!(top >= area.top() + area.height() * 0.39, "{top} {area:?}");
 }
+
+/// Cursor outside the run: no level, as for the curves.
+#[test]
+fn pins_no_level_outside_the_run() {
+    let (_parent, mut harness, _) = firmware_run(Some("edges.jsonl"));
+    let view = harness.state_mut().waveform_mut().view_mut().unwrap();
+    view.set_cursor(0, Some(4.9e-3));
+    view.set_cursor(1, Some(6e-3));
+    harness.run();
+    let expected = ["low".to_string(), "-".to_string()];
+    assert_eq!(
+        harness.state().waveform().pin_readout(),
+        [("GPIO2 (led_a)".to_string(), expected)]
+    );
+}
+
+/// A curve that comes without a file (live edit) has no pins of the run
+/// shown before.
+#[test]
+fn pins_go_with_a_live_curve() {
+    let (_parent, mut harness, result) = firmware_run(Some("demo.jsonl"));
+    let panel = harness.state_mut().waveform_mut();
+    let wave = panel.waveform().cloned();
+    panel.show_waveform(&result, wave, None);
+    harness.run();
+    assert!(row_labels(&harness).is_empty());
+    assert!(harness.query_by_label(UART_HEADING).is_none());
+}
