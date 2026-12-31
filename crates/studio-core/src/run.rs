@@ -700,7 +700,8 @@ impl RunControl {
         self.runner.set_firmware(firmware);
     }
 
-    /// lohuwika-emu state of the check before the last firmware run.
+    /// lohuwika-emu state of the check before the last run request; `None`:
+    /// that request checked no lohuwika-emu (studio#064).
     pub const fn emu_status(&self) -> Option<&Status> {
         self.emu_status.as_ref()
     }
@@ -735,6 +736,8 @@ impl RunControl {
             self.error = Some(Error::RunActive);
             return;
         }
+        // Of this run request only: an older state is no news (studio#064).
+        self.emu_status = None;
         if let Some(check) = &self.check {
             let status = check.engine();
             let blocked = status.blocks();

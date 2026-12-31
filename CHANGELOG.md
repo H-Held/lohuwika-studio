@@ -160,6 +160,9 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Fixed
 
+- Live edit: "Start live" reads a changed netlist again; a slider that was not moved takes the new value. Before, the run
+  used the new value and the slider showed the old one (studio#063). (Z)
+- A run without firmware no longer shows the lohuwika-emu state of an older run after "Check again" (studio#064). (Z)
 - Dependencies `zbus` 5.19.2 and `zvariant` 5.15.2 (accessibility on Linux, through `eframe`): fixes of RUSTSEC-2026-0724,
   RUSTSEC-2026-0740 and RUSTSEC-2026-0741. The CI job "Dependencies and licences" is green again. (Z)
 - Stimulus editor: the "drive" field of "Add stimulus" no longer shows the
