@@ -1,6 +1,6 @@
 # 011 - ESP32 example in Studio and product acceptance test
 
-- Status: blocked
+- Status: ready
 - Difficulty: medium (example menu, end-to-end test against CLI)
 - Task: product acceptance (PRODUCT_PLAN.md)
 - Requested by: Henry
@@ -8,7 +8,7 @@
 - Base: dev
 - Branch: ticket/011-esp32-acceptance
 - Merge into: dev
-- Needs: studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`)
+- Needs: none (done: studio#010, 2026-12-31; LoHuWiKa#058)
 - Related: emu#020, emu#018 (package with ELF), studio#013
 - Decision: none
 - Version impact: Y
