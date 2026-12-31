@@ -1,10 +1,10 @@
 # 064 - A run without firmware shows an old lohuwika-emu state
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (one state is not reset)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#062)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/063-slider-old-netlist-value
 - Merge into: dev

@@ -1,10 +1,10 @@
 # 063 - Live edit: a slider keeps the old value when the netlist changed
 
-- Status: in-progress
+- Status: done
 - Difficulty: easy (values of the sliders are not read again at the start)
 - Task: none
 - Requested by: Henry (standing order; found by cleanup studio#062)
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/063-slider-old-netlist-value
 - Merge into: dev

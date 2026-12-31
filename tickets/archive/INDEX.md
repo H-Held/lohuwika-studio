@@ -63,3 +63,5 @@
 | 060 | Cleanup after 056, 057, 054, 058, 059 | done | 2026-12-26 | dev | [060](060-cleanup/SUMMARY.md) |
 | 061 | Stimulus editor: the typed drive name stays with the device index after removal, reload or project change | done | 2026-12-26 | dev | [061](061-new-drive-other-device/SUMMARY.md) |
 | 062 | Cleanup after 061, 041, 012, 009, 010 | done | 2026-12-31 | dev | [062](062-cleanup/SUMMARY.md) |
+| 063 | Live edit: a slider keeps the old value when the netlist changed | done | 2026-12-31 | dev | [063](063-slider-old-netlist-value/SUMMARY.md) |
+| 064 | A run without firmware shows an old lohuwika-emu state | done | 2026-12-31 | dev | [064](064-old-emu-state/SUMMARY.md) |

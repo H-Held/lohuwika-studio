@@ -6,8 +6,6 @@ counts.
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | decision 011 (CI job); Windows by hand |
-| 063 | [Live edit: a slider keeps the old value when the netlist changed](063-slider-old-netlist-value/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
-| 064 | [A run without firmware shows an old lohuwika-emu state](064-old-emu-state/rd.md) | in-progress | easy | dennisclaude1 | dev | none |
 
 ## Releases
 
@@ -24,7 +22,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 - 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012 done 2026-12-31: panel "Live edit" changes values while the simulation runs.
 - 009 done 2026-12-31: a case can run with firmware (lohuwika-emu). 010 done 2026-12-31: pins and UART in the waveform panel. 011: merged except the CI job.
 
-- 062 done 2026-12-31: cleanup after 061, 041, 012, 009, 010. It found 063 and 064. Next cleanup: also the files of 011.
+- 062 done 2026-12-31: cleanup after 061, 041, 012, 009, 010. It found 063 and 064, both fixed 2026-12-31. Next cleanup: also the files of 011.
 
 ## Waiting (and why)
 
