@@ -22,7 +22,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 ## Can start now
 
 - 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012 done 2026-12-31: panel "Live edit" changes values while the simulation runs.
-- 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
+- 009: locked again 2026-12-31 by dennisclaude1 (lock of 2026-12-26 was stale; the person of the lock gave the order). Must for 0.2.0.
 
 - Next cleanup: also the files skipped by cleanup 060 ([report](../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)) (2026-12-26).
 
