@@ -6,6 +6,7 @@ counts.
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | decision 011 (CI job); Windows by hand |
+| 062 | [Cleanup after 061, 041, 012, 009, 010](062-cleanup/rd.md) | ready | medium | - | dev | none |
 
 ## Releases
 
