@@ -27,6 +27,10 @@ scripts/full-test.sh -j 4
 - Step 3: `scripts/check-skips.sh --list`: no silent skip, and every test of
   `cargo test -- --list` has a result line. A run that leaves out a test
   fails with `missing test in full run: <test>`.
+  Output of other tests on the same line does not hide a result: text before
+  `test <name> ... `, after the result word, or between `... ` and the
+  result word (which may then start a later line) (studio#059). Tests of
+  the script: `crates/studio-core/tests/check_skips.rs` (Unix).
 - Any red step: run red (`full run: FAILED`). No retry, no second try of the
   wall-time test. Logs: `$FULL_TEST_LOGS` or a new folder in `$TMPDIR`.
 - `cargo test --workspace --release --locked` alone runs the wall-time test
@@ -59,6 +63,18 @@ studio#029, 008 C4: 20 signals x 1e6 points, frame and tessellation under
 ```sh
 cargo test --release --locked -p lohuwika-studio --test gui -- speed_slow::waveform_redraw_wall_time --test-threads=1
 ```
+
+## Progress frame time
+
+studio#058, 005 C11: 100 progress lines in 1 s, each frame under 50 ms. Two
+tests in `crates/studio-app/tests/gui/progress.rs`:
+
+- `progress::progress_rate`: CPU time of the GUI thread (crate `cpu-time`),
+  as the waveform test above. Stable on a busy machine.
+- `progress::speed_slow::progress_rate_wall_time`: wall time; it also sees a
+  frame that blocks without using CPU. [Full run](#full-run) step 2 runs it
+  alone. The CI step "Test (wall time, alone)" names only the waveform test
+  so far (`.github/` is protected): CI does not run it yet.
 
 ## Tests with the real LoHuWiKa
 
@@ -131,6 +147,32 @@ without `LOHUWIKA_BIN`.
 ```sh
 LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test report -- --ignored
+```
+
+## Live edit with the real LoHuWiKa
+
+`crates/studio-core/tests/live_edit.rs` has one `#[ignore]` test
+`needs_engine_live_edit` (studio#012): RC low-pass, R1 from 1k to 2k at 5 ms;
+the curve must follow the formula with the new time constant. Fails without
+`LOHUWIKA_BIN`.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test live_edit -- --ignored
+```
+
+## Live layout with the real LoHuWiKa
+
+`crates/studio-core/tests/live_layout.rs` has one `#[ignore]` test
+`needs_engine_live_board` (studio#041): attaches to `lohuwika live` of
+`tests/data/live/layout.kicad_pcb`, moves a part, saves half a file, then the
+first board. Fails without `LOHUWIKA_BIN`. `layout.jsonl` is the output of the
+real program for these steps (LoHuWiKa#113, 2026-12-31; `--mc 20 --seed 1`),
+replayed by the other tests; its temporary folder was cut from one path.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test live_layout -- --ignored
 ```
 
 ## Live Monte Carlo with the real LoHuWiKa

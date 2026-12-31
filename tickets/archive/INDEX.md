@@ -4,6 +4,7 @@
 |---|---|---|---|---|---|
 | 001 | Rust GUI base | done | 2026-11-29 | dev | [001](001-rust-base/SUMMARY.md) |
 | 002 | Project workspace: create, open, manage | done | 2026-12-07 | dev | [002](002-project-workspace/SUMMARY.md) |
+| 012 | Live edit: change part values while the simulation runs | done | 2026-12-31 | dev | [012](012-live-edit/SUMMARY.md) |
 | 017 | Cargo.lock pins a yanked serde; cargo deny fails | done | 2026-12-11 | dev | [017](017-yanked-serde/SUMMARY.md) |
 | 018 | Library browser and part editor | done | 2026-12-11 | dev | [018](018-library-browser-editor/SUMMARY.md) |
 | 023 | Read-only save tests fail when run as root | done | 2026-12-11 | dev | [023](023-root-read-only-tests/SUMMARY.md) |
@@ -35,6 +36,7 @@
 | 022 | Live Monte Carlo and layout view (layout part: 041) | done | 2026-12-26 | dev | [022](022-live-monte-carlo-view/SUMMARY.md) |
 | 039 | Missing tests for waveform panes, test runner and editor details | done | 2026-12-26 | dev | [039](039-missing-panel-tests/SUMMARY.md) |
 | 036 | Windows: line of an included file is marked in the case | done | 2026-12-26 | dev | [036](036-windows-include-line/SUMMARY.md) |
+| 041 | Live layout view: `lohuwika live` in the Live panel | done | 2026-12-31 | dev | [041](041-live-layout-view/SUMMARY.md) |
 | 042 | Cleanup after 005, 022, 032, 037, 038 | done | 2026-12-26 | dev | [042](042-cleanup/SUMMARY.md) |
 | 035 | Windows CI red: report tests expect a path with `/` | done | 2026-12-26 | dev | [035](035-windows-report-path/SUMMARY.md) |
 | 040 | Wall-time redraw test fails in local full runs under load | done | 2026-12-26 | dev | [040](040-wall-time-full-run/SUMMARY.md) |
@@ -43,4 +45,18 @@
 | 043 | Run test race: a short fake run can end before the first poll | done | 2026-12-26 | dev | [043](043-run-after-finish-race/SUMMARY.md) |
 | 045 | Windows CI red: `tests/live.rs` crashes with STATUS_STACK_BUFFER_OVERRUN | done | 2026-12-26 | dev | [045](045-windows-live-test-crash/SUMMARY.md) |
 | 046 | Tests panel: pass the part library to `lohuwika test` for projects with devices | done | 2026-12-26 | dev | [046](046-tests-panel-library/SUMMARY.md) |
-| 009 | Start lohuwika-emu with a run, firmware co-simulation from Studio | done | 2026-12-26 | dev | [009](009-emu-process/SUMMARY.md) |
+| 047 | Cleanup after 035, 040, 044, 020, 043 | done | 2026-12-26 | dev | [047](047-cleanup/SUMMARY.md) |
+| 048 | Stimulus editor: a tolerance edit deletes `[[tolerance.items]]` written as array of tables | done | 2026-12-26 | dev | [048](048-tolerance-items-data-loss/SUMMARY.md) |
+| 050 | Stimulus editor: list sweep splits string values with spaces | done | 2026-12-26 | dev | [050](050-sweep-values-with-spaces/SUMMARY.md) |
+| 049 | Stimulus editor: clearing a middle field moves the later values left | done | 2026-12-26 | dev | [049](049-stimulus-form-empty-field-shift/SUMMARY.md) |
+| 051 | Stimulus editor: a dead check thread never shows STU202 and leaves the check copy | done | 2026-12-26 | dev | [051](051-project-check-thread-death/SUMMARY.md) |
+| 053 | Stimulus editor: "Add stimulus" replaces an existing stimulus without asking | done | 2026-12-26 | dev | [053](053-add-stimulus-replaces/SUMMARY.md) |
+| 052 | Stimulus preview: time label always starts at 0 | done | 2026-12-26 | dev | [052](052-preview-time-label/SUMMARY.md) |
+| 055 | Cleanup after 048, 050, 049, 051, 053 | done | 2026-12-26 | dev | [055](055-cleanup/SUMMARY.md) |
+| 056 | Stimulus editor: a list sweep value with a line break and `\` or `"` changes on an edit | done | 2026-12-26 | dev | [056](056-sweep-values-line-break/SUMMARY.md) |
+| 057 | Stimulus editor: a draft form stays after device removal, reload or project change | done | 2026-12-26 | dev | [057](057-stimulus-draft-other-device/SUMMARY.md) |
+| 054 | Stimulus editor: missing tests found by cleanup 047 | done | 2026-12-26 | dev | [054](054-stimulus-editor-missing-tests/SUMMARY.md) |
+| 058 | `progress::progress_rate` measures wall time per frame and fails on busy Windows runners | done | 2026-12-26 | dev | [058](058-progress-rate-wall-time/SUMMARY.md) |
+| 059 | `scripts/check-skips.sh` reports a passed test as missing when stderr shares its result line | done | 2026-12-26 | dev | [059](059-check-skips-interleaved-stderr/SUMMARY.md) |
+| 060 | Cleanup after 056, 057, 054, 058, 059 | done | 2026-12-26 | dev | [060](060-cleanup/SUMMARY.md) |
+| 061 | Stimulus editor: the typed drive name stays with the device index after removal, reload or project change | done | 2026-12-26 | dev | [061](061-new-drive-other-device/SUMMARY.md) |

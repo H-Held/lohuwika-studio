@@ -15,6 +15,8 @@ mod import;
 mod kicad_sexpr;
 mod library;
 mod live;
+mod live_edit;
+mod live_layout;
 mod probe;
 mod progress;
 mod project;
@@ -67,6 +69,11 @@ pub use live::{
     NO_RUNS, Parsed, UPDATE_INTERVAL, UPDATES_PER_SECOND, WorstRun, max_per_second,
     parse_live_line, short_number, stats_line, worst_line,
 };
+pub use live_edit::{
+    CliSessionLink, DEFAULT_SPEED, DEFAULT_STEP, EditParam, EditSession, EditSlider, EditStatus,
+    MAX_VALUES, MIN_STEP, SPEEDS, SessionLink, edit_params,
+};
+pub use live_layout::{HIGHLIGHT_TIME, LayoutChange, LayoutCheck, LiveProblem};
 pub use probe::{
     CliProber, EMU_ENV, EMU_PROGRAM, EmuInfo, Ended, EngineInfo, PROBE_TIMEOUT, Probe, Prober,
     Unknown, VERSION_ARGS, find_emu, parse_emu, parse_engine, probe_emu, probe_engine,

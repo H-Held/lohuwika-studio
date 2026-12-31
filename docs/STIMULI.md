@@ -26,6 +26,11 @@ Code: `crates/studio-core/src/stimuli/`, panel
   (unsaved edits are lost). Other save errors: `STU204`.
 - `devices` or `sweep` in another form than `[[...]]` tables: shown as no
   entries, adding is refused with `STU206`. LoHuWiKa reports the form (E1501).
+- `[tolerance]` items in another form than `items = [ {...}, ... ]`, an
+  array of inline tables (for example `[[tolerance.items]]`, `items = {...}`
+  or an entry that is no inline table): every tolerance change is refused with
+  `STU206` at `tolerance.items`, and nothing is written, also not `n`, `seed`
+  or `wc`. `tolerance` itself no table: `STU206` at `tolerance`.
 
 ## Check
 
@@ -34,7 +39,8 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
 
 - `<copy>` is `.studio-check-<process>-<n>.lohuwika.toml` next to the project
   file, so the netlist, the KiCad netlist and stimulus files resolve as for
-  the file itself. It is removed after the check. Studio itself skips these
+  the file itself. It is removed after the check, also when the check ends
+  without an answer (studio#051). Studio itself skips these
   files when it looks for the project file; `lohuwika` commands on the
   project folder see a second project file while a check runs.
 - Libraries: the LoHuWiKa `library/` next to the programs, and the project
@@ -46,7 +52,9 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
   problems elsewhere (`[[tests]]`, the netlist) are listed under "Other
   problems in the project file" and do not block saving.
 - `lohuwika` not found: `STU030`. An engine without `check-project`, or
-  another failure: `STU202` with the error line. A `project_check_version`
+  another failure: `STU202` with the error line. A check that ends without
+  an answer (an internal failure): `STU202` `check stopped unexpectedly` at
+  once, for the text it checked (studio#051). A `project_check_version`
   other than 1.x: `STU203`. Saving waits until a check works.
 
 ## Panel
@@ -61,19 +69,36 @@ Every change is checked by `lohuwika check-project <copy> --library <dir>...
 - Stimulus per drive: mode list (constant, steps, ramp, curve (table), sine,
   profile, random (seeded)) and one field per argument; "Add stimulus" with
   the drive name (first free drive of the part), "Remove stimulus". Text that
-  is no mode stays editable as one line.
+  is no mode stays editable as one line. A drive that has a stimulus: "Add
+  stimulus" is disabled with the note `Drive '<drive>' already has a
+  stimulus; edit or remove it above`.
+- Stimulus arguments are written by position. An empty field before a filled
+  one (ramp "to" cleared, random "mean" cleared) is not written, so no value
+  moves into another field. The note `Fill '<field>' to write the stimulus;
+  the file keeps '<text>'` shows until it is filled; the file keeps the old
+  text. Empty fields at the end are left out at once.
+- A text field with focus shows what was typed, the document gets the
+  value at once. So a space typed at the end of the sweep "values" line stays
+  until the next value is typed. Without focus a field shows the document.
 - Interference sources (LoHuWiKa#104) are no stimulus mode of format 1.0. They
   are SPICE sources of `library/spice/interference.lib`, set in the netlist.
 - Sweep: list, linear (`step`), per decade, per octave; fields as in the
-  format. Monte Carlo: runs (`n`), seed, worst case, items (element, type or
-  param, percent, dist).
+  format. List values are one line, separated by spaces; a value with a
+  space, a quote or no text is shown in quotes as a TOML string (`"1 k"`)
+  and stays one value (studio#050). A value with a line break, a tab or
+  another control character is quoted too, with TOML escapes (`\n`, `\t`,
+  `\r`, `\uXXXX`), so it reads back the same (studio#056). A quote without
+  its end takes the rest of the line. Monte Carlo: runs (`n`), seed, worst
+  case, items (element, type or param, percent, dist).
 - Numbers and `true`/`false` are written as TOML values; other text as a
   string (`"2 m"`, `"1k"`, `"{x}"`).
 
 ## Preview
 
 A drawing of the stimulus over time, with its value range and end time. Not
-the engine's result.
+the engine's result. The text under it is `<low> .. <high> | <t0> .. <t1> s`:
+the value range and the drawn time range. `<t0>` is the first drawn time, for
+example 1 s for `steps 1:5 2:6` without a drive `default` (studio#052).
 
 - constant: 1 s. steps: values hold, the drive's `default` before the first
   time, end at 1.25 times the last time. ramp: end at 1.25 times its end.

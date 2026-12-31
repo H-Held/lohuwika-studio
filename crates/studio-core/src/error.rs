@@ -215,6 +215,15 @@ pub enum Error {
         port: u16,
         reason: String,
     },
+    // Live edit (studio#012): STU110 to STU119.
+    LiveSession {
+        /// Message of the session, with its E-code.
+        text: String,
+    },
+    LiveSessionEnded {
+        /// `None`: ended by a signal.
+        code: Option<i32>,
+    },
     // Version compatibility (studio#007): STU060 to STU063.
     EngineIncompatible {
         api: Version,
@@ -340,6 +349,8 @@ impl Error {
             Self::LiveEnded { .. } => "STU220",
             Self::LiveVersion { .. } => "STU221",
             Self::LiveConnect { .. } => "STU222",
+            Self::LiveSession { .. } => "STU110",
+            Self::LiveSessionEnded { .. } => "STU111",
             Self::EngineIncompatible { .. } => "STU060",
             Self::EmuIncompatible { .. } => "STU061",
             Self::ProgramNotFound { .. } => "STU062",
@@ -572,6 +583,11 @@ impl fmt::Display for Error {
                 f,
                 "cannot connect to the live stream on port {port}: {reason}"
             ),
+            Self::LiveSession { text } => write!(f, "live session error: {text}"),
+            Self::LiveSessionEnded { code: Some(code) } => {
+                write!(f, "live session ended (exit {code})")
+            }
+            Self::LiveSessionEnded { code: None } => f.write_str("live session ended (no exit code)"),
             Self::EngineIncompatible {
                 api,
                 supported,

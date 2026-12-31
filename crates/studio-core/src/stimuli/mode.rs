@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::spice_number;
+use crate::{format_value, spice_number};
 
 /// Stimulus modes of the project file format 1.0 (`.stim` modes).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -87,6 +87,10 @@ impl Mode {
     }
 }
 
+/// Fields of `random` written by position (mean, sigma, bandwidth); the
+/// seed follows as `seed=`.
+const RANDOM_POSITIONAL: usize = 3;
+
 /// A stimulus as mode and argument fields.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StimulusForm {
@@ -138,7 +142,7 @@ impl StimulusForm {
                         None => plain.push(word),
                     }
                 }
-                if plain.len() > 3 {
+                if plain.len() > RANDOM_POSITIONAL {
                     return None;
                 }
                 for (field, word) in form.fields.iter_mut().zip(plain) {
@@ -157,8 +161,29 @@ impl StimulusForm {
         Some(form)
     }
 
-    /// `<mode> <arguments>` as written into the project file. Empty optional
-    /// fields are left out.
+    /// The first empty field that has a filled field after it, among the
+    /// fields written by position (`pwl` and `steps` have none). The text of
+    /// such a form would move the later values into the wrong fields, so the
+    /// editor does not write it (studio#049).
+    pub fn gap(&self) -> Option<usize> {
+        let filled = |f: &String| !f.trim().is_empty();
+        let fields = self.fields.get(..self.positional())?;
+        let last = fields.iter().rposition(filled)?;
+        fields[..last].iter().position(|f| !filled(f))
+    }
+
+    /// Number of fields written by position, at most the number of fields.
+    fn positional(&self) -> usize {
+        let count = match self.mode {
+            Mode::Pwl | Mode::Steps => 0,
+            Mode::Random => RANDOM_POSITIONAL,
+            _ => self.fields.len(),
+        };
+        count.min(self.fields.len())
+    }
+
+    /// `<mode> <arguments>` as written into the project file. Empty fields
+    /// are left out; check [`Self::gap`] first.
     pub fn text(&self) -> String {
         let field = |n: usize| self.fields.get(n).map_or("", |f| f.trim());
         let mut words = vec![self.mode.word().to_string()];
@@ -175,16 +200,17 @@ impl StimulusForm {
                     words.push(pairs.to_string());
                 }
             }
-            Mode::Random => {
-                words.extend((0..3).map(|n| field(n).to_string()));
-                words.push(format!("seed={}", field(3)));
+            _ => {
+                words.extend(
+                    (0..self.positional())
+                        .map(field)
+                        .filter(|f| !f.is_empty())
+                        .map(str::to_string),
+                );
+                if self.mode == Mode::Random {
+                    words.push(format!("seed={}", field(RANDOM_POSITIONAL)));
+                }
             }
-            _ => words.extend(
-                (0..self.fields.len())
-                    .map(field)
-                    .filter(|f| !f.is_empty())
-                    .map(str::to_string),
-            ),
         }
         words.join(" ")
     }
@@ -236,6 +262,20 @@ impl Preview {
     /// First and last time of the points.
     pub fn time_range(&self) -> Option<(f64, f64)> {
         Some((self.points.first()?.0, self.points.last()?.0))
+    }
+
+    /// Text under the plot: `<low> .. <high> | <t0> .. <t1> s`, the value
+    /// range and the drawn time range (studio#052). `None` without points.
+    pub fn range_text(&self) -> Option<String> {
+        let (t0, t1) = self.time_range()?;
+        let (low, high) = self.value_range()?;
+        Some(format!(
+            "{} .. {} | {} .. {} s",
+            format_value(low),
+            format_value(high),
+            format_value(t0),
+            format_value(t1)
+        ))
     }
 }
 
@@ -324,13 +364,17 @@ pub fn preview(text: &str, context: &PreviewContext) -> Preview {
         }
         Mode::Profile => {
             let name = form.fields[0].trim();
-            let found = context
-                .libraries
-                .iter()
-                .map(|dir| dir.join("profiles").join(format!("{name}.csv")))
-                .find(|file| file.is_file());
+            let found = (!name.is_empty())
+                .then(|| {
+                    context
+                        .libraries
+                        .iter()
+                        .map(|dir| dir.join("profiles").join(format!("{name}.csv")))
+                        .find(|file| file.is_file())
+                })
+                .flatten();
             match found {
-                Some(file) if !name.is_empty() => table(&file, ""),
+                Some(file) => table(&file, ""),
                 _ => Preview::note(format!(
                     "No preview: profile '{name}' is in no part library"
                 )),

@@ -9,6 +9,8 @@ use std::fs;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use cpu_time::ThreadTime;
+
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
@@ -210,10 +212,10 @@ fn progress_hidden_when_idle() {
     assert!(harness.query_by_role(Role::ProgressIndicator).is_none());
 }
 
-/// C11: 100 events in 1 s: the shown value changes at least 10 times, each
-/// frame takes under 50 ms.
-#[test]
-fn progress_rate() {
+/// C11: 100 events in 1 s at the frame rate of a run (`RUN_REPAINT`, 50
+/// ms): the shown value changes at least 10 times, reaches 100 %, and
+/// `frame_time` gives each frame. Returns the slowest frame.
+fn progress_rate_slowest(frame_time: impl Fn(&mut dyn FnMut()) -> Duration) -> Duration {
     let mut s = setup_running();
     let script = s.script.clone();
     let feeder = std::thread::spawn(move || {
@@ -227,9 +229,7 @@ fn progress_rate() {
     let mut slowest = Duration::ZERO;
     let start = Instant::now();
     while start.elapsed() < Duration::from_millis(1500) {
-        let frame = Instant::now();
-        s.harness.step();
-        slowest = slowest.max(frame.elapsed());
+        slowest = slowest.max(frame_time(&mut || s.harness.step()));
         let text = bar(&s.harness);
         if shown.last() != Some(&text) {
             shown.push(text);
@@ -241,5 +241,42 @@ fn progress_rate() {
     s.harness.step();
     assert_eq!(bar(&s.harness), "100 %");
     assert!(shown.len() >= 10, "{shown:?}");
-    assert!(slowest < Duration::from_millis(50), "{slowest:?}");
+    slowest
+}
+
+/// C11, each frame under 50 ms. Clock: CPU time of the GUI thread, as
+/// `live::frames_under_50_ms_while_1000_runs_stream` (studio#022) and
+/// `speed_medium::waveform_redraw_20_signals_1e6_points` (studio#029).
+/// TC-058-1: was wall time, which failed on busy Windows runners although
+/// the code did not change (245 ms in CI run 51920512216, again in
+/// 51941646481). Limit unchanged. A frame that blocks (sleeps) uses no CPU:
+/// `speed_slow::progress_rate_wall_time` checks that. Windows
+/// (`GetThreadTimes`): resolution one tick, about 15.6 ms.
+#[test]
+fn progress_rate() {
+    let slowest = progress_rate_slowest(|frame| {
+        let start = ThreadTime::now();
+        frame();
+        start.elapsed()
+    });
+    assert!(slowest < Duration::from_millis(50), "CPU time {slowest:?}");
+}
+
+mod speed_slow {
+    use std::time::{Duration, Instant};
+
+    use super::progress_rate_slowest;
+
+    /// C11 as the user feels it: wall time, each frame under 50 ms, also a
+    /// frame that blocks (TC-058-1). Fails when other work shares the
+    /// CPU: full run step 2 runs it alone (docs/TESTING.md).
+    #[test]
+    fn progress_rate_wall_time() {
+        let slowest = progress_rate_slowest(|frame| {
+            let start = Instant::now();
+            frame();
+            start.elapsed()
+        });
+        assert!(slowest < Duration::from_millis(50), "wall time {slowest:?}");
+    }
 }

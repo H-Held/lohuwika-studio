@@ -13,6 +13,7 @@ use toml_edit::{DocumentMut, Item, Value};
 
 use super::curve::CurveRef;
 use crate::Error;
+use crate::stimuli::value_text;
 
 /// Type of a part parameter (`type` in the part file).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -231,19 +232,6 @@ fn typed_value(kind: ParamKind, text: &str) -> Value {
         | (ParamKind::Integer, Some(value @ Value::Integer(_)))
         | (ParamKind::Boolean, Some(value @ Value::Boolean(_))) => value,
         _ => Value::from(text),
-    }
-}
-
-/// Text of a value as shown in the form: strings without quotes, numbers and
-/// booleans as written.
-fn value_text(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.value().clone(),
-        other => {
-            let mut bare = other.clone();
-            bare.decor_mut().clear();
-            bare.to_string()
-        }
     }
 }
 

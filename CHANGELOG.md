@@ -16,6 +16,18 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
   ([docs/FIRMWARE.md](docs/FIRMWARE.md)). Waveform reader skips the line
   `# stopped at <t> s`. (Y)
 
+- Live edit (studio#012): panel "Live edit" runs the selected case with
+  `lohuwika session`; sliders for R, C, L and constant sources change the
+  value while the curve grows; pause, speed 1 ms to 1 s per second, step;
+  errors `STU110` and `STU111`. Needs LoHuWiKa with `lohuwika session`
+  (LoHuWiKa#074). See [docs/LIVE_EDIT.md](docs/LIVE_EDIT.md). (Y)
+
+- Live layout view (studio#041): the "Live" panel attached to `lohuwika live`
+  shows a table per layout check with the changed values, highlighted for 2 s,
+  and the errors of a board that cannot be read (E1420) while the last state
+  stays. Needs LoHuWiKa with `lohuwika live` (LoHuWiKa#113). See
+  [docs/LIVE.md](docs/LIVE.md#layout-checks-while-placing). (Y)
+
 - Device and stimulus editor (studio#020): panel "Stimuli" for `[[devices]]`
   with their `stimulus`, `[[sweep]]` and `[tolerance]` of the project file
   (LoHuWiKa#335, format 1.0); all seven stimulus modes with a preview; field
@@ -126,8 +138,71 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 - Tests for pane modes and `NO_SIGNAL` of the waveform panel, the
   `OPEN_AT_FAILURE` hover, the colours of `-`, `error`, `queued` and
   `stopped` rows, the undo limit `UNDO_MAX` and `line_of` (studio#039). (none)
+- Tests for stimulus editor paths without a test (studio#054, cleanup 047
+  F26): `STU206` for `sweep` in another form, `STU201` (file not UTF-8),
+  `STU204` for an IO error at save, `STU030` from `CliProjectChecker`,
+  "Reload" after `STU205`, `project_libraries` with `libraries/`, the steps
+  preview default from the part's `[[drives]]`, and "Add stimulus"
+  pre-filled with the first free drive. (none)
 
 ### Fixed
+
+- Dependencies `zbus` 5.19.2 and `zvariant` 5.15.2 (accessibility on Linux, through `eframe`): fixes of RUSTSEC-2026-0724,
+  RUSTSEC-2026-0740 and RUSTSEC-2026-0741. The CI job "Dependencies and licences" is green again. (Z)
+- Stimulus editor: the "drive" field of "Add stimulus" no longer shows the
+  text of another device after a device removal, "Reload" or another
+  project; a pre-filled drive is always one of the device's own part
+  (studio#061). (Z)
+
+- Full run: `scripts/check-skips.sh --list` no longer reports a passed test
+  as `missing test in full run` when another test's output is on the same
+  line as its result (studio#059). A test without a result is still
+  reported. (none)
+
+- GUI test `progress_rate` no longer fails on a busy Windows runner: it
+  measures the CPU time of the GUI thread per frame (50 ms unchanged); the
+  wall-time check is kept as `speed_slow::progress_rate_wall_time`, run
+  alone (studio#058, TC-058-1). (none)
+
+- Stimulus editor: a half-filled stimulus form (studio#049) no longer shows
+  up at another device with the same drive and text. It is dropped on
+  "Reload", when another project opens and with its device; it moves with its
+  device when an earlier device is removed (studio#057). (Z)
+
+- Stimulus editor, list sweep (studio#056): a value with a line break, a tab
+  or another control character is shown with TOML escapes (`"a\nb"`), so an
+  edit of the "values" line keeps it as it was. Before, such a value with a
+  `\` or `"` changed on any edit of the line. (Z)
+
+- Stimulus preview (studio#052): the time range under the plot starts at the
+  first drawn time, as the plot does (`steps 1:5 2:6` without a default:
+  `5 .. 6 | 1 .. 2.5 s`, before `0 .. 2.5 s`). Previews from 0 s keep their
+  text. (Z)
+
+- Stimulus editor: "Add stimulus" no longer replaces the stimulus of a drive
+  that has one. The button is disabled with a note naming the drive
+  (studio#053). (Z)
+
+- Stimulus editor (studio#051): a check that ends without an answer (the
+  checker failed inside Studio) now shows `STU202` `check stopped
+  unexpectedly` at once; before, Save said "checking" until the next edit.
+  The `.studio-check-*` copy is removed in this case too. (Z)
+
+- Stimulus editor: clearing a middle field of a stimulus (ramp "to", random
+  "mean") no longer moves the later values into the wrong fields. The text is
+  written again when the field is filled; a note names the field. A text
+  field keeps what was typed while it has focus, so a space typed at the end
+  of the sweep "values" line no longer disappears (studio#049). (Z)
+
+- Stimulus editor, list sweep (studio#050): a value with a space, a quote or
+  no text is shown in quotes (`"1 k"`), so an edit of the line keeps it one
+  value. Before, `values = ["1 k", "2 k"]` became `[1, "k", 2, "k"]` on the
+  first edit. Values without spaces are shown and split as before. (Z)
+
+- Stimulus editor: a tolerance change no longer deletes `[tolerance]` items
+  written as `[[tolerance.items]]`, an inline table or a list with an entry
+  that is no inline table. Such a change is refused with `STU206` at
+  `tolerance.items`, and the file stays byte for byte (studio#048). (Z)
 
 - Tests panel: `lohuwika test` gets the part libraries as `--library`, the
   same lookup as the stimulus editor, so projects with `[[devices]]` run

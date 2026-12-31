@@ -7,6 +7,7 @@ mod checks;
 mod editor;
 mod firmware;
 mod library;
+mod live_edit_panel;
 mod live_panel;
 mod report_panel;
 mod screenshot;
@@ -28,8 +29,8 @@ use studio_core::{
 };
 use studio_core::{CORES_LABEL, CoreChoice, CoreCount, NEXT_RUN_NOTE, SystemCores};
 use studio_core::{
-    CaseChecker, CliCaseChecker, CliLiveEngine, CliReportEngine, CliTestEngine, LiveEngine,
-    ProjectChecker, ReportEngine, TestEngine,
+    CaseChecker, CliCaseChecker, CliLiveEngine, CliReportEngine, CliSessionLink, CliTestEngine,
+    LiveEngine, ProjectChecker, ReportEngine, SessionLink, TestEngine,
 };
 
 pub use checks::{
@@ -46,10 +47,14 @@ pub use firmware::{
     FIRMWARE_CHECKBOX, FIRMWARE_FILE_LABEL, FIRMWARE_HEADING, FirmwarePanel, PINS_LABEL,
     RELOAD_TARGETS, SAVE_FIRMWARE, TARGET_LABEL, case_name,
 };
+pub use live_edit_panel::{
+    ADD_SLIDER, LIVE_EDIT_BUTTON, LIVE_EDIT_HEADING, LiveEditPanel, NO_PARAMS, PAUSE_LIVE,
+    RESUME_LIVE, SHOW_CURVE, SPEED_LABEL, START_LIVE, STEP_LABEL, STEP_TOO_SMALL, STOP_LIVE,
+};
 pub use live_panel::{
-    ATTACH, ENGINE_BLOCKED, LIVE_BUTTON, LIVE_HEADING, LivePanel, PORT_LABEL, RUNS_LABEL,
-    SELECT_CASE, START_MC, STOP_STREAM, STREAM_RUNNING, WAITING_FIRST, WAVEFORM_NEEDS_START,
-    WORST_HEADING, start_hover_text,
+    ATTACH, ENGINE_BLOCKED, LAYOUT_HEADING, LIVE_BUTTON, LIVE_HEADING, LivePanel, MAX_CHANGES,
+    NEW_MARK, NO_CHANGES, PORT_LABEL, RUNS_LABEL, SELECT_CASE, START_MC, STOP_STREAM,
+    STREAM_RUNNING, WAITING_FIRST, WAVEFORM_NEEDS_START, WORST_HEADING, start_hover_text,
 };
 pub use report_panel::{
     AUTO_REGENERATE, EXPORT_PDF, OPEN_PDF, PdfOpener, READING_CHECKS, REFRESH_CHECKS,
@@ -61,7 +66,7 @@ pub use stimuli_panel::{
     ADD_DEVICE, ADD_STIMULUS, ADD_SWEEP, ADD_TOL_ITEM, ADD_TOLERANCE, CANCEL_REMOVE,
     CONFIRM_REMOVE, NEW_NAME_LABEL, NEW_PART_LABEL, OTHER_PROBLEMS, RELOAD_STIMULI, REMOVE_DEVICE,
     REMOVE_STIMULUS, REMOVE_SWEEP, REMOVE_TOLERANCE, SAVE_STIMULI, STIMULI_BUTTON, STIMULI_HEADING,
-    StimuliPanel, confirm_remove_text,
+    StimuliPanel, confirm_remove_text, drive_taken_text, gap_text,
 };
 pub use tests_panel::{
     OPEN_AT_FAILURE, RUN_ALL, RUN_SELECTED, STOP_TESTS, TEST_COLUMNS, TESTS_BUTTON, TESTS_HEADING,
@@ -150,6 +155,7 @@ pub struct App {
     threads_error: Option<(PathBuf, Error)>,
     report: ReportPanel,
     live: LivePanel,
+    live_edit: LiveEditPanel,
     compat: CompatCheck,
     engine: Status,
     emu: Status,
@@ -178,6 +184,9 @@ impl App {
             settings.lohuwika_path.clone(),
         )));
         let live = LivePanel::new(Box::new(CliLiveEngine::new(settings.lohuwika_path.clone())));
+        let live_edit = LiveEditPanel::new(Box::new(CliSessionLink::new(
+            settings.lohuwika_path.clone(),
+        )));
         let compat = CompatCheck::new(
             Compat::CURRENT,
             Arc::new(CliProber::new(settings.lohuwika_path.clone())),
@@ -205,6 +214,7 @@ impl App {
             threads_error: None,
             report,
             live,
+            live_edit,
             compat,
             engine: Status::not_found(Program::Engine),
             emu: Status::not_found(Program::Emu),
@@ -309,6 +319,18 @@ impl App {
     pub fn with_live_engine(mut self, engine: Box<dyn LiveEngine>) -> Self {
         self.live.set_engine(engine);
         self
+    }
+
+    /// Replaces the session program of the live edit panel (tests: a fake).
+    #[must_use]
+    pub fn with_session_link(mut self, link: Box<dyn SessionLink>) -> Self {
+        self.live_edit.set_link(link);
+        self
+    }
+
+    /// Live edit panel (studio#012).
+    pub const fn live_edit(&self) -> &LiveEditPanel {
+        &self.live_edit
     }
 
     /// Live Monte Carlo panel (studio#022).
@@ -444,6 +466,12 @@ impl App {
                 {
                     self.live.toggle();
                 }
+                if ui
+                    .selectable_label(self.live_edit.is_open(), LIVE_EDIT_BUTTON)
+                    .clicked()
+                {
+                    self.live_edit.toggle();
+                }
             });
         });
         self.compat_status_bar(ui);
@@ -516,6 +544,10 @@ impl App {
             engine_block.as_deref(),
             &mut self.waveform,
         );
+        self.live_edit
+            .update(ui.ctx(), self.case.as_deref(), &mut self.waveform);
+        self.live_edit
+            .show(ui, engine_block.as_deref(), &mut self.waveform);
         self.checks.follow(self.waveform.file());
         self.checks.show(ui, &mut self.waveform);
         self.waveform.show(ui);
@@ -556,6 +588,7 @@ impl App {
                 // No run without its project.
                 self.run.stop();
                 self.live.session_mut().stop();
+                self.live_edit.close_run();
                 self.case = None;
                 self.waveform.close();
             }
@@ -587,6 +620,7 @@ impl App {
         }
         self.run.stop();
         self.live.session_mut().stop();
+        self.live_edit.close_run();
         self.case = None;
         self.waveform.close();
         // Saves a modified case of the old project; on a save error the
@@ -911,6 +945,8 @@ impl App {
                     self.report
                         .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.live.set_lohuwika_path(settings.lohuwika_path.clone());
+                    self.live_edit
+                        .set_lohuwika_path(settings.lohuwika_path.clone());
                     self.editor.set_checker(Arc::new(CliCaseChecker::new(
                         settings.lohuwika_path.clone(),
                     )));

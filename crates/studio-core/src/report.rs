@@ -178,7 +178,7 @@ impl CliReportEngine {
 
 /// Reads a pipe line by line on its own thread: every line goes to `lines`,
 /// the whole text is the thread's result. A full pipe would stop the engine.
-pub(crate) fn read_lines(
+pub(crate) fn spawn_line_reader(
     pipe: Option<impl Read + Send + 'static>,
     lines: Sender<String>,
 ) -> Option<JoinHandle<String>> {
@@ -227,8 +227,8 @@ impl ReportEngine for CliReportEngine {
                 reason: error.to_string(),
             })?;
         let (send, lines) = channel();
-        let stdout = read_lines(child.stdout.take(), send.clone());
-        let stderr = read_lines(child.stderr.take(), send);
+        let stdout = spawn_line_reader(child.stdout.take(), send.clone());
+        let stderr = spawn_line_reader(child.stderr.take(), send);
         let temp = temp_pdf(args, child.id());
         self.rest[job.index()].clear();
         self.active[job.index()] = Some(Process {
@@ -536,6 +536,28 @@ fn report_table<'a>(file: &Path, doc: &'a mut DocumentMut) -> Result<&'a mut Tab
         .ok_or_else(|| unreadable(file, "report must be a table"))
 }
 
+/// Sets `key` of `table` to `values`; an empty list removes the key.
+fn set_list(table: &mut Table, key: &str, values: &[String]) {
+    if values.is_empty() {
+        table.remove(key);
+    } else {
+        table.insert(key, string_array(values));
+    }
+}
+
+/// Removes an empty `[report]` table, then writes `doc` as
+/// [`write_if_changed`] does.
+fn write_report(file: &Path, before: &str, mut doc: DocumentMut) -> Result<bool, Error> {
+    if doc
+        .get("report")
+        .and_then(Item::as_table)
+        .is_some_and(Table::is_empty)
+    {
+        doc.remove("report");
+    }
+    write_if_changed(file, before, &doc)
+}
+
 /// Writes `doc` when its text differs from `before`. `true` if written.
 fn write_if_changed(file: &Path, before: &str, doc: &DocumentMut) -> Result<bool, Error> {
     let text = doc.to_string();
@@ -566,15 +588,8 @@ pub fn save_selection(file: &Path, selection: &Selection) -> Result<bool, Error>
             table.remove("checks");
         }
     }
-    if selection.exclude.is_empty() {
-        table.remove("exclude");
-    } else {
-        table.insert("exclude", string_array(&selection.exclude));
-    }
-    if table.is_empty() {
-        doc.remove("report");
-    }
-    write_if_changed(file, &before, &doc)
+    set_list(table, "exclude", &selection.exclude);
+    write_report(file, &before, doc)
 }
 
 /// `(stamp, n)` of `<stem>-<YYYYMMDDTHHMMSSZ>[-<n>].json`, the name
@@ -648,15 +663,8 @@ pub fn sync_sources(file: &Path, project_dir: &Path) -> Result<bool, Error> {
         .collect();
     sources.extend(reports);
     let table = report_table(file, &mut doc)?;
-    if sources.is_empty() {
-        table.remove("sources");
-    } else {
-        table.insert("sources", string_array(&sources));
-    }
-    if table.is_empty() {
-        doc.remove("report");
-    }
-    write_if_changed(file, &before, &doc)
+    set_list(table, "sources", &sources);
+    write_report(file, &before, doc)
 }
 
 /// Text after `error_line`: the engine's error line, or the last line.
@@ -1002,7 +1010,7 @@ impl ReportSession {
     /// again; while watching, the new run report goes into `sources`, so
     /// LoHuWiKa makes the report again.
     pub fn after_run(&mut self) {
-        if self.project.is_none() || self.list == ListState::Empty && !self.is_watching() {
+        if self.project.is_none() || (self.list == ListState::Empty && !self.is_watching()) {
             return;
         }
         self.refresh();
@@ -1102,13 +1110,14 @@ impl Drop for ReportSession {
 
 /// Program and arguments that open `file` with the system viewer ("Open").
 pub fn open_command(file: &Path) -> (OsString, Vec<OsString>) {
-    if cfg!(target_os = "windows") {
-        ("explorer".into(), vec![file.as_os_str().to_os_string()])
+    let program = if cfg!(target_os = "windows") {
+        "explorer"
     } else if cfg!(target_os = "macos") {
-        ("open".into(), vec![file.as_os_str().to_os_string()])
+        "open"
     } else {
-        ("xdg-open".into(), vec![file.as_os_str().to_os_string()])
-    }
+        "xdg-open"
+    };
+    (program.into(), vec![file.as_os_str().to_os_string()])
 }
 
 /// Opens `file` with the system viewer. Does not wait for the viewer.

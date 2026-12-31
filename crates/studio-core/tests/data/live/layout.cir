@@ -1,0 +1,11 @@
+* supply trace
+V1 in 0 10
+RT in out 1m
+RL out 0 1
+CL out 0 1n
+.tol c 0
+.tol r 1
+.tran 1u 20u 0 1u
+.meas tran drop max v(in,out) from=1u to=20u
+.check drop max=1
+.end

@@ -10,7 +10,7 @@
 - Merge into: dev
 - Needs: none (studio#032 done 2026-12-26)
 - Related: 029, 006, 021, 034
-- Decision: `decisions/closed/2026-12-15-029-wall-time-ci-step.md`; open: `decisions/open/2026-12-26-040-agents-full-run-command.md`
+- Decision: `decisions/closed/2026-12-15-029-wall-time-ci-step.md`; open: `decisions/closed/2026-12-26-040-agents-full-run-command.md`
 - Version impact: none
 
 ## Goal

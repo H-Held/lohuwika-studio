@@ -84,6 +84,12 @@
 //! `fake_old = true`: usage error `unknown command 'check-project'`, exit 2.
 //! `fake_args_log` as for `test`.
 //!
+//! Also (studio#012): `session` stands in for `lohuwika session` (LoHuWiKa
+//! `docs/api/session.md`), one signal `v(a)` that is the time. The first line
+//! of the netlist: `session ok`, `session exit <code>` (ends at the first
+//! `advance` with a line on stderr) or `session hang` (never answers an
+//! `advance`, also not after the input closed).
+//!
 //! Equality and result content are checked with the real `lohuwika`.
 
 use std::fmt::Write as _;
@@ -97,6 +103,46 @@ use std::time::Duration;
 #[path = "../fake_version.rs"]
 mod fake_version;
 
+fn session() -> ExitCode {
+    let mut words: Vec<String> = Vec::new();
+    let mut time = 0.0;
+    for line in std::io::stdin().lines().map_while(Result::ok) {
+        let ask: serde_json::Value = serde_json::from_str(&line).unwrap_or_default();
+        let param = |key: &str| ask["params"][key].clone();
+        let result = match ask["method"].as_str() {
+            Some("load") => {
+                let file = param("netlist").as_str().unwrap_or_default().to_string();
+                let text = fs::read_to_string(file).unwrap_or_default();
+                let first = text.lines().next().unwrap_or_default();
+                words = first.split_whitespace().map(str::to_string).collect();
+                serde_json::json!({"time": 0.0, "signals": ["v(a)"], "warnings": []})
+            }
+            Some("advance") => {
+                match words.get(1).map(String::as_str) {
+                    Some("exit") => {
+                        let _ = writeln!(std::io::stderr(), "fake session failed");
+                        let code = words.get(2).and_then(|w| w.parse().ok());
+                        return ExitCode::from(code.unwrap_or(1));
+                    }
+                    Some("hang") => loop {
+                        sleep(Duration::from_secs(1));
+                    },
+                    _ => {}
+                }
+                time = param("until").as_f64().unwrap_or(time);
+                serde_json::json!({"time": time, "done": true, "notices": []})
+            }
+            Some("get") => serde_json::json!({"time": [time], "signals": {"v(a)": [time]}}),
+            _ => serde_json::json!({}),
+        };
+        println!(
+            "{}",
+            serde_json::json!({"jsonrpc": "2.0", "id": ask["id"], "lohuwika_api": "0.1", "result": result})
+        );
+    }
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
@@ -105,6 +151,7 @@ fn main() -> ExitCode {
         Some("test") => return test(&args),
         Some("report") => return report(&args),
         Some("check-project") => return check_project(&args),
+        Some("session") => return session(),
         Some("--version") if args.len() == 2 => {
             println!("LoHuWiKa 0.0.9-fake");
             return ExitCode::SUCCESS;

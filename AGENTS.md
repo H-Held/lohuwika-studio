@@ -32,7 +32,7 @@ Details: WORKFLOW.md.
 - Rust: `cargo fmt --check`, `cargo clippy --workspace --all-targets --locked --
   -D warnings` and `cargo deny check` must pass before every commit, and the tests
   that WORKFLOW.md, "When to run what", asks for. All tests:
-  `cargo test --workspace --release --locked`. No `unsafe` without a comment explaining why it
+  `scripts/full-test.sh` (docs/TESTING.md, "Full run"). No `unsafe` without a comment explaining why it
   is sound.
 - Dependencies only under MIT, Apache-2.0, BSD, ISC, Zlib, Unicode or MPL-2.0
   (unmodified); never GPL/LGPL/AGPL. Other licences: one exception per package

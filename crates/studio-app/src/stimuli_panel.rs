@@ -6,15 +6,15 @@
 //! and checking live in `studio_core::StimulusEditor`; LoHuWiKa's
 //! `check-project` gives the field errors.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use eframe::egui;
 use studio_core::{
-    CliProjectChecker, Device, Mode, Preview, Problem, ProjectChecker, StimulusEditor,
-    StimulusForm, Sweep, SweepKind, TolItem, TolTarget, Tolerance, format_value, preview,
-    project_libraries,
+    CliProjectChecker, Device, Mode, Preview, Problem, ProjectChecker, ProjectDoc, StimulusEditor,
+    StimulusForm, Sweep, SweepKind, TolItem, TolTarget, Tolerance, preview, project_libraries,
 };
 
 use crate::error_label;
@@ -51,6 +51,16 @@ pub fn confirm_remove_text(name: &str) -> String {
     format!("Remove device '{name}' and its stimuli?")
 }
 
+/// Note under a form with an empty field before a filled one.
+pub fn gap_text(field: &str, text: &str) -> String {
+    format!("Fill '{field}' to write the stimulus; the file keeps '{text}'")
+}
+
+/// Note when "Add stimulus" names a drive that has a stimulus.
+pub fn drive_taken_text(drive: &str) -> String {
+    format!("Drive '{drive}' already has a stimulus; edit or remove it above")
+}
+
 /// Size of a preview plot.
 const PLOT_SIZE: egui::Vec2 = egui::vec2(320.0, 90.0);
 
@@ -64,10 +74,62 @@ pub struct StimuliPanel {
     lohuwika_path: Option<PathBuf>,
     new_name: String,
     new_part: String,
-    /// Drive name typed for a new stimulus, per device.
+    /// Drive name typed for a new stimulus, per device index. Dropped on
+    /// load, "Reload" and with its device (studio#061).
     new_drive: Vec<String>,
     /// Last save error.
     save_error: Option<studio_core::Error>,
+    /// Forms with a gap that are not written yet (studio#049, #057).
+    drafts: Drafts,
+}
+
+/// Forms with an empty field before a filled one, per device index and
+/// drive, with the file text they were made from. Not written until the gap
+/// is filled, so no value moves into another field (studio#049). Dropped on
+/// load, "Reload" and with their device (studio#057).
+#[derive(Default)]
+struct Drafts(HashMap<(usize, String), (String, StimulusForm)>);
+
+impl Drafts {
+    /// The draft of `drive` of device `index` while the file still has
+    /// `text`; a draft made from another text is dropped.
+    fn current(&mut self, index: usize, drive: &str, text: &str) -> Option<StimulusForm> {
+        let key = (index, drive.to_string());
+        match self.0.get(&key) {
+            Some((base, form)) if base == text => Some(form.clone()),
+            _ => {
+                self.0.remove(&key);
+                None
+            }
+        }
+    }
+
+    /// Keeps `form`, made from the file text `text`.
+    fn keep(&mut self, index: usize, drive: &str, text: &str, form: StimulusForm) {
+        self.0
+            .insert((index, drive.to_string()), (text.to_string(), form));
+    }
+
+    fn remove(&mut self, index: usize, drive: &str) {
+        self.0.remove(&(index, drive.to_string()));
+    }
+
+    fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    /// Drafts follow their device: the draft of device `index` goes, later
+    /// devices move one index down (studio#057).
+    fn device_removed(&mut self, index: usize) {
+        self.0 = std::mem::take(&mut self.0)
+            .into_iter()
+            .filter(|((device, _), _)| *device != index)
+            .map(|((device, drive), draft)| {
+                let device = if device > index { device - 1 } else { device };
+                ((device, drive), draft)
+            })
+            .collect();
+    }
 }
 
 impl StimuliPanel {
@@ -81,6 +143,7 @@ impl StimuliPanel {
             new_part: String::new(),
             new_drive: Vec::new(),
             save_error: None,
+            drafts: Drafts::default(),
         }
     }
 
@@ -115,7 +178,23 @@ impl StimuliPanel {
             .map(|dir| project_libraries(dir, self.lohuwika_path.as_deref()))
             .unwrap_or_default();
         self.editor.load(project_dir, libraries);
+        self.forget_edits();
+    }
+
+    /// Clears the panel state that belongs to the document read before.
+    fn forget_edits(&mut self) {
         self.save_error = None;
+        self.drafts.clear();
+        self.new_drive.clear();
+    }
+
+    /// Panel state of later devices moves one index down with them; the
+    /// state of device `index` goes (studio#057, #061).
+    fn device_removed(&mut self, index: usize) {
+        self.drafts.device_removed(index);
+        if index < self.new_drive.len() {
+            self.new_drive.remove(index);
+        }
     }
 
     /// Follows the open project and takes finished checks. Once per frame.
@@ -156,7 +235,7 @@ impl StimuliPanel {
             }
             if ui.button(RELOAD_STIMULI).clicked() {
                 self.editor.reload();
-                self.save_error = None;
+                self.forget_edits();
             }
             if let Some(blocker) = blocker {
                 ui.weak(format!("save: {blocker}"));
@@ -189,10 +268,7 @@ impl StimuliPanel {
                     self.sweep(ui, index, sweep);
                 }
                 if ui.button(ADD_SWEEP).clicked() {
-                    let _ = self
-                        .editor
-                        .try_edit(Instant::now(), |doc| doc.add_sweep(&Sweep::default()))
-                        .map_err(|error| self.save_error = Some(error));
+                    self.try_edit(Instant::now(), |doc| doc.add_sweep(&Sweep::default()));
                 }
                 ui.separator();
                 ui.strong("Monte Carlo and worst case");
@@ -217,6 +293,22 @@ impl StimuliPanel {
             });
     }
 
+    /// [`StimulusEditor::try_edit`]; a refused change goes to `save_error`.
+    /// `true` if applied.
+    fn try_edit(
+        &mut self,
+        now: Instant,
+        change: impl FnOnce(&mut ProjectDoc) -> Result<(), studio_core::Error>,
+    ) -> bool {
+        match self.editor.try_edit(now, change) {
+            Ok(()) => true,
+            Err(error) => {
+                self.save_error = Some(error);
+                false
+            }
+        }
+    }
+
     /// Red lines of the problems at `key` (or inside it, `inside`).
     fn errors_at(&self, ui: &mut egui::Ui, key: &str, inside: bool) {
         for problem in self.editor.problems_at(key) {
@@ -230,11 +322,22 @@ impl StimuliPanel {
     /// new text when it changed.
     fn field(&self, ui: &mut egui::Ui, label: &str, text: &str, key: &str) -> Option<String> {
         let label = ui.label(label);
-        let mut edited = text.to_string();
-        let changed = ui
+        // While the field has focus it shows what was typed, not the text
+        // of the document: a separator typed at the end ("1 2 " before the
+        // next value) would be gone in the next frame (studio#049).
+        let draft_id = ui.scope_id().with(("field_draft", key));
+        let mut edited = ui
+            .data(|d| d.get_temp::<String>(draft_id))
+            .unwrap_or_else(|| text.to_string());
+        let response = ui
             .add(egui::TextEdit::singleline(&mut edited).desired_width(200.0))
-            .labelled_by(label.id)
-            .changed();
+            .labelled_by(label.id);
+        let changed = response.changed();
+        if response.has_focus() {
+            ui.data_mut(|d| d.insert_temp(draft_id, edited.clone()));
+        } else {
+            ui.data_mut(|d| d.remove::<String>(draft_id));
+        }
         ui.end_row();
         if self.editor.problems_at(key).iter().any(|p| p.key == key) {
             ui.label("");
@@ -322,9 +425,11 @@ impl StimuliPanel {
                 if ui.button(REMOVE_STIMULUS).clicked() {
                     self.editor
                         .edit(now, |doc| doc.remove_stimulus(index, drive));
+                    self.drafts.remove(index, drive);
                 }
             });
-            match StimulusForm::parse(text) {
+            let draft = self.drafts.current(index, drive, text);
+            match draft.or_else(|| StimulusForm::parse(text)) {
                 Some(mut form) => {
                     let mut changed = false;
                     egui::ComboBox::new(("mode", index, drive), "mode")
@@ -352,10 +457,20 @@ impl StimuliPanel {
                             ui.end_row();
                         }
                     });
+                    let gap = form.gap();
+                    if let Some(gap) = gap {
+                        let label = form.mode.fields().get(gap).copied().unwrap_or_default();
+                        ui.label(gap_text(label, text));
+                    }
                     if changed {
-                        let new = form.text();
-                        self.editor
-                            .edit(now, |doc| doc.set_stimulus(index, drive, &new));
+                        if gap.is_some() {
+                            self.drafts.keep(index, drive, text, form);
+                        } else {
+                            self.drafts.remove(index, drive);
+                            let new = form.text();
+                            self.editor
+                                .edit(now, |doc| doc.set_stimulus(index, drive, &new));
+                        }
                     }
                 }
                 None => {
@@ -399,10 +514,20 @@ impl StimuliPanel {
             ui.add(egui::TextEdit::singleline(drive).desired_width(100.0))
                 .labelled_by(label.id);
             let name = drive.trim().to_string();
-            if ui
-                .add_enabled(!name.is_empty(), egui::Button::new(ADD_STIMULUS))
-                .clicked()
-            {
+            // A drive with a stimulus is not replaced (studio#053).
+            let taken = device.stimulus.iter().any(|(d, _)| *d == name);
+            let clicked = ui
+                .add_enabled(!name.is_empty() && !taken, egui::Button::new(ADD_STIMULUS))
+                .on_disabled_hover_text(if taken {
+                    drive_taken_text(&name)
+                } else {
+                    "Type a drive name first".to_string()
+                })
+                .clicked();
+            if taken {
+                ui.label(drive_taken_text(&name));
+            }
+            if clicked && !taken {
                 drive.clear();
                 self.editor.edit(Instant::now(), |doc| {
                     doc.set_stimulus(index, &name, "constant 0");
@@ -431,15 +556,9 @@ impl StimuliPanel {
                     .part(&part)
                     .map(|p| p.pins.clone())
                     .unwrap_or_default();
-                match self
-                    .editor
-                    .try_edit(Instant::now(), |doc| doc.add_device(&name, &part, &pins))
-                {
-                    Ok(()) => {
-                        self.new_name.clear();
-                        self.new_part.clear();
-                    }
-                    Err(error) => self.save_error = Some(error),
+                if self.try_edit(Instant::now(), |doc| doc.add_device(&name, &part, &pins)) {
+                    self.new_name.clear();
+                    self.new_part.clear();
                 }
             }
         });
@@ -482,11 +601,7 @@ impl StimuliPanel {
                     self.editor.edit(now, |doc| doc.remove_sweep(index));
                 }
             });
-            for problem in self.editor.problems_at(&key) {
-                if problem.key == key && problem.blocks_save() {
-                    ui.colored_label(ui.visuals().error_fg_color, problem.text());
-                }
-            }
+            self.errors_at(ui, &key, false);
             egui::Grid::new(("sweep_grid", index)).show(ui, |ui| {
                 if let Some(text) = self.field(ui, "param", &sweep.param, &format!("{key}.param")) {
                     new.param = text;
@@ -494,11 +609,11 @@ impl StimuliPanel {
                 }
                 match sweep.kind.step_key() {
                     None => {
-                        let joined = sweep.values.join(" ");
+                        let joined = sweep.values_text();
                         if let Some(text) =
                             self.field(ui, "values", &joined, &format!("{key}.values"))
                         {
-                            new.values = text.split_whitespace().map(str::to_string).collect();
+                            new.set_values_text(&text);
                             changed = true;
                         }
                     }
@@ -537,10 +652,7 @@ impl StimuliPanel {
                     seed: "1".to_string(),
                     ..Tolerance::default()
                 };
-                let _ = self
-                    .editor
-                    .try_edit(now, |doc| doc.set_tolerance(&start))
-                    .map_err(|error| self.save_error = Some(error));
+                self.try_edit(now, |doc| doc.set_tolerance(&start));
             }
             return;
         };
@@ -551,11 +663,7 @@ impl StimuliPanel {
             if ui.button(REMOVE_TOLERANCE).clicked() {
                 remove = true;
             }
-            for problem in self.editor.problems_at("tolerance") {
-                if problem.key == "tolerance" && problem.blocks_save() {
-                    ui.colored_label(ui.visuals().error_fg_color, problem.text());
-                }
-            }
+            self.errors_at(ui, "tolerance", false);
             changed |= ui
                 .checkbox(&mut new.worst_case, "worst case (instead of Monte Carlo)")
                 .changed();
@@ -618,10 +726,7 @@ impl StimuliPanel {
         if remove {
             self.editor.edit(now, |doc| doc.remove_tolerance());
         } else if changed {
-            let _ = self
-                .editor
-                .try_edit(now, |doc| doc.set_tolerance(&new))
-                .map_err(|error| self.save_error = Some(error));
+            self.try_edit(now, |doc| doc.set_tolerance(&new));
         }
     }
 
@@ -653,7 +758,10 @@ impl StimuliPanel {
             answer = Some(false);
         }
         match answer {
-            Some(true) => self.editor.confirm_remove(Instant::now()),
+            Some(true) => {
+                self.editor.confirm_remove(Instant::now());
+                self.device_removed(index);
+            }
             Some(false) => self.editor.cancel_remove(),
             None => {}
         }
@@ -662,7 +770,7 @@ impl StimuliPanel {
 
 /// Draws a preview: frame, band, curve, value and time range, note.
 fn plot(ui: &mut egui::Ui, preview: &Preview) {
-    if let (Some((t0, t1)), Some((lo, hi))) = (preview.time_range(), preview.value_range()) {
+    if let (Some((t0, t1)), Some((low, high))) = (preview.time_range(), preview.value_range()) {
         let (rect, _) = ui.allocate_exact_size(PLOT_SIZE, egui::Sense::hover());
         let painter = ui.painter_at(rect);
         let visuals = ui.visuals();
@@ -673,11 +781,11 @@ fn plot(ui: &mut egui::Ui, preview: &Preview) {
             egui::StrokeKind::Inside,
         );
         let span_t = if t1 > t0 { t1 - t0 } else { 1.0 };
-        let (lo, hi) = if hi > lo {
-            let pad = (hi - lo) * 0.1;
-            (lo - pad, hi + pad)
+        let (lo, hi) = if high > low {
+            let pad = (high - low) * 0.1;
+            (low - pad, high + pad)
         } else {
-            (lo - 1.0, hi + 1.0)
+            (low - 1.0, high + 1.0)
         };
         let at = |t: f64, v: f64| {
             egui::pos2(
@@ -694,12 +802,9 @@ fn plot(ui: &mut egui::Ui, preview: &Preview) {
             points,
             egui::Stroke::new(1.5, visuals.hyperlink_color),
         ));
-        ui.weak(format!(
-            "{} .. {} | 0 .. {} s",
-            format_value(preview.value_range().map_or(0.0, |r| r.0)),
-            format_value(preview.value_range().map_or(0.0, |r| r.1)),
-            format_value(t1)
-        ));
+        if let Some(text) = preview.range_text() {
+            ui.weak(text);
+        }
     }
     if !preview.note.is_empty() {
         ui.weak(&preview.note);

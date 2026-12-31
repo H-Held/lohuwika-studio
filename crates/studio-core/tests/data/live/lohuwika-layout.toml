@@ -1,0 +1,7 @@
+[[decoupling]]
+cap = "C1"
+ic = "U1"
+
+[[live.param]]
+element = "RT"
+source = "dc:J3.1:J4.1"

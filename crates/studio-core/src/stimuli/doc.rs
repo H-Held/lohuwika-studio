@@ -91,6 +91,92 @@ pub struct Sweep {
     pub step: String,
 }
 
+impl Sweep {
+    /// `values` as one line of the form (studio#050): separated by spaces;
+    /// a value with a space, a control character, a quote or no text is a
+    /// TOML basic string in quotes (`"1 k"`), so it stays one value. Escapes:
+    /// see `basic_string` (studio#056).
+    pub fn values_text(&self) -> String {
+        self.values
+            .iter()
+            .map(|text| {
+                if text.is_empty()
+                    || text.contains(|c: char| c.is_whitespace() || c.is_control() || c == '"')
+                {
+                    basic_string(text)
+                } else {
+                    text.clone()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Sets `values` from a line of [`Self::values_text`]: words separated by
+    /// spaces; text in quotes (TOML string) is one value. A quote without
+    /// its end takes the rest of the line.
+    pub fn set_values_text(&mut self, text: &str) {
+        self.values = list_words(text);
+    }
+}
+
+/// `text` as a TOML basic string in quotes: `\` and `"` escaped, line
+/// break, tab and carriage return as `\n`, `\t`, `\r`, other control
+/// characters as `\uXXXX`. So the line has no control character and reads
+/// back to the same text (studio#056).
+fn basic_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            c if c.is_control() => out.push_str(&format!("\\u{:04X}", u32::from(c))),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// Words of `text` for [`Sweep::set_values_text`].
+fn list_words(text: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut rest = text.trim_start();
+    while !rest.is_empty() {
+        if let Some(inner) = rest.strip_prefix('"') {
+            // End: the first quote not escaped by a backslash.
+            let mut escaped = false;
+            let end = inner.char_indices().find_map(|(at, c)| {
+                let end = c == '"' && !escaped;
+                escaped = c == '\\' && !escaped;
+                end.then_some(at)
+            });
+            let (quoted, after) = match end {
+                Some(at) => (&inner[..at], &inner[at + 1..]),
+                None => (inner, ""),
+            };
+            let word = match format!("\"{quoted}\"").parse::<Value>() {
+                Ok(Value::String(s)) => s.value().clone(),
+                _ => quoted.to_string(),
+            };
+            words.push(word);
+            rest = after;
+        } else {
+            let end = rest
+                .find(|c: char| c.is_whitespace() || c == '"')
+                .unwrap_or(rest.len());
+            words.push(rest[..end].to_string());
+            rest = &rest[end..];
+        }
+        rest = rest.trim_start();
+    }
+    words
+}
+
 /// Target of a tolerance item.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TolTarget {
@@ -238,10 +324,30 @@ impl ProjectDoc {
     }
 
     fn device_mut(&mut self, index: usize) -> Option<&mut Table> {
+        self.entry_mut("devices", index)
+    }
+
+    /// Entry `index` of the array of tables `key`.
+    fn entry_mut(&mut self, key: &str, index: usize) -> Option<&mut Table> {
         self.doc
-            .get_mut("devices")
+            .get_mut(key)
             .and_then(Item::as_array_of_tables_mut)
             .and_then(|list| list.get_mut(index))
+    }
+
+    /// Removes entry `index` of the array of tables `key`; the key goes with
+    /// the last entry.
+    fn remove_entry(&mut self, key: &str, index: usize) {
+        let empty = match self.doc.get_mut(key).and_then(Item::as_array_of_tables_mut) {
+            Some(list) if index < list.len() => {
+                list.remove(index);
+                list.is_empty()
+            }
+            _ => return,
+        };
+        if empty {
+            self.doc.remove(key);
+        }
     }
 
     /// Adds a device at the end with `name`, `part` and every pin in `nodes`
@@ -262,20 +368,7 @@ impl ProjectDoc {
 
     /// Removes device `index`. Its stimuli go with it.
     pub fn remove_device(&mut self, index: usize) {
-        let empty = match self
-            .doc
-            .get_mut("devices")
-            .and_then(Item::as_array_of_tables_mut)
-        {
-            Some(list) if index < list.len() => {
-                list.remove(index);
-                list.is_empty()
-            }
-            _ => return,
-        };
-        if empty {
-            self.doc.remove("devices");
-        }
+        self.remove_entry("devices", index);
     }
 
     /// Sets `name` or `part` of device `index`.
@@ -369,31 +462,13 @@ impl ProjectDoc {
     /// Writes `sweep` into entry `index`. Keys of the other forms go away;
     /// unknown keys stay.
     pub fn set_sweep(&mut self, index: usize, sweep: &Sweep) {
-        if let Some(table) = self
-            .doc
-            .get_mut("sweep")
-            .and_then(Item::as_array_of_tables_mut)
-            .and_then(|list| list.get_mut(index))
-        {
+        if let Some(table) = self.entry_mut("sweep", index) {
             write_sweep(table, sweep);
         }
     }
 
     pub fn remove_sweep(&mut self, index: usize) {
-        let empty = match self
-            .doc
-            .get_mut("sweep")
-            .and_then(Item::as_array_of_tables_mut)
-        {
-            Some(list) if index < list.len() => {
-                list.remove(index);
-                list.is_empty()
-            }
-            _ => return,
-        };
-        if empty {
-            self.doc.remove("sweep");
-        }
+        self.remove_entry("sweep", index);
     }
 
     // ----- tolerance -----
@@ -424,7 +499,12 @@ impl ProjectDoc {
     /// Writes `n`, `seed`, `wc` and the items of `tolerance`. Empty text
     /// removes a key; `wc` is written only when true. Items are changed in
     /// place, so their unknown keys stay.
+    ///
+    /// `[tolerance]` or its `items` in a form the editor does not write
+    /// (`[[tolerance.items]]`, an inline table, an entry that is no inline
+    /// table): `STU206`, and nothing is written (studio#048).
     pub fn set_tolerance(&mut self, tolerance: &Tolerance) -> Result<(), Error> {
+        self.check_tolerance_form()?;
         if self.doc.get("tolerance").is_none() {
             self.doc.insert("tolerance", Item::Table(Table::new()));
         }
@@ -432,9 +512,7 @@ impl ProjectDoc {
             .doc
             .get_mut("tolerance")
             .and_then(Item::as_table_like_mut)
-            .ok_or_else(|| Error::ProjectFileForm {
-                key: "tolerance".to_string(),
-            })?;
+            .ok_or_else(|| form_error("tolerance"))?;
         set_or_remove(table, "n", &tolerance.runs);
         set_or_remove(table, "seed", &tolerance.seed);
         if tolerance.worst_case {
@@ -452,9 +530,7 @@ impl ProjectDoc {
         let items = table
             .get_mut("items")
             .and_then(Item::as_array_mut)
-            .ok_or_else(|| Error::ProjectFileForm {
-                key: "tolerance.items".to_string(),
-            })?;
+            .ok_or_else(|| form_error("tolerance.items"))?;
         while items.len() > tolerance.items.len() {
             items.remove(items.len() - 1);
         }
@@ -476,6 +552,24 @@ impl ProjectDoc {
         Ok(())
     }
 
+    /// `Ok` when `[tolerance]` is missing, or a table whose `items` is
+    /// missing or an array of inline tables.
+    fn check_tolerance_form(&self) -> Result<(), Error> {
+        let Some(item) = self.doc.get("tolerance") else {
+            return Ok(());
+        };
+        let Some(table) = item.as_table_like() else {
+            return Err(form_error("tolerance"));
+        };
+        match table.get("items") {
+            None => Ok(()),
+            Some(items) => match items.as_array() {
+                Some(list) if list.iter().all(|v| v.as_inline_table().is_some()) => Ok(()),
+                _ => Err(form_error("tolerance.items")),
+            },
+        }
+    }
+
     pub fn remove_tolerance(&mut self) {
         self.doc.remove("tolerance");
     }
@@ -489,14 +583,19 @@ impl ProjectDoc {
         self.doc
             .get_mut(key)
             .and_then(Item::as_array_of_tables_mut)
-            .ok_or_else(|| Error::ProjectFileForm {
-                key: key.to_string(),
-            })
+            .ok_or_else(|| form_error(key))
+    }
+}
+
+/// `STU206`: `key` has a form the editor does not change.
+fn form_error(key: &str) -> Error {
+    Error::ProjectFileForm {
+        key: key.to_string(),
     }
 }
 
 /// 1-based line and column (in characters) of byte `offset` in `text`.
-pub(crate) fn line_col(text: &str, offset: usize) -> (usize, usize) {
+fn line_col(text: &str, offset: usize) -> (usize, usize) {
     let before = text.get(..offset).unwrap_or(text);
     let line = before.matches('\n').count() + 1;
     let start = before.rfind('\n').map_or(0, |at| at + 1);
@@ -588,14 +687,17 @@ fn pairs(table: &Table, key: &str) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
+/// Form text of the value at `key`; empty when missing or not a value.
+fn text_at(table: &Table, key: &str) -> String {
+    table
+        .get(key)
+        .and_then(Item::as_value)
+        .map(value_text)
+        .unwrap_or_default()
+}
+
 fn read_device(table: &Table) -> Device {
-    let text = |key: &str| {
-        table
-            .get(key)
-            .and_then(Item::as_value)
-            .map(value_text)
-            .unwrap_or_default()
-    };
+    let text = |key: &str| text_at(table, key);
     let features = table
         .get("features")
         .and_then(Item::as_table_like)
@@ -617,13 +719,7 @@ fn read_device(table: &Table) -> Device {
 }
 
 fn read_sweep(table: &Table) -> Sweep {
-    let text = |key: &str| {
-        table
-            .get(key)
-            .and_then(Item::as_value)
-            .map(value_text)
-            .unwrap_or_default()
-    };
+    let text = |key: &str| text_at(table, key);
     let kind = if table.contains_key("values") {
         SweepKind::List
     } else if table.contains_key("per_decade") {

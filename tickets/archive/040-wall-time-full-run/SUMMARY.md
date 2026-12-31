@@ -29,7 +29,7 @@ limit, the time class and the test code are unchanged. Both test steps use
   verdict as CI). `cargo test` alone still allows the skip locally.
 - 2026-12-26: `AGENTS.md` (protected) still says "All tests: `cargo test
   --workspace --release --locked`". Question to Henry:
-  `decisions/open/2026-12-26-040-agents-full-run-command.md`. Blocks nothing.
+  `decisions/closed/2026-12-26-040-agents-full-run-command.md`. Blocks nothing.
 
 ## Rejected approaches
 
@@ -56,7 +56,8 @@ None. No test, limit or time class changed.
 
 ## Open points
 
-- Decision `2026-12-26-040-agents-full-run-command` (open, Henry).
+None. Decision `2026-12-26-040-agents-full-run-command`: A (Henry, 2026-12-30), `AGENTS.md` names
+`scripts/full-test.sh` since then.
 
 ## Version impact
 
