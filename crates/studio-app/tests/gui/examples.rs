@@ -164,6 +164,14 @@ fn open_demo(harness: &mut Harness<'_, App>) {
     press(harness, "Help");
     press(harness, EXAMPLES_MENU);
     press(harness, DEMO);
+    // The firmware fields read the target list on their own thread: a test
+    // that takes lohuwika-emu away would else meet it there too.
+    let start = Instant::now();
+    while harness.state().firmware().targets().is_loading() {
+        assert!(start.elapsed() < Duration::from_secs(20), "no target list");
+        std::thread::sleep(Duration::from_millis(10));
+        harness.step();
+    }
 }
 
 fn project_dir(harness: &Harness<'_, App>) -> PathBuf {
