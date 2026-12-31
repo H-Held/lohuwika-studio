@@ -9,7 +9,6 @@ counts.
 | 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 | 012 | [Live edit: change part values while the simulation runs](012-live-edit/rd.md) | in-progress | hard | dennisclaude1 | dev | LoHuWiKa#074 (done); studio#008 (done) |
-| 041 | [Live layout view: `lohuwika live` in the Live panel](041-live-layout-view/rd.md) | in-progress | medium | dennisclaude1 | dev | LoHuWiKa#113 (done); studio#022 (done) |
 
 ## Releases
 
@@ -23,8 +22,7 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 ## Can start now
 
-- 041, 012: their needs LoHuWiKa#113 and LoHuWiKa#074 are done (2026-12-31). All tickets found by cleanups 024 to
-  060 are done.
+- 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012: locked 2026-12-31 by dennisclaude1.
 - 009: locked 2026-12-26 by dennisclaude1. Must for 0.2.0.
 
 - Next cleanup: also the files skipped by cleanup 060 ([report](../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)) (2026-12-26).
