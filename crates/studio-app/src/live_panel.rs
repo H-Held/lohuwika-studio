@@ -3,7 +3,8 @@
 
 //! "Live" panel (studio#022): starts a Monte Carlo analysis of the selected
 //! case or attaches to a running stream, and shows per measurement a
-//! histogram and its statistics, the yield and the 10 worst runs. Stream,
+//! histogram and its statistics, the yield and the 10 worst runs. A stream of
+//! `lohuwika live` adds a table per layout check (studio#041). Stream,
 //! state and update limit live in `studio_core::LiveSession`.
 
 use std::path::{Path, PathBuf};
@@ -11,8 +12,8 @@ use std::time::Instant;
 
 use eframe::egui;
 use studio_core::{
-    DEFAULT_RUNS, LiveEngine, LiveSession, LiveStatus, MAX_RUNS, MeasStats, NO_RUNS, stats_line,
-    worst_line,
+    DEFAULT_RUNS, LayoutCheck, LiveEngine, LiveSession, LiveStatus, MAX_RUNS, MeasStats, NO_RUNS,
+    stats_line, worst_line,
 };
 
 use crate::{WaveformPanel, error_label, error_line};
@@ -32,6 +33,18 @@ pub const WORST_HEADING: &str = "Worst runs";
 
 /// Text before the first statistics line.
 pub const WAITING_FIRST: &str = "Waiting for the first run...";
+
+/// Heading of the layout tables.
+pub const LAYOUT_HEADING: &str = "Layout checks";
+
+/// First cell of a highlighted row: colour alone is no mark for everybody.
+pub const NEW_MARK: &str = "new";
+
+/// Text below a check without changed values.
+pub const NO_CHANGES: &str = "no changes";
+
+/// Most rows of one table.
+pub const MAX_CHANGES: usize = 100;
 
 /// Hover text of a disabled start button: no case selected.
 pub const SELECT_CASE: &str = "Select a case first";
@@ -207,8 +220,41 @@ impl LivePanel {
         } else {
             ui.label(self.status());
         }
+        for problem in &self.session.shown().problems {
+            ui.colored_label(ui.visuals().error_fg_color, problem.status_line());
+        }
         ui.separator();
-        self.results(ui);
+        egui::ScrollArea::vertical()
+            .id_salt("live_results")
+            .show(ui, |ui| {
+                self.layout(ui);
+                self.results(ui);
+            });
+    }
+
+    /// One table per layout check.
+    fn layout(&self, ui: &mut egui::Ui) {
+        let shown = self.session.shown();
+        if shown.layout.is_empty() {
+            return;
+        }
+        let now = Instant::now();
+        ui.label(LAYOUT_HEADING);
+        for row in &shown.layout {
+            ui.strong(&row.check);
+            ui.label(&row.summary);
+            if row.board_rev != shown.board_rev
+                && let Some(rev) = row.board_rev
+            {
+                ui.weak(format!("of board state {rev}"));
+            }
+            changes(
+                ui,
+                row,
+                self.session.highlight_left(&row.check, now).is_some(),
+            );
+        }
+        ui.separator();
     }
 
     fn results(&mut self, ui: &mut egui::Ui) {
@@ -217,6 +263,10 @@ impl LivePanel {
         }
         let shown = self.session.shown();
         if self.session.state().unsupported().is_some() {
+            return;
+        }
+        if shown.stats.is_none() && shown.board_rev.is_some() {
+            // `lohuwika live` without a netlist has no runs.
             return;
         }
         if shown.stats.is_none() && self.session.is_running() {
@@ -237,25 +287,21 @@ impl LivePanel {
         let can_open = self.session.can_open_runs();
         let rerun = self.session.rerun_running();
         let mut open = None;
-        egui::ScrollArea::vertical()
-            .id_salt("live_results")
-            .show(ui, |ui| {
-                for meas in &stats.meas {
-                    ui.label(format!("{}: {}", meas.name, stats_line(meas)));
-                    histogram(ui, meas);
-                }
-                ui.separator();
-                ui.label(WORST_HEADING);
-                for worst in shown.worst() {
-                    if ui
-                        .add_enabled(can_open && !rerun, egui::Button::new(worst_line(worst)))
-                        .on_disabled_hover_text(WAVEFORM_NEEDS_START)
-                        .clicked()
-                    {
-                        open = Some(worst.run);
-                    }
-                }
-            });
+        for meas in &stats.meas {
+            ui.label(format!("{}: {}", meas.name, stats_line(meas)));
+            histogram(ui, meas);
+        }
+        ui.separator();
+        ui.label(WORST_HEADING);
+        for worst in shown.worst() {
+            if ui
+                .add_enabled(can_open && !rerun, egui::Button::new(worst_line(worst)))
+                .on_disabled_hover_text(WAVEFORM_NEEDS_START)
+                .clicked()
+            {
+                open = Some(worst.run);
+            }
+        }
         if let Some(run) = open {
             self.session.open_run(run);
         }
@@ -265,6 +311,48 @@ impl LivePanel {
         if let Some(error) = self.session.rerun_error() {
             error_label(ui, error);
         }
+    }
+}
+
+/// Table of the changed values of one check.
+fn changes(ui: &mut egui::Ui, row: &LayoutCheck, highlight: bool) {
+    if row.changed.is_empty() {
+        ui.weak(NO_CHANGES);
+        return;
+    }
+    egui::Grid::new(("live_layout", &row.check))
+        .num_columns(6)
+        .show(ui, |ui| {
+            for title in ["", "Entry", "Value", "Before", "After", "Trend"] {
+                ui.weak(title);
+            }
+            ui.end_row();
+            for change in row.changed.iter().take(MAX_CHANGES) {
+                let mark = if highlight { NEW_MARK } else { "" };
+                for cell in [
+                    mark,
+                    &change.name,
+                    &change.key,
+                    &change.before,
+                    &change.after,
+                    &change.trend,
+                ] {
+                    let mut text = egui::RichText::new(cell);
+                    if highlight {
+                        let selection = ui.visuals().selection;
+                        text = text
+                            .background_color(selection.bg_fill)
+                            .color(selection.stroke.color);
+                    }
+                    ui.label(text);
+                }
+                ui.end_row();
+            }
+        });
+    if let Some(more) = row.changed.len().checked_sub(MAX_CHANGES)
+        && more > 0
+    {
+        ui.weak(format!("and {more} more"));
     }
 }
 

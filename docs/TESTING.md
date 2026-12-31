@@ -149,6 +149,20 @@ LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
   cargo test --release -p studio-core --test report -- --ignored
 ```
 
+## Live layout with the real LoHuWiKa
+
+`crates/studio-core/tests/live_layout.rs` has one `#[ignore]` test
+`needs_engine_live_board` (studio#041): attaches to `lohuwika live` of
+`tests/data/live/layout.kicad_pcb`, moves a part, saves half a file, then the
+first board. Fails without `LOHUWIKA_BIN`. `layout.jsonl` is the output of the
+real program for these steps (LoHuWiKa#113, 2026-12-31; `--mc 20 --seed 1`),
+replayed by the other tests; its temporary folder was cut from one path.
+
+```sh
+LOHUWIKA_BIN=<LoHuWiKa checkout>/target/release/lohuwika \
+  cargo test --release -p studio-core --test live_layout -- --ignored
+```
+
 ## Live Monte Carlo with the real LoHuWiKa
 
 `crates/studio-core/tests/live.rs` has one `#[ignore]` test

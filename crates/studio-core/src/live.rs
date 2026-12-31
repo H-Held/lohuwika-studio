@@ -14,9 +14,11 @@
 //!   `mc_stats`, so Studio keeps only the seed and the counts.
 //! - `mc_stats`: `done`, `total`, `meas` (`min`, `max`, `mean`, `sigma`,
 //!   `hist` with 21 `edges` and 20 `counts`), `yield`, `worst`.
+//! - `layout` and `error` of `lohuwika live` (studio#041): `live_layout`.
 //! - Unknown kinds and keys are skipped, as the format asks.
 //! - `board_rev` (LoHuWiKa#113, optional): a line of an older revision than
-//!   the one shown is ignored; a newer one replaces the state.
+//!   the newest is ignored; a newer one replaces the runs. Only an `error`
+//!   line keeps them: the board could not be read, so nothing new follows.
 //!
 //! Studio starts the analysis with `--live stdout`: every line arrives, also
 //! for an analysis shorter than a TCP connect. A running stream on
@@ -37,6 +39,7 @@ use serde_json::Value;
 
 use crate::Error;
 use crate::format_value;
+use crate::live_layout::{HIGHLIGHT_TIME, LayoutCheck, LiveProblem, layout_check, problem};
 use crate::project::now_seconds;
 use crate::project_tests::error_line;
 use crate::report::{joined, spawn_line_reader};
@@ -113,6 +116,8 @@ pub enum LiveLine {
         failed: bool,
     },
     Stats(McStats),
+    Layout(LayoutCheck),
+    Problem(LiveProblem),
     /// A kind Studio does not know.
     Other,
 }
@@ -205,6 +210,8 @@ pub fn parse_live_line(text: &str) -> Option<Parsed> {
             None => LiveLine::Other,
         },
         Some("mc_stats") => LiveLine::Stats(stats(&object)),
+        Some("layout") => layout_check(&object).map_or(LiveLine::Other, LiveLine::Layout),
+        Some("error") => problem(&object).map_or(LiveLine::Other, LiveLine::Problem),
         _ => LiveLine::Other,
     };
     Some(Parsed { line, board_rev })
@@ -220,8 +227,14 @@ pub struct LiveSummary {
     /// `mc_run` lines read, and the failed ones among them.
     pub runs: u64,
     pub failed: u64,
-    /// `board_rev` of the shown lines.
+    /// Newest `board_rev` read, also of an `error` line.
     pub board_rev: Option<u64>,
+    /// `board_rev` of the runs above.
+    runs_rev: Option<u64>,
+    /// Last `layout` line per check, in the order the checks came.
+    pub layout: Vec<LayoutCheck>,
+    /// `error` lines of the newest board state.
+    pub problems: Vec<LiveProblem>,
 }
 
 impl LiveSummary {
@@ -230,14 +243,31 @@ impl LiveSummary {
         self.stats.as_ref().is_none_or(|s| s.done == 0)
     }
 
-    /// `<done> of <total> runs`, or [`NO_RUNS`].
+    /// `<done> of <total> runs`, or [`NO_RUNS`]; of `lohuwika live` with
+    /// `board state <rev>` before it.
     pub fn progress_text(&self) -> String {
+        if let Some(rev) = self.board_rev {
+            return match &self.stats {
+                Some(stats) => {
+                    format!("board state {rev}, {} of {} runs", stats.done, stats.total)
+                }
+                None => format!("board state {rev}"),
+            };
+        }
         match &self.stats {
             Some(stats) if stats.done > 0 => {
                 format!("{} of {} runs", stats.done, stats.total)
             }
             _ => NO_RUNS.to_string(),
         }
+    }
+
+    /// Forgets the runs; the layout tables stay until their next line.
+    fn clear_runs(&mut self) {
+        self.stats = None;
+        self.seed = None;
+        self.runs = 0;
+        self.failed = 0;
     }
 
     /// Yield as text: `Yield 80.0 %`, `Yield -` without a `.check`.
@@ -296,6 +326,8 @@ pub struct LiveState {
     /// `STU221`: nothing is shown and every further line is ignored.
     unsupported: Option<Error>,
     summary: LiveSummary,
+    /// Lines read after `hello`.
+    read: u64,
     /// Lines skipped: before `hello`, older `board_rev`, unknown.
     pub ignored: u64,
     /// The summary changed since [`Self::take_changed`].
@@ -329,20 +361,21 @@ impl LiveState {
             self.ignored += 1;
             return;
         }
+        self.read += 1;
         // R5: only the newest board state is shown.
         if let Some(rev) = parsed.board_rev {
-            match self.summary.board_rev {
-                Some(shown) if rev < shown => {
-                    self.ignored += 1;
-                    return;
-                }
-                Some(shown) if rev == shown => {}
-                _ => {
-                    self.summary = LiveSummary {
-                        board_rev: Some(rev),
-                        ..LiveSummary::default()
-                    };
-                }
+            if self.summary.board_rev.is_some_and(|newest| rev < newest) {
+                self.ignored += 1;
+                return;
+            }
+            if self.summary.board_rev != Some(rev) {
+                self.summary.board_rev = Some(rev);
+                self.summary.problems.clear();
+            }
+            let failed = matches!(parsed.line, LiveLine::Problem(_));
+            if !failed && self.summary.runs_rev != Some(rev) {
+                self.summary.runs_rev = Some(rev);
+                self.summary.clear_runs();
             }
         }
         match parsed.line {
@@ -354,6 +387,20 @@ impl LiveState {
                 }
             }
             LiveLine::Stats(stats) => self.summary.stats = Some(stats),
+            LiveLine::Layout(mut new) => {
+                new.board_rev = parsed.board_rev;
+                new.line = self.read;
+                let rows = &mut self.summary.layout;
+                match rows.iter_mut().find(|row| row.check == new.check) {
+                    Some(row) => *row = new,
+                    None => rows.push(new),
+                }
+            }
+            LiveLine::Problem(problem) => {
+                if !self.summary.problems.contains(&problem) {
+                    self.summary.problems.push(problem);
+                }
+            }
             LiveLine::Hello { .. } | LiveLine::Other => {
                 self.ignored += 1;
                 return;
@@ -698,6 +745,8 @@ pub struct LiveSession {
     shown: LiveSummary,
     interval: Duration,
     last_update: Option<Instant>,
+    /// When the shown line (its number) of a check appeared.
+    appeared: BTreeMap<String, (u64, Instant)>,
     /// Times of the last updates of `shown`, for the R4 tests.
     updates: VecDeque<Instant>,
     /// Netlist of the analysis Studio started; `None` when attached.
@@ -727,6 +776,7 @@ impl LiveSession {
             shown: LiveSummary::default(),
             interval: UPDATE_INTERVAL,
             last_update: None,
+            appeared: BTreeMap::new(),
             updates: VecDeque::new(),
             case: None,
             rerun_dir: None,
@@ -765,6 +815,15 @@ impl LiveSession {
     /// Times of the last updates of [`Self::shown`].
     pub fn update_times(&self) -> Vec<Instant> {
         self.updates.iter().copied().collect()
+    }
+
+    /// How much longer the changed values of `check` are highlighted;
+    /// `None`: not highlighted.
+    pub fn highlight_left(&self, check: &str, now: Instant) -> Option<Duration> {
+        let (_, since) = self.appeared.get(check)?;
+        HIGHLIGHT_TIME
+            .checked_sub(now.saturating_duration_since(*since))
+            .filter(|left| !left.is_zero())
     }
 
     pub const fn is_running(&self) -> bool {
@@ -826,6 +885,7 @@ impl LiveSession {
         self.state = LiveState::default();
         self.shown = LiveSummary::default();
         self.last_update = None;
+        self.appeared.clear();
         self.updates.clear();
         self.case = None;
         self.rerun_dir = None;
@@ -931,6 +991,12 @@ impl LiveSession {
 
     fn publish(&mut self, now: Instant) {
         self.shown = self.state.summary().clone();
+        for row in &self.shown.layout {
+            let known = self.appeared.get(&row.check).map(|(line, _)| *line);
+            if known != Some(row.line) {
+                self.appeared.insert(row.check.clone(), (row.line, now));
+            }
+        }
         self.last_update = Some(now);
         if self.updates.len() == UPDATE_LOG {
             self.updates.pop_front();
@@ -1041,10 +1107,13 @@ impl LiveSession {
         }
     }
 
-    /// How long until the next poll is useful; `None` when nothing runs.
+    /// How long until the next poll is useful; `None` when nothing runs and
+    /// nothing is highlighted.
     pub fn repaint_after(&self, now: Instant) -> Option<Duration> {
         if !self.is_running() && self.rerun.is_none() {
-            return None;
+            // The highlight has to go off after the end of the stream too.
+            let checks = self.appeared.keys();
+            return checks.filter_map(|c| self.highlight_left(c, now)).min();
         }
         let since = self.last_update.map(|last| now.duration_since(last));
         let wait = since.map_or(Duration::ZERO, |since| self.interval.saturating_sub(since));
