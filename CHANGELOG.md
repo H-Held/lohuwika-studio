@@ -7,6 +7,15 @@ or `(Z)`. Rules: [docs/WORKFLOW.md](docs/WORKFLOW.md#versions).
 
 ### Added
 
+- Firmware co-simulation (studio#009): case setting firmware file, emu target
+  (from `lohuwika-emu list-targets`) and pin map in `studio-project.toml`;
+  Run starts `lohuwika-emu serve`, waits up to 5 s for `listening on`, writes
+  the cosim file next to the result and runs `lohuwika run --cosim --events`;
+  emu killed 2 s after the run end; state `Partial` keeps the result when the
+  firmware stops; errors `STU080` to `STU087`
+  ([docs/FIRMWARE.md](docs/FIRMWARE.md)). Waveform reader skips the line
+  `# stopped at <t> s`. (Y)
+
 - Live edit (studio#012): panel "Live edit" runs the selected case with
   `lohuwika session`; sliders for R, C, L and constant sources change the
   value while the curve grows; pause, speed 1 ms to 1 s per second, step;

@@ -300,6 +300,25 @@ impl CompatCheck {
         self.compat.emu_status(self.prober.probe_emu())
     }
 
+    /// Check before an emu connection (studio#009): one probe, its state and
+    /// the error that stops the firmware run: `STU080` not found, `STU081`
+    /// no common protocol, `STU063` unreadable version. `None`: compatible.
+    pub fn emu_connect(&self) -> (Status, Option<Error>) {
+        let probe = self.prober.probe_emu();
+        let status = self.compat.emu_status(probe.clone());
+        let error = match (status.state, probe) {
+            (CompatState::Compatible, _) => None,
+            (CompatState::Incompatible, Probe::Found(info)) => Some(Error::EmuProtocol {
+                version: info.version,
+                protocol: info.protocol.to_string(),
+                supported: self.compat.emu_text(),
+            }),
+            (CompatState::NotFound, _) => Some(Error::EmuNotFound),
+            _ => status.error.clone(),
+        };
+        (status, error)
+    }
+
     /// Both programs at the same time: at most 5 s together.
     pub fn both(&self) -> (Status, Status) {
         std::thread::scope(|scope| {

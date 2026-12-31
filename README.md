@@ -59,6 +59,8 @@ misses. All numbers come from the engine. An older engine gives `STU040`.
 Rules: LoHuWiKa `docs/VERSIONING.md`. At API MAJOR 0 the MINOR must be equal.
 Studio finds `lohuwika-emu` through the environment variable
 `LOHUWIKA_EMU_BIN`, then `PATH`. Without it, circuit simulation still works.
+A case can run with firmware in lohuwika-emu:
+[docs/FIRMWARE.md](docs/FIRMWARE.md).
 
 Studio archives (`lohuwika-studio-<version>-<target>.tar.gz` or `.zip`) and
 their `SHA256SUMS` come from `scripts/package.sh` (Linux) and

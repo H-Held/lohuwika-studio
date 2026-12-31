@@ -20,6 +20,10 @@ mod progress;
 #[path = "gui/compat.rs"]
 mod compat;
 
+/// Firmware setting of a case (studio#009).
+#[path = "gui/firmware.rs"]
+mod firmware;
+
 /// Pane modes and `NO_SIGNAL` of the waveform panel (studio#039).
 #[path = "gui/panes.rs"]
 mod panes;

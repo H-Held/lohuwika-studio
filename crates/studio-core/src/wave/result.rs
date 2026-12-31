@@ -270,6 +270,10 @@ fn unreadable(path: &Path, reason: String) -> LoadedResult {
     }
 }
 
+/// Start of the line `# stopped at <t> s` that ends a partial
+/// co-simulation result; it is no sample.
+const STOPPED_PREFIX: &str = "# stopped at ";
+
 /// Parses result CSV text; `path` only names the file in errors.
 pub fn parse_result(path: &Path, text: &str) -> LoadedResult {
     let mut lines = text.lines().enumerate();
@@ -290,7 +294,9 @@ pub fn parse_result(path: &Path, text: &str) -> LoadedResult {
     let mut columns: Vec<Vec<f64>> = vec![Vec::new(); header.len()];
     let mut error = None;
     for (index, line) in lines {
-        if line.trim().is_empty() {
+        // Last line of a co-simulation stopped by its endpoint (LoHuWiKa
+        // `docs/api/cosim.md`, "Errors"; studio#009).
+        if line.trim().is_empty() || line.starts_with(STOPPED_PREFIX) {
             continue;
         }
         let number = index + 1;

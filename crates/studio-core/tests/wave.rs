@@ -166,6 +166,30 @@ fn wrong_cell_count_is_stu073() {
     assert_eq!(loaded.waveform.unwrap().len(), 1);
 }
 
+/// studio#009: a co-simulation stopped by its endpoint ends with
+/// `# stopped at <t> s` (LoHuWiKa `docs/api/cosim.md`, "Errors").
+#[test]
+fn stopped_line_of_partial_cosim_is_no_sample() {
+    let loaded = parse_result(
+        Path::new("p.csv"),
+        "time,v(a)\n0,1\n1e-4,2\n# stopped at 1e-4 s\n",
+    );
+    assert_eq!(loaded.error, None);
+    let wave = loaded.waveform.unwrap();
+    assert_eq!(wave.len(), 2);
+    assert_eq!(wave.span(), Some((0.0, 1e-4)));
+}
+
+#[test]
+fn other_comment_line_is_still_an_error() {
+    let loaded = parse_result(Path::new("p.csv"), "time\n0\n# note\n1\n");
+    assert_eq!(
+        loaded.error.unwrap().to_string(),
+        "result p.csv line 3: not a number '# note'"
+    );
+    assert_eq!(loaded.waveform.unwrap().len(), 1);
+}
+
 /// C8
 #[test]
 fn header_only_is_no_data() {

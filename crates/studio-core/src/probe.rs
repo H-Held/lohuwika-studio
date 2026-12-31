@@ -98,17 +98,23 @@ pub trait Prober: Send + Sync {
 }
 
 /// Output of a finished (or killed) process.
-struct Output {
-    ended: Ended,
-    stdout: String,
-    stderr: String,
+pub(crate) struct Output {
+    pub(crate) ended: Ended,
+    pub(crate) stdout: String,
+    pub(crate) stderr: String,
 }
 
 /// Starts `program --version --json` and waits at most `timeout`; kills it
 /// then. `None`: program not found.
 fn run_version(program: &Path, timeout: Duration) -> Option<Output> {
+    run_program(program, &VERSION_ARGS, timeout)
+}
+
+/// Starts `program` with `args` and waits at most `timeout`; kills it then.
+/// `None`: program not found.
+pub(crate) fn run_program(program: &Path, args: &[&str], timeout: Duration) -> Option<Output> {
     let spawned = Command::new(program)
-        .args(VERSION_ARGS)
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

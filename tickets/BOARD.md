@@ -5,8 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 009 | [Start lohuwika-emu with a run, firmware co-simulation from Studio](009-emu-process/rd.md) | in-progress | hard | dennisclaude1 | dev | none (studio#004, studio#007, LoHuWiKa#057 done) |
-| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | blocked | medium | - | dev | studio#008 (done); studio#009 (events file per run) |
+| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | ready | medium | - | dev | none (studio#008, studio#009 done) |
 | 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
 
 ## Releases
@@ -16,13 +15,13 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 "Must" tickets (critical path first), then any `ready` ticket.
 
 - 0.1.0 Must: **004 → 008**, 007, 013, 015, 016. Nice: 014, 003.
-- 0.2.0 Must: **009 → 010 → 011**. Nice: 014.
-- Done: 012 (2026-12-31), 006, 005 (2026-12-26).
+- 0.2.0 Must: **010 → 011**. Nice: 014.
+- Done: 009, 012 (2026-12-31), 006, 005 (2026-12-26).
 
 ## Can start now
 
 - 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012 done 2026-12-31: panel "Live edit" changes values while the simulation runs.
-- 009: locked again 2026-12-31 by dennisclaude1 (lock of 2026-12-26 was stale; the person of the lock gave the order). Must for 0.2.0.
+- 009 done 2026-12-31: a case can run with firmware (lohuwika-emu). 010 can start.
 
 - Next cleanup: also the files skipped by cleanup 060 ([report](../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)) (2026-12-26).
 
