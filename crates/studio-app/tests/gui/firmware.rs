@@ -21,7 +21,12 @@ use super::*;
 /// `cargo test --workspace` builds it): folders above the test binary, then
 /// `CARGO_TARGET_DIR` and the workspace `target/`.
 fn fake_emu() -> PathBuf {
-    let name = format!("fake-emu{}", std::env::consts::EXE_SUFFIX);
+    fake_program("fake-emu")
+}
+
+/// Test program `name` of studio-core.
+pub fn fake_program(name: &str) -> PathBuf {
+    let name = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     let exe = std::env::current_exe().unwrap_or_default();
     let profile = if cfg!(debug_assertions) {
         "debug"

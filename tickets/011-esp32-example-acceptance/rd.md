@@ -1,16 +1,16 @@
 # 011 - ESP32 example in Studio and product acceptance test
 
-- Status: in-progress
+- Status: blocked
 - Difficulty: medium (example menu, end-to-end test against CLI)
 - Task: product acceptance (PRODUCT_PLAN.md)
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/011-esp32-acceptance
 - Merge into: dev
-- Needs: none (done: studio#010, 2026-12-31; LoHuWiKa#058)
+- Needs: decision 011 (CI job); a Windows machine for C1 to C3 by hand
 - Related: emu#020, emu#018 (package with ELF), studio#013
-- Decision: none
+- Decision: [011](../../decisions/open/2026-12-31-011-ci-acceptance-job.md)
 - Version impact: Y
 
 ## Goal
@@ -49,3 +49,6 @@ Values match a CLI run. Every failure case shows the exact error.
 ## Decisions and assumptions
 
 - 2026-12-09: Examples are copied before opening so users can edit them (assumed). Error codes STU100–STU109.
+- 2026-12-31: R2 and C2 name `esp32s3-demo.elf`. `lohuwika-emu serve` refuses an ELF (`EMU018`); since emu#062 the package has the flash image `examples/esp32s3/demo.bin` next to it. Studio takes the image.
+- 2026-12-31: C12: the boot ROM of the chip writes to UART0 with every firmware. "No UART data" is tested with `blink` and a pin map without GPIO43; with GPIO43 the console shows the boot messages and no `tick`.
+- 2026-12-31: the user folder is asked for, as for "New project".

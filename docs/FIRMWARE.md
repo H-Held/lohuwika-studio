@@ -27,6 +27,8 @@ pins = "cases/board.cosim.toml"
 
 No entry: the case runs as before, lohuwika-emu is not started.
 
+Ready to run: Help → Examples → "ESP32-S3 demo" ([EXAMPLES.md](EXAMPLES.md)).
+
 ## Run
 
 1. Version check of lohuwika-emu (studio#007), then

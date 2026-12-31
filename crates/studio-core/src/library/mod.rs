@@ -319,14 +319,15 @@ fn explicit_dirs(lohuwika_path: Option<&Path>, env: Option<&OsStr>) -> Vec<PathB
     .collect()
 }
 
-/// `library/` folder of the LoHuWiKa installation: next to the programs (release
-/// archive) or two levels up (`target/release` of a source checkout). `PATH`
-/// folders count only if they hold `lohuwika` or `lohuwika-libcheck`.
-pub fn find_installed_library(
+/// Folders of the LoHuWiKa installation, in search order: of each program folder
+/// itself (release archive) and up to two levels up (`target/release` of a
+/// source checkout). `PATH` folders count only if they hold `lohuwika` or
+/// `lohuwika-libcheck`.
+pub(crate) fn install_folders(
     lohuwika_path: Option<&Path>,
     env: Option<&OsStr>,
     path_var: Option<&OsStr>,
-) -> Option<PathBuf> {
+) -> Vec<PathBuf> {
     let has_program = |dir: &PathBuf| {
         [
             ENGINE_PROGRAM,
@@ -349,9 +350,21 @@ pub fn find_installed_library(
         .flat_map(|dir| {
             dir.ancestors()
                 .take(3)
-                .map(|folder| folder.join("library"))
+                .map(Path::to_path_buf)
                 .collect::<Vec<_>>()
         })
+        .collect()
+}
+
+/// `library/` folder of the LoHuWiKa installation ([`install_folders`]).
+pub fn find_installed_library(
+    lohuwika_path: Option<&Path>,
+    env: Option<&OsStr>,
+    path_var: Option<&OsStr>,
+) -> Option<PathBuf> {
+    install_folders(lohuwika_path, env, path_var)
+        .into_iter()
+        .map(|folder| folder.join("library"))
         .find(|candidate| candidate.join(LIBRARY_MANIFEST).is_file())
 }
 

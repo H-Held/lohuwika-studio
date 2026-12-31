@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::{
-    Action, Error, FileChooser, ImportButton, ImportResult, Project, Recent, RecentEntry, State,
-    import_files,
+    Action, Error, Example, FileChooser, ImportButton, ImportResult, Project, Recent, RecentEntry,
+    State, copy_example, import_files,
 };
 
 /// Asks the user for a folder. The GUI uses a native dialog, tests a fixed
@@ -17,6 +17,9 @@ pub trait FolderDialog {
 
 /// Title of the folder dialog for a new project.
 pub const NEW_PROJECT_TITLE: &str = "Choose where to make the new project";
+
+/// Title of the folder dialog for the copy of an example.
+pub const COPY_EXAMPLE_TITLE: &str = "Folder for the copy of the example";
 
 /// Title of the folder dialog for opening a project.
 pub const OPEN_PROJECT_TITLE: &str = "Open project folder";
@@ -166,6 +169,31 @@ impl Workspace {
                 self.set_project(project);
             }
             Err(error) => self.error = Some(error),
+        }
+    }
+
+    /// Copies `example` as a new project into a folder that `dialog` asks for
+    /// and opens it (studio#011). `false`: cancelled or an error; the current
+    /// project stays.
+    pub fn open_example(
+        &mut self,
+        example: &Example,
+        emu: Option<&Path>,
+        dialog: &mut dyn FolderDialog,
+    ) -> bool {
+        let Some(parent) = dialog.pick_folder(COPY_EXAMPLE_TITLE) else {
+            return false;
+        };
+        match copy_example(example, &parent, emu) {
+            Ok(project) => {
+                self.new_project_parent = None;
+                self.set_project(project);
+                true
+            }
+            Err(error) => {
+                self.error = Some(error);
+                false
+            }
         }
     }
 

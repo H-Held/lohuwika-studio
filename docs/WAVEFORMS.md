@@ -57,7 +57,7 @@ also reads `<result>.events.jsonl` (format: LoHuWiKa `docs/api/cosim.md`,
 - No row: pins without a level event, `power` (supply state), `analog` (the
   voltage is a curve). The bits of a UART frame are not drawn: the line is
   shown high.
-- **UART console** (below the plot, only when there are bytes): a line per
+- **UART console** (below the plot; `no UART data` without bytes): a line per
   line feed, or per 256 bytes, with the time of its first byte, the pin and
   the way: `sent` by the firmware (pin `out`) or `received` (pin `in`). UTF-8
   text; other bytes and control characters as `\xNN`. **Hex** shows all bytes

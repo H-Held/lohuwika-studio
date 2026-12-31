@@ -17,6 +17,8 @@ pub const PINS_HEADING: &str = "Pins";
 pub const UART_HEADING: &str = "UART console";
 /// Toggle of the hex view.
 pub const UART_HEX: &str = "Hex";
+/// Text of the console when the run has no UART bytes.
+pub const NO_UART: &str = "no UART data";
 /// Texts of a pin level at a cursor.
 pub const PIN_LEVELS: [&str; 2] = ["low", "high"];
 
@@ -34,6 +36,8 @@ pub(crate) struct PinsView {
     pub(crate) error: Option<Error>,
     /// On/off per row.
     pub(crate) shown: Vec<bool>,
+    /// The run had firmware.
+    firmware: bool,
     hex: bool,
     /// Rows of the last frame: label and rectangle.
     pub(crate) drawn: Vec<(String, Rect)>,
@@ -45,9 +49,15 @@ impl PinsView {
             shown: vec![true; loaded.events.rows.len()],
             events: loaded.events,
             error: loaded.error,
+            firmware: true,
             hex: false,
             drawn: Vec::new(),
         }
+    }
+
+    /// The result is of a run with firmware and its events were read.
+    pub(crate) const fn has_console(&self) -> bool {
+        self.firmware && (self.error.is_none() || !self.events.lines.is_empty())
     }
 
     fn shown_rows(&self) -> Vec<usize> {
@@ -174,6 +184,10 @@ impl PinsView {
             ui.strong(UART_HEADING);
             ui.checkbox(&mut self.hex, UART_HEX);
         });
+        if self.events.lines.is_empty() {
+            ui.weak(NO_UART);
+            return None;
+        }
         let mut clicked = None;
         let height =
             ui.text_style_height(&egui::TextStyle::Monospace) + 2.0 * ui.spacing().button_padding.y;
