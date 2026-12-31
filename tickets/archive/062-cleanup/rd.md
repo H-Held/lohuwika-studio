@@ -1,10 +1,10 @@
 # 062 - Cleanup after 061, 041, 012, 009, 010
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (review and refactor of 5 tickets, behaviour must stay the same)
 - Task: none
 - Requested by: Henry (standing order, WORKFLOW.md "Cleanup ticket")
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/062-cleanup
 - Merge into: dev
@@ -57,7 +57,7 @@ refactor and clean up. Users see no difference.
 
 - 2026-12-03: cleanup every 5 merged tickets, ordered by Henry.
 - 2026-12-31: also the files skipped by cleanup 060
-  ([report](../../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)). They are
+  ([report](../../../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)). They are
   the files of 009, so they are in scope anyway. No ticket is locked now.
 - 2026-12-31: 011 is merged but still open (decision 011). Its code is read where
   the five tickets touch it; its own review comes with the next cleanup.
