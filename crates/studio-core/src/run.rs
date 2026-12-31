@@ -314,8 +314,19 @@ impl CliRunner {
     }
 }
 
-/// First line of the engine's standard error, without the line end.
-fn first_line(text: &str) -> String {
+/// Removes the result and its report; with `firmware` also the cosim and the
+/// events file.
+fn remove_result_files(result: &Path, firmware: bool) {
+    let _ = fs::remove_file(result);
+    let _ = fs::remove_file(report_path(result));
+    if firmware {
+        let _ = fs::remove_file(cosim_path(result));
+        let _ = fs::remove_file(events_path(result));
+    }
+}
+
+/// First line of a program's standard error, without the line end.
+pub(crate) fn first_line(text: &str) -> String {
     text.lines().next().unwrap_or("").trim_end().to_string()
 }
 
@@ -331,44 +342,37 @@ impl Runner for CliRunner {
             return Err(Error::RunActive);
         }
         let engine = self.engine()?;
-        if let Some(firmware) = self.firmware.clone() {
-            // R2: the engine starts once the emu listens (`poll`).
-            let emu = find_emu(self.emu_env.as_deref(), self.path_var.as_deref())
-                .ok_or(Error::EmuNotFound)?;
-            let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
-            let process = match EmuProcess::spawn(&emu, &firmware.target, &firmware.file) {
-                Ok(process) => process,
-                Err(error) => {
-                    let _ = fs::remove_file(&result);
-                    return Err(error);
-                }
-            };
-            self.starting = Some(Starting {
-                emu: process,
-                engine,
-                case: request.case.clone(),
-                result: result.clone(),
-                firmware,
-                threads: self.threads,
-                stopping: false,
-            });
-        } else {
-            let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
-            match spawn_engine(&engine, &result, &request.case, self.threads, &[]) {
-                Ok(active) => self.active = Some(active),
-                Err(error) => {
-                    let _ = fs::remove_file(&result);
-                    return Err(error);
-                }
+        let firmware = match self.firmware.clone() {
+            Some(firmware) => {
+                let emu = find_emu(self.emu_env.as_deref(), self.path_var.as_deref());
+                Some((firmware, emu.ok_or(Error::EmuNotFound)?))
             }
+            None => None,
+        };
+        let result = reserve_result(&request.results_dir, &request.case, now_seconds())?;
+        let started = match firmware {
+            // R2: the engine starts once the emu listens (`poll`).
+            Some((firmware, emu)) => {
+                EmuProcess::spawn(&emu, &firmware.target, &firmware.file).map(|emu| {
+                    self.starting = Some(Starting {
+                        emu,
+                        engine,
+                        case: request.case.clone(),
+                        result: result.clone(),
+                        firmware,
+                        threads: self.threads,
+                        stopping: false,
+                    });
+                })
+            }
+            None => spawn_engine(&engine, &result, &request.case, self.threads, &[])
+                .map(|active| self.active = Some(active)),
+        };
+        if let Err(error) = started {
+            let _ = fs::remove_file(&result);
+            return Err(error);
         }
         self.pending.clear();
-        let result = self
-            .active
-            .as_ref()
-            .map(|active| active.result.clone())
-            .or_else(|| self.starting.as_ref().map(|s| s.result.clone()))
-            .unwrap_or_default();
         self.last = RunEvent::Running;
         self.last_stderr.clear();
         self.last_report = None;
@@ -463,16 +467,8 @@ impl Runner for CliRunner {
         // Exit 3: run ok, a check failed; the report says which (R4).
         let finished = status
             .is_some_and(|status| status.success() || status.code() == Some(EXIT_CHECKS_FAILED));
-        let remove_all = |result: &Path| {
-            let _ = fs::remove_file(result);
-            let _ = fs::remove_file(report_path(result));
-            if firmware {
-                let _ = fs::remove_file(cosim_path(result));
-                let _ = fs::remove_file(events_path(result));
-            }
-        };
         let event = if active.stopping {
-            remove_all(&active.result);
+            remove_result_files(&active.result, firmware);
             RunEvent::Stopped
         } else if finished {
             self.last_report = Some(report);
@@ -491,7 +487,7 @@ impl Runner for CliRunner {
                 error: Error::FirmwareStopped { line },
             }
         } else {
-            remove_all(&active.result);
+            remove_result_files(&active.result, firmware);
             let code = status.and_then(|status| status.code());
             let error = if progress_unsupported(code, &stderr) {
                 // No second try without the option (studio#005 R5).
@@ -653,12 +649,7 @@ impl Drop for CliRunner {
         if let Some(mut active) = self.active.take() {
             let _ = active.child.kill();
             let _ = active.child.wait();
-            let _ = fs::remove_file(&active.result);
-            let _ = fs::remove_file(report_path(&active.result));
-            if active.emu.is_some() {
-                let _ = fs::remove_file(cosim_path(&active.result));
-                let _ = fs::remove_file(events_path(&active.result));
-            }
+            remove_result_files(&active.result, active.emu.is_some());
         }
         if let Some(starting) = self.starting.take() {
             let _ = fs::remove_file(&starting.result);

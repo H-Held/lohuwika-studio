@@ -15,6 +15,7 @@ mod examples;
 mod import;
 mod kicad_sexpr;
 mod library;
+mod line_process;
 mod live;
 mod live_edit;
 mod live_layout;

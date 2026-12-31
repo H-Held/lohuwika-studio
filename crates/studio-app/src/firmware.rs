@@ -174,9 +174,7 @@ impl FirmwarePanel {
             error_label(ui, error);
         }
     }
-}
 
-impl FirmwarePanel {
     /// Body of the section: checkbox, file, targets, pin map, Save.
     fn fields(&mut self, ui: &mut egui::Ui) {
         ui.checkbox(&mut self.enabled, FIRMWARE_CHECKBOX);

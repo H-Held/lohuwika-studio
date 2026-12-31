@@ -14,16 +14,14 @@ use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::mpsc::{Receiver, channel};
-use std::thread::JoinHandle;
+use std::process::{ChildStdin, Stdio};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::live::{LiveEnd, send_lines};
+use crate::line_process::LineProcess;
+use crate::live::LiveEnd;
 use crate::project_tests::error_line;
-use crate::report::{joined, spawn_line_reader};
 use crate::run::find_engine;
 use crate::{Error, Waveform};
 
@@ -179,12 +177,9 @@ pub trait SessionLink {
     fn set_engine_setting(&mut self, _setting: Option<PathBuf>) {}
 }
 
-struct Process {
-    child: Child,
+struct Session {
+    process: LineProcess,
     stdin: Option<ChildStdin>,
-    stdout: Option<JoinHandle<()>>,
-    stderr: Option<JoinHandle<String>>,
-    lines: Receiver<String>,
 }
 
 /// [`SessionLink`] to the `lohuwika` program.
@@ -192,7 +187,7 @@ pub struct CliSessionLink {
     setting: Option<PathBuf>,
     env: Option<OsString>,
     path_var: Option<OsString>,
-    active: Option<Process>,
+    active: Option<Session>,
     rest: Vec<String>,
 }
 
@@ -228,26 +223,11 @@ impl SessionLink for CliSessionLink {
             self.env.as_deref(),
             self.path_var.as_deref(),
         )?;
-        let mut child = Command::new(&engine)
-            .arg("session")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| Error::CannotStartEngine {
-                path: engine,
-                reason: error.to_string(),
-            })?;
-        let (send, lines) = channel();
-        let stdout = send_lines(child.stdout.take(), send);
-        let stderr = spawn_line_reader(child.stderr.take(), channel().0);
+        let mut process = LineProcess::spawn(engine, ["session"], Stdio::piped())?;
         self.rest.clear();
-        self.active = Some(Process {
-            stdin: child.stdin.take(),
-            child,
-            stdout,
-            stderr,
-            lines,
+        self.active = Some(Session {
+            stdin: process.take_stdin(),
+            process,
         });
         Ok(())
     }
@@ -262,40 +242,25 @@ impl SessionLink for CliSessionLink {
 
     fn lines(&mut self) -> Vec<String> {
         let mut lines = std::mem::take(&mut self.rest);
-        if let Some(process) = &self.active {
-            lines.extend(process.lines.try_iter());
+        if let Some(session) = &self.active {
+            lines.extend(session.process.lines());
         }
         lines
     }
 
     fn poll(&mut self) -> Option<LiveEnd> {
-        let exit_code = match self.active.as_mut()?.child.try_wait() {
-            Ok(None) => return None,
-            Ok(Some(status)) => status.code(),
-            Err(_) => None,
-        };
-        let process = self.active.take()?;
-        if let Some(thread) = process.stdout {
-            let _ = thread.join();
-        }
-        let stderr = joined(process.stderr);
-        self.rest.extend(process.lines.try_iter());
-        Some(LiveEnd { exit_code, stderr })
+        let exit_code = self.active.as_mut()?.process.exit_code()?;
+        let (end, rest) = self.active.take()?.process.finish(exit_code);
+        self.rest.extend(rest);
+        Some(end)
     }
 
     fn stop(&mut self) {
         // Nothing to save: the samples are in Studio. So no `stop` request,
         // which would wait for a long step.
-        let Some(mut process) = self.active.take() else {
-            return;
-        };
-        let _ = process.child.kill();
-        let _ = process.child.wait();
-        drop(process.lines);
-        if let Some(thread) = process.stdout {
-            let _ = thread.join();
+        if let Some(session) = self.active.take() {
+            session.process.kill();
         }
-        let _ = joined(process.stderr);
     }
 
     fn set_engine_setting(&mut self, setting: Option<PathBuf>) {

@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use toml_edit::{DocumentMut, Item, Table, value};
 
 use crate::project::PROJECT_FILE;
+use crate::run::first_line;
 use crate::{EMU_ENV, Error, find_emu};
 
 /// Table of the firmware settings in `studio-project.toml`, one sub-table
@@ -103,9 +104,8 @@ pub fn read_case_firmware(project_dir: &Path, case: &str) -> Result<Option<CaseF
     {
         return Err(invalid(case, format!("unknown key '{key}'")));
     }
-    let text = |key: &str, required: bool| -> Result<Option<String>, Error> {
+    let text = |key: &str| -> Result<Option<String>, Error> {
         match entry.get(key) {
-            None if required => Err(invalid(case, format!("'{key}' is missing"))),
             None => Ok(None),
             Some(item) => match item.as_str() {
                 Some(text) if !text.trim().is_empty() => Ok(Some(text.to_string())),
@@ -114,13 +114,11 @@ pub fn read_case_firmware(project_dir: &Path, case: &str) -> Result<Option<CaseF
             },
         }
     };
-    let (Some(file), Some(target)) = (text("file", true)?, text("target", true)?) else {
-        return Err(invalid(case, "'file' and 'target' are needed"));
-    };
+    let needed = |key: &str| text(key)?.ok_or_else(|| invalid(case, format!("'{key}' is missing")));
     Ok(Some(CaseFirmware {
-        file: PathBuf::from(file),
-        target,
-        pins: text("pins", false)?.map(PathBuf::from),
+        file: PathBuf::from(needed("file")?),
+        target: needed("target")?,
+        pins: text("pins")?.map(PathBuf::from),
     }))
 }
 
@@ -229,11 +227,11 @@ pub fn parse_targets(text: &str) -> Result<Vec<EmuTarget>, String> {
 
 /// First line of `text` without the line end, or `fallback` when empty.
 fn first_line_or(text: &str, fallback: &str) -> String {
-    let line = text.lines().next().unwrap_or("").trim_end();
+    let line = first_line(text);
     if line.is_empty() {
         fallback.to_string()
     } else {
-        line.to_string()
+        line
     }
 }
 
@@ -372,14 +370,12 @@ pub fn cosim_toml(
     let mut doc: DocumentMut = text
         .parse()
         .map_err(|error: toml_edit::TomlError| unreadable(error.message().to_string()))?;
-    let endpoints = doc
+    let endpoint = doc
         .get_mut("endpoint")
         .and_then(Item::as_array_of_tables_mut)
         .filter(|endpoints| endpoints.len() == 1)
+        .and_then(|endpoints| endpoints.get_mut(0))
         .ok_or_else(|| unreadable("needs exactly one [[endpoint]]".to_string()))?;
-    let Some(endpoint) = endpoints.get_mut(0) else {
-        return Err(unreadable("needs exactly one [[endpoint]]".to_string()));
-    };
     endpoint["address"] = value(address);
     endpoint["target"] = value(target);
     Ok(doc.to_string())

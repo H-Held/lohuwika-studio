@@ -30,7 +30,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Read};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream};
 use std::path::{MAIN_SEPARATOR_STR, Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -39,10 +39,10 @@ use serde_json::Value;
 
 use crate::Error;
 use crate::format_value;
+use crate::line_process::LineProcess;
 use crate::live_layout::{HIGHLIGHT_TIME, LayoutCheck, LiveProblem, layout_check, problem};
 use crate::project::now_seconds;
 use crate::project_tests::error_line;
-use crate::report::{joined, spawn_line_reader};
 use crate::run::{RESULT_EXTENSION, find_engine, utc_stamp};
 
 /// The `live_version` Studio reads.
@@ -529,19 +529,12 @@ fn each_line(reader: impl Read, mut each: impl FnMut(String) -> bool) -> std::io
     Ok(())
 }
 
-struct Process {
-    child: Child,
-    stdout: Option<JoinHandle<()>>,
-    stderr: Option<JoinHandle<String>>,
-    lines: Receiver<String>,
-}
-
 /// [`LiveEngine`] that starts the `lohuwika` program.
 pub struct CliLiveEngine {
     setting: Option<PathBuf>,
     env: Option<OsString>,
     path_var: Option<OsString>,
-    active: [Option<Process>; 2],
+    active: [Option<LineProcess>; 2],
     rest: [Vec<String>; 2],
 }
 
@@ -568,7 +561,7 @@ impl CliLiveEngine {
 
     /// Process id of `job`, while it runs.
     pub fn process_id(&self, job: LiveJob) -> Option<u32> {
-        self.active[job.index()].as_ref().map(|p| p.child.id())
+        self.active[job.index()].as_ref().map(LineProcess::id)
     }
 }
 
@@ -582,69 +575,31 @@ impl LiveEngine for CliLiveEngine {
             self.env.as_deref(),
             self.path_var.as_deref(),
         )?;
-        let mut child = Command::new(&engine)
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| Error::CannotStartEngine {
-                path: engine,
-                reason: error.to_string(),
-            })?;
-        let (send, lines) = channel();
-        let stdout = send_lines(child.stdout.take(), send);
-        // Standard error is small (notices, the statistics table): kept whole.
-        let stderr = spawn_line_reader(child.stderr.take(), channel().0);
+        let process = LineProcess::spawn(engine, args, Stdio::null())?;
         self.rest[job.index()].clear();
-        self.active[job.index()] = Some(Process {
-            child,
-            stdout,
-            stderr,
-            lines,
-        });
+        self.active[job.index()] = Some(process);
         Ok(())
     }
 
     fn stop(&mut self, job: LiveJob) {
-        let Some(mut process) = self.active[job.index()].take() else {
-            return;
-        };
-        let _ = process.child.kill();
-        let _ = process.child.wait();
-        drop(process.lines);
-        if let Some(thread) = process.stdout {
-            let _ = thread.join();
+        if let Some(process) = self.active[job.index()].take() {
+            process.kill();
         }
-        let _ = joined(process.stderr);
     }
 
     fn lines(&mut self, job: LiveJob) -> Vec<String> {
         let mut lines = std::mem::take(&mut self.rest[job.index()]);
         if let Some(process) = &self.active[job.index()] {
-            lines.extend(process.lines.try_iter());
+            lines.extend(process.lines());
         }
         lines
     }
 
     fn poll(&mut self, job: LiveJob) -> Option<LiveEnd> {
-        let process = self.active[job.index()].as_mut()?;
-        let code = match process.child.try_wait() {
-            Ok(None) => return None,
-            Ok(Some(status)) => status.code(),
-            Err(_) => None,
-        };
-        let process = self.active[job.index()].take()?;
-        if let Some(thread) = process.stdout {
-            let _ = thread.join();
-        }
-        let stderr = joined(process.stderr);
-        // The reader ended: every line is in the channel now.
-        self.rest[job.index()].extend(process.lines.try_iter());
-        Some(LiveEnd {
-            exit_code: code,
-            stderr,
-        })
+        let exit_code = self.active[job.index()].as_mut()?.exit_code()?;
+        let (end, rest) = self.active[job.index()].take()?.finish(exit_code);
+        self.rest[job.index()].extend(rest);
+        Some(end)
     }
 
     fn set_engine_setting(&mut self, setting: Option<PathBuf>) {
