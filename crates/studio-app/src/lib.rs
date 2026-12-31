@@ -9,6 +9,7 @@ mod firmware;
 mod library;
 mod live_edit_panel;
 mod live_panel;
+mod pins_view;
 mod report_panel;
 mod screenshot;
 mod stimuli_panel;
@@ -77,6 +78,7 @@ pub use library::{
     CHOOSE_LIBRARY_TITLE, FOLDER_LABEL, IMPORT_TITLE, LIBRARY_BUTTON, LibraryPanel, SEARCH_LABEL,
     part_line,
 };
+pub use pins_view::{PIN_LEVELS, PINS_HEADING, UART_HEADING, UART_HEX, uart_line_text};
 pub use waveform::{
     CLOSE_RESULT, CURSOR_LABELS, EXPORT_PNG, EXPORT_TITLE, FIT_ALL, FOCUS_SPAN, NO_SIGNAL,
     NO_VALUE, NativeSaveDialog, OPEN_RESULT, OPEN_RESULT_TITLE, PaneMode, SaveDialog,

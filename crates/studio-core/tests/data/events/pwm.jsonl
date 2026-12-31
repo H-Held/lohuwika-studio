@@ -1,0 +1,2 @@
+{"endpoint":"u1","kind":"pwm","pin":"GPIO2","t":0.001,"value":{"channel":"t1","period_ps":1000000000,"high_ps":250000000,"polarity":"high"}}
+{"endpoint":"u1","kind":"edge","pin":"GPIO2","t":0.004,"value":0}

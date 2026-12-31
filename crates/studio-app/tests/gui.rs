@@ -28,6 +28,10 @@ mod firmware;
 #[path = "gui/panes.rs"]
 mod panes;
 
+/// Pins and UART of a firmware run (studio#010).
+#[path = "gui/pins.rs"]
+mod pins;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

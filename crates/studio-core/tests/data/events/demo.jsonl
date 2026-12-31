@@ -1,0 +1,9 @@
+{"endpoint":"u1","kind":"edge","pin":"GPIO2","t":0.001,"value":1}
+{"endpoint":"u1","kind":"uart","pin":"GPIO43","t":0.0011,"value":[116,105,99,107,32,48,13,10]}
+{"endpoint":"u1","kind":"power","pin":"cpu","t":0.0012,"value":{"state":"light_sleep"}}
+{"endpoint":"u1","kind":"uart","pin":"GPIO44","t":0.0015,"value":[103,111,7,10]}
+{"endpoint":"u1","kind":"edge","pin":"GPIO2","t":0.002,"value":0}
+{"endpoint":"u1","kind":"uart","pin":"GPIO43","t":0.0021,"value":[116,105,99,107,32]}
+{"endpoint":"u1","kind":"uart","pin":"GPIO43","t":0.0022,"value":[255,49,13,10]}
+{"endpoint":"u1","kind":"edge","pin":"GPIO9","t":0.003,"value":1}
+{"endpoint":"u1","kind":"analog","pin":"DAC1","t":0.003,"value":{"on":true,"volts":1.65}}

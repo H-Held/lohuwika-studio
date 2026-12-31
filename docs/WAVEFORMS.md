@@ -39,6 +39,32 @@ CSV (`name,value,unit`, `.op`) has no waveform: `STU070`.
 - Many samples: min and max per pixel column from a min/max pyramid, so a
   single-sample spike keeps its full height.
 
+## Pins and UART
+
+Studio#010. After a run with firmware ([FIRMWARE.md](FIRMWARE.md)) the panel
+also reads `<result>.events.jsonl` (format: LoHuWiKa `docs/api/cosim.md`,
+"Events file") and the pin map `<result>.cosim.toml` next to the result.
+
+- One digital row per pin with a level, under the curves on the same time
+  axis: name `GPIO2 (led_a)` = pin and net of the pin map, `(no net)` for a
+  pin that is not in it. Zoom, pan and cursors as for the curves; the table
+  shows `low` or `high` at each cursor. Checkboxes under **Pins**. All rows
+  together take at most 60 % of the plot.
+- A pin is low before its first event. `edge` sets the level; `pwm` runs
+  until the next event of the pin, with `pin_n` as a second row, both with
+  the dead time before they turn on; `pulses` run once, then the idle level.
+  A signal faster than the pixels is a filled block; zoom in to see its edges.
+- No row: pins without a level event, `power` (supply state), `analog` (the
+  voltage is a curve). The bits of a UART frame are not drawn: the line is
+  shown high.
+- **UART console** (below the plot, only when there are bytes): a line per
+  line feed, or per 256 bytes, with the time of its first byte, the pin and
+  the way: `sent` by the firmware (pin `out`) or `received` (pin `in`). UTF-8
+  text; other bytes and control characters as `\xNN`. **Hex** shows all bytes
+  with the line end. A click on a line sets cursor 1 to its time.
+- Not drawn: the dead time LoHuWiKa adds when a running pair changes to 0 % or
+  100 %.
+
 ## Errors
 
 | Code | Text |
@@ -47,6 +73,9 @@ CSV (`name,value,unit`, `.op`) has no waveform: `STU070`.
 | `STU071` | `result <file> line <n>: not a number '<text>'` (rows before stay shown) |
 | `STU072` | `cannot write <path>: <reason>` (PNG export) |
 | `STU073` | `result <file> line <n>: expected <N> values, found <M>` (rows before stay shown) |
+| `STU090` | `no pin events for this run (file <path> missing)` (run with firmware; the curves stay) |
+| `STU091` | `events <file> line <n>: <reason>` (lines before stay shown) |
+| `STU092` | `events <file> cannot be read: <reason>` |
 
 Header only: text `no data in result`. Line numbers count the header as
 line 1.

@@ -5,8 +5,7 @@ counts.
 
 | # | Title | Status | Difficulty | Locked by | Target | Needs |
 |---|---|---|---|---|---|---|
-| 010 | [Pin and UART view for firmware runs](010-pin-uart-view/rd.md) | in-progress | medium | dennisclaude1 | dev | none (studio#008, studio#009 done) |
-| 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | blocked | medium | - | dev | studio#010 (pin and UART view on `dev`); LoHuWiKa#058 (example files on LoHuWiKa `dev`) |
+| 011 | [ESP32 example in Studio and product acceptance test](011-esp32-example-acceptance/rd.md) | ready | medium | - | dev | none (studio#010, LoHuWiKa#058 done) |
 
 ## Releases
 
@@ -15,13 +14,13 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 "Must" tickets (critical path first), then any `ready` ticket.
 
 - 0.1.0 Must: **004 → 008**, 007, 013, 015, 016. Nice: 014, 003.
-- 0.2.0 Must: **010 → 011**. Nice: 014.
-- Done: 009, 012 (2026-12-31), 006, 005 (2026-12-26).
+- 0.2.0 Must: **011**. Nice: 014.
+- Done: 009, 010, 012 (2026-12-31), 006, 005 (2026-12-26).
 
 ## Can start now
 
 - 041 done 2026-12-31: layout checks of `lohuwika live` in the Live panel. 012 done 2026-12-31: panel "Live edit" changes values while the simulation runs.
-- 009 done 2026-12-31: a case can run with firmware (lohuwika-emu). 010 can start.
+- 009 done 2026-12-31: a case can run with firmware (lohuwika-emu). 010 done 2026-12-31: pins and UART in the waveform panel. 011 can start.
 
 - Next cleanup: also the files skipped by cleanup 060 ([report](../docs/reviews/2026-12-26-060-cleanup.md#skipped-files)) (2026-12-26).
 
@@ -29,7 +28,6 @@ Open release: **0.1.0** ([plan](https://github.com/H-Held/lohuwika/blob/dev/docs
 
 
 LoHuWiKa#002 is done (2026-12-02). New feature tickets need no `Needs: LoHuWiKa#002`.
-- 011: needs 010 and LoHuWiKa#058.
 - 014: needs LoHuWiKa#055 and 008.
 - Release plan 0.1.0: LoHuWiKa `docs/RELEASE_0.1.0.md` (Henry, 2026-12-09).
 

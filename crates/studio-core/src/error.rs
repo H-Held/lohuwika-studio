@@ -278,6 +278,19 @@ pub enum Error {
         path: PathBuf,
         reason: String,
     },
+    // Pin and UART view (studio#010): STU090 to STU092.
+    NoPinEvents {
+        path: PathBuf,
+    },
+    BadEventLine {
+        path: PathBuf,
+        line: usize,
+        reason: String,
+    },
+    EventsUnreadable {
+        path: PathBuf,
+        reason: String,
+    },
 }
 
 impl Error {
@@ -363,6 +376,9 @@ impl Error {
             Self::InvalidFirmwareSetting { .. } => "STU085",
             Self::CannotStartEmu { .. } => "STU086",
             Self::PinMapUnreadable { .. } => "STU087",
+            Self::NoPinEvents { .. } => "STU090",
+            Self::BadEventLine { .. } => "STU091",
+            Self::EventsUnreadable { .. } => "STU092",
         }
     }
 }
@@ -669,6 +685,17 @@ impl fmt::Display for Error {
             }
             Self::PinMapUnreadable { path, reason } => {
                 write!(f, "cannot read pin map '{}': {reason}", path.display())
+            }
+            Self::NoPinEvents { path } => write!(
+                f,
+                "no pin events for this run (file {} missing)",
+                path.display()
+            ),
+            Self::BadEventLine { path, line, reason } => {
+                write!(f, "events {} line {line}: {reason}", path.display())
+            }
+            Self::EventsUnreadable { path, reason } => {
+                write!(f, "events {} cannot be read: {reason}", path.display())
             }
         }
     }

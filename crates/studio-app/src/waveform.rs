@@ -9,11 +9,12 @@ use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use studio_core::{
-    Error, FileChooser, NO_DATA, RESULT_EXTENSION, TimeView, Waveform, format_value, nice_ticks,
-    read_result, si_label, si_value, with_unit, write_png,
+    Error, FileChooser, NO_DATA, PinEvents, RESULT_EXTENSION, TimeView, Waveform, format_value,
+    nice_ticks, read_events, read_result, si_label, si_value, with_unit, write_png,
 };
 
 use crate::error_label;
+use crate::pins_view::PinsView;
 use crate::screenshot::clamp_px;
 
 /// Button that opens a result file.
@@ -118,6 +119,8 @@ pub struct WaveformPanel {
     error: Option<Error>,
     shown: Vec<bool>,
     view: Option<TimeView>,
+    /// Pins and UART of a firmware run (studio#010).
+    pins: PinsView,
     panes: PaneMode,
     cursor_text: [String; 2],
     save: Box<dyn SaveDialog>,
@@ -143,6 +146,7 @@ impl Default for WaveformPanel {
             error: None,
             shown: Vec::new(),
             view: None,
+            pins: PinsView::default(),
             panes: PaneMode::PerUnit,
             cursor_text: [String::new(), String::new()],
             save: Box::new(NativeSaveDialog),
@@ -164,10 +168,12 @@ impl WaveformPanel {
         self.save = save;
     }
 
-    /// Reads and shows the result `path` (R1). Errors are shown in the panel.
+    /// Reads and shows the result `path` (R1), with the pin events of a
+    /// firmware run (studio#010). Errors are shown in the panel.
     pub fn open(&mut self, path: &Path) {
         let loaded = read_result(path);
         self.show_waveform(path, loaded.waveform, loaded.error);
+        self.pins = read_events(path).map(PinsView::new).unwrap_or_default();
     }
 
     /// Shows `wave` as the result `file`, with the reading `error` if any.
@@ -183,6 +189,7 @@ impl WaveformPanel {
             .and_then(Waveform::span)
             .map(|(first, last)| TimeView::new(first, last));
         self.wave = wave;
+        self.pins = PinsView::default();
         self.cursor_text = [String::new(), String::new()];
         self.export_error = None;
         self.exported = None;
@@ -326,6 +333,29 @@ impl WaveformPanel {
         self.error.as_ref()
     }
 
+    /// Pin events of the shown firmware run (studio#010); empty without.
+    pub const fn pin_events(&self) -> &PinEvents {
+        &self.pins.events
+    }
+
+    /// Error of reading the pin events (`STU090` to `STU092`).
+    pub const fn events_error(&self) -> Option<&Error> {
+        self.pins.error.as_ref()
+    }
+
+    /// Digital rows of the last frame: label and rectangle on screen.
+    pub fn pin_rows(&self) -> &[(String, Rect)] {
+        &self.pins.drawn
+    }
+
+    /// Level of each shown pin (`low`, `high`) at cursor 1 and 2.
+    pub fn pin_readout(&self) -> Vec<(String, [String; 2])> {
+        self.view
+            .as_ref()
+            .map(|view| self.pins.readout(view, NO_VALUE))
+            .unwrap_or_default()
+    }
+
     /// Error of the last PNG export (`STU072`).
     pub const fn export_error(&self) -> Option<&Error> {
         self.export_error.as_ref()
@@ -448,11 +478,25 @@ impl WaveformPanel {
         if let Some(error) = &self.error {
             error_label(ui, error);
         }
+        if let Some(error) = &self.pins.error {
+            error_label(ui, error);
+        }
         if let Some(error) = &self.export_error {
             error_label(ui, error);
         }
         if let Some(path) = &self.exported {
             ui.label(format!("Exported {}", path.display()));
+        }
+        if !self.pins.events.lines.is_empty() {
+            let cursor = self.view.as_ref().and_then(|view| view.cursor(0));
+            let clicked = egui::Panel::bottom("waveform_uart")
+                .resizable(true)
+                .default_size(100.0)
+                .show(ui, |ui| self.pins.console(ui, cursor))
+                .inner;
+            if let Some(t) = clicked {
+                self.cursor_to(t);
+            }
         }
         if !has_data {
             self.plot_rect = None;
@@ -488,6 +532,7 @@ impl WaveformPanel {
         for (signal, on) in wave.signals.iter().zip(self.shown.iter_mut()) {
             ui.checkbox(on, &signal.name);
         }
+        self.pins.checkboxes(ui);
     }
 
     /// Cursor fields, Δt, 1/Δt and the readout table.
@@ -523,7 +568,7 @@ impl WaveformPanel {
                 ui.strong("Cursor 1");
                 ui.strong("Cursor 2");
                 ui.end_row();
-                for (name, [a, b]) in self.readout() {
+                for (name, [a, b]) in self.readout().into_iter().chain(self.pin_readout()) {
                     ui.label(name);
                     ui.label(a);
                     ui.label(b);
@@ -546,17 +591,29 @@ impl WaveformPanel {
         };
         let painter = ui.painter_at(rect);
         let panes = pane_groups(wave, &self.shown, self.panes);
+        let rows = self.pins.height(data.height());
+        // Digital rows below the panes, on the same time axis (studio#010).
+        let split = data.bottom() - rows;
+        let analog = Rect::from_x_y_ranges(data.x_range(), data.top()..=split - PANE_GAP.min(rows));
+        let digital = Rect::from_x_y_ranges(data.x_range(), split..=data.bottom());
         if panes.is_empty() {
             painter.text(
-                rect.center(),
+                analog.center(),
                 egui::Align2::CENTER_CENTER,
                 NO_SIGNAL,
                 egui::FontId::proportional(14.0),
                 ui.visuals().weak_text_color(),
             );
-            return;
+            if rows == 0.0 {
+                self.pins.drawn.clear();
+                return;
+            }
         }
-        self.time_labels = draw_panes(ui, &painter, data, wave, view, &panes);
+        let time_axis = TimeAxis::new(view, data);
+        draw_panes(ui, &painter, analog, wave, view, &time_axis, &panes);
+        self.pins
+            .draw(ui, &painter, digital, view, &time_axis.ticks, &COLORS);
+        self.time_labels = time_axis.draw_labels(ui, &painter, data, view, wave.time_unit);
         // Cursors over all panes.
         for (c, color) in CURSOR_COLORS.iter().enumerate() {
             if let Some(t) = view.cursor(c) {
@@ -870,26 +927,69 @@ fn column_mesh(
     egui::Shape::mesh(mesh)
 }
 
+/// Ticks of the time axis below all panes and rows.
+struct TimeAxis {
+    ticks: Vec<f64>,
+    step: f64,
+}
+
+impl TimeAxis {
+    fn new(view: &TimeView, data: Rect) -> Self {
+        let (start, end) = view.range();
+        let (ticks, step) = nice_ticks(start, end, (data.width() / 90.0).max(2.0) as usize);
+        Self { ticks, step }
+    }
+
+    /// Draws the labels under `data`: text and rectangle of each.
+    fn draw_labels(
+        &self,
+        ui: &egui::Ui,
+        painter: &egui::Painter,
+        data: Rect,
+        view: &TimeView,
+        unit: &str,
+    ) -> Vec<(String, Rect)> {
+        let color = ui.visuals().text_color();
+        let font = egui::FontId::proportional(11.0);
+        let max = self.ticks.iter().fold(0.0_f64, |m, t| m.max(t.abs()));
+        let (left, width) = (f64::from(data.left()), f64::from(data.width()).max(1.0));
+        let bounds = painter.clip_rect();
+        let mut labels = Vec::new();
+        for t in &self.ticks {
+            let text = si_label(*t, self.step, max, unit);
+            let galley = painter.layout_no_wrap(text.clone(), font.clone(), color);
+            let half = galley.size().x / 2.0;
+            // Centred under the tick, shifted inside the view at both ends
+            // (studio#028: last label was cut at the right edge).
+            let x = (view.x_at(*t, left, width) as f32)
+                .min(bounds.right() - half)
+                .max(bounds.left() + half);
+            let pos = Pos2::new(x - half, data.bottom() + 3.0);
+            labels.push((text, Rect::from_min_size(pos, galley.size())));
+            painter.galley(pos, galley, color);
+        }
+        labels
+    }
+}
+
 fn draw_panes(
     ui: &egui::Ui,
     painter: &egui::Painter,
     data: Rect,
     wave: &Waveform,
     view: &TimeView,
+    time_axis: &TimeAxis,
     panes: &[Vec<usize>],
-) -> Vec<(String, Rect)> {
+) {
     let visuals = ui.visuals();
     let text_color = visuals.text_color();
     let grid = visuals.weak_text_color().gamma_multiply(0.3);
     let font = egui::FontId::proportional(11.0);
-    let count = panes.len() as f32;
+    let count = panes.len().max(1) as f32;
     let height = ((data.height() - PANE_GAP * (count - 1.0)) / count).max(10.0);
     let columns = (data.width().max(1.0)) as usize;
     let left = f64::from(data.left());
     let width = f64::from(data.width()).max(1.0);
-    let (start, end) = view.range();
-    let (time_ticks, time_step) = nice_ticks(start, end, (data.width() / 90.0).max(2.0) as usize);
-    let time_max = time_ticks.iter().fold(0.0_f64, |m, t| m.max(t.abs()));
     let all: Vec<usize> = panes.iter().flatten().copied().collect();
     let mut computed = all
         .iter()
@@ -940,7 +1040,7 @@ fn draw_panes(
                 text_color,
             );
         }
-        for t in &time_ticks {
+        for t in &time_axis.ticks {
             let x = view.x_at(*t, left, width) as f32;
             painter.line_segment(
                 [Pos2::new(x, pane.top()), Pos2::new(x, pane.bottom())],
@@ -981,20 +1081,4 @@ fn draw_panes(
             }
         }
     }
-    let bounds = painter.clip_rect();
-    let mut labels = Vec::new();
-    for t in &time_ticks {
-        let text = si_label(*t, time_step, time_max, wave.time_unit);
-        let galley = painter.layout_no_wrap(text.clone(), font.clone(), text_color);
-        let half = galley.size().x / 2.0;
-        // Centred under the tick, shifted inside the view at both ends
-        // (studio#028: last label was cut at the right edge).
-        let x = (view.x_at(*t, left, width) as f32)
-            .min(bounds.right() - half)
-            .max(bounds.left() + half);
-        let pos = Pos2::new(x - half, data.bottom() + 3.0);
-        labels.push((text, Rect::from_min_size(pos, galley.size())));
-        painter.galley(pos, galley, text_color);
-    }
-    labels
 }

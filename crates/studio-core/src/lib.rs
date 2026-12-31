@@ -122,8 +122,10 @@ pub use threads::{
 };
 pub use version::Version;
 pub use wave::{
-    DEFAULT_SHOWN, LoadedResult, NO_DATA, Signal, TimeView, Waveform, format_value, nice_ticks,
-    parse_result, read_result, si_label, si_value, unit_of, with_unit, write_png,
+    DEFAULT_SHOWN, DigitalTrace, LoadedEvents, LoadedResult, NO_DATA, NO_NET, PinEvents, PinMap,
+    PinRow, Signal, TimeView, UART_LINE_MAX, UartDirection, UartLine, UartSource, Waveform,
+    format_value, nice_ticks, parse_events, parse_result, read_events, read_result, si_label,
+    si_value, unit_of, with_unit, write_png,
 };
 pub use workspace::{
     FolderDialog, IMPORT_RESULTS_MAX, NEW_PROJECT_TITLE, OPEN_PROJECT_TITLE, Workspace,

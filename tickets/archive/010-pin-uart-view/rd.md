@@ -1,10 +1,10 @@
 # 010 - Pin and UART view for firmware runs
 
-- Status: in-progress
+- Status: done
 - Difficulty: medium (reads `--events` file, digital rows, text console)
 - Task: S6 (part)
 - Requested by: Henry
-- Locked by: dennisclaude1
+- Locked by: none
 - Base: dev
 - Branch: ticket/010-pin-uart-view
 - Merge into: dev
